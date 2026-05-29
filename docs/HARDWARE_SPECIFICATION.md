@@ -124,7 +124,20 @@ To be defined per A-01 panel choice. Constraints:
 - Replaceable color-chart adapter for calibration.
 - Optional heated adapter/chamber target: 40 °C controlled at the cartridge
   channel. Requires a chamber NTC and a second safety NTC near the
-  electronics/battery zone; firmware policy is `phx_thermal_chamber`.
+  electronics/battery zone; firmware policy is `phx_thermal_chamber` (C-144)
+  driven by `phx_thermal_runtime` (C-145) through an injectable
+  `phx_heater_backend` seam. The board exposes safe-off placeholders in
+  `phx_board_config.h` that the PCB designer MUST finalise before fitting the
+  heater (values below are unassigned, NOT a netlist):
+  - `PHX_BOARD_HAS_THERMAL_CHAMBER` — `0` (feature compiled out by default)
+  - `PHX_BOARD_HEATER_PWM_GPIO` — `-1` (heater MOSFET/PTC gate, LEDC PWM)
+  - `PHX_BOARD_THERMAL_CHAMBER_ADC_CHANNEL` — `-1` (chamber NTC)
+  - `PHX_BOARD_THERMAL_SAFETY_ADC_CHANNEL` — `-1` (electronics/battery-zone NTC)
+  - `PHX_BOARD_HEATER_PWM_FREQ_HZ` — `1000`
+  The heater stays OFF until the feature flag is set, a real backend is
+  registered, and BOTH NTCs read valid; any missing/over-temperature sensor
+  latches a fault and forces duty 0 (fail-closed). See
+  `docs/HARDWARE_BRINGUP_GUIDE.md` §3a for the bring-up checklist.
 
 ## 7. Safety Compliance Targets
 
@@ -158,8 +171,11 @@ remaining items need physical parts / layout.
 - [x] Charger — **BQ24296M** (brief §10.1)
 - [x] Status ring — **WS2812B-2020 ×12** (brief §10.4)
 - [x] USB / power tree — USB-C sink + BQ24296 path + 3V3 buck + load switch (brief §10.6)
-- [~] Heated cartridge channel — firmware policy done in C-144; needs heater
-      foil/PTC, MOSFET/PWM, chamber NTC, safety NTC, thermal bench validation
+- [~] Heated cartridge channel — firmware policy (C-144) + runtime/backend seam
+      + SELFTEST module + board-config placeholders done (C-145); needs heater
+      foil/PTC, MOSFET/PWM driver, chamber NTC, safety NTC, final GPIO/ADC
+      assignment in `phx_board_config.h`, real `phx_heater_backend`, thermal
+      bench validation
 - [ ] PCB layer count + manufacturer
 - [ ] Final enclosure CAD
 - [ ] EMC pre-scan results

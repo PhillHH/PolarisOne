@@ -193,6 +193,48 @@ decision brief flagged as needing the physical cartridge — see brief §3).
 
 ---
 
+## 3a. Heated cartridge channel bring-up (optional — C-144/C-145)
+
+Only relevant on a board variant that fits the heated adapter. The heater is
+**OFF by default** and **fail-closed**: it cannot run without a registered
+`phx_heater_backend` and two valid NTCs, and any sensor fault forces duty 0.
+Bring it up in this order — do **not** energise the heater element until every
+safe-state check passes.
+
+**Prerequisites (firmware + PCB):**
+- `phx_board_config.h`: set `PHX_BOARD_HAS_THERMAL_CHAMBER = 1` and assign real
+  values for `PHX_BOARD_HEATER_PWM_GPIO`, `PHX_BOARD_THERMAL_CHAMBER_ADC_CHANNEL`,
+  `PHX_BOARD_THERMAL_SAFETY_ADC_CHANNEL` (placeholders ship as `-1`).
+- A real `phx_heater_backend` (LEDC PWM apply + dual-NTC ADC read) registered at
+  boot via `phx_heater_backend_set()`. Without it, enable refuses and PWM is a
+  no-op by design.
+- Chamber NTC at the cartridge reaction zone; safety NTC near the
+  electronics/battery zone. Thermal isolation from battery/camera/display fitted.
+
+| What to confirm | How | Pass signal |
+|---|---|---|
+| Feature present | `SELFTEST` | `"thermalChamber":{"present":true,...}` (absent board → `"not_fitted"`, never FAIL) |
+| Safe at rest | `SELFTEST` with heating disabled | `thermalChamber.ok = true`, detail "present, disabled" |
+| Backend gate | `phx_thermal_enable` with **no** backend registered | enable refused; runtime stays `DISABLED`, duty 0 |
+| Sensor fail-closed | disconnect/short the chamber NTC, then enable | state `FAULT`, `dutyPct = 0`, warning `sensor_invalid`; `SELFTEST` → FAIL |
+| Safety-NTC priority | drive safety NTC above its limit (~38 °C) while chamber is cold | latches `FAULT`, duty 0 — safety zone always wins over chamber target |
+| Heating ramp | both NTCs valid, `phx_thermal_enable` | `PREHEAT` → rising chamber temp → `STABILIZING` → `READY` near 40 °C |
+| Over-temp clamp | bench-heat the chamber toward 42 °C | duty drops; chamber never commanded above `chamber_max` (~42 °C) |
+| Clear + resume | after a cleared fault, `phx_thermal_clear_fault` then enable | leaves `FAULT`, re-probes, resumes only if sensors valid |
+| Disable forces off | `phx_thermal_disable` mid-heat | `DISABLED`, `dutyPct = 0`, `heaterAllowed = false` immediately |
+
+Thermal-bench acceptance: chamber holds 40 ± 0.5 °C, never exceeds ~42 °C; the
+electronics/battery-zone NTC never exceeds ~38 °C during a worst-case hold; pull
+either NTC connector at any time → heater de-energises within one control tick.
+Battery/charge safety takes priority over reaching the chamber target.
+
+The `phx_thermal_*` host commands above are **reserved/planned** — the pure
+runtime (`phx_thermal_runtime`) and its JSON contract exist and are host-tested
+(C-145), but the reader-side envelope wiring lands with the real hardware
+backend (see `docs/PROTOCOL_CONTRACT.md`, "Phoenix thermal extension").
+
+---
+
 ## 4. 5-minute smoke-test sequence
 
 After both boards are flashed and powered:

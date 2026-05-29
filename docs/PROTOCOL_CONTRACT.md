@@ -121,6 +121,10 @@ forms below.
 | Phoenix metadata-cache extension | `phx_metadata_cache_lookup` | `identityPayload` or `lot`/`ref`, `testName`, optional current date | cache hit / cloud-needed / block decision |
 | Phoenix metadata-cache extension | `phx_metadata_cache_import` | verified LOT/REF metadata (`binaryMetadata*` or JSON fields), identity, test name | atomically imports and persists one cache record |
 | Phoenix metadata-cache extension | `phx_metadata_cache_clear` | none | erases the local LOT/REF metadata cache |
+| Phoenix thermal extension (reserved) | `phx_thermal_status` | none | heated-channel runtime snapshot: enabled/available, state, fault, target/chamber/safety temps, duty %, ready, heaterAllowed |
+| Phoenix thermal extension (reserved) | `phx_thermal_enable` | optional `targetC` (clamped) | enables heating; refused as a no-op without a registered backend or with an invalid NTC |
+| Phoenix thermal extension (reserved) | `phx_thermal_disable` | none | disables heating and forces PWM duty 0 immediately |
+| Phoenix thermal extension (reserved) | `phx_thermal_clear_fault` | none | clears a latched thermal fault and re-probes the sensors |
 
 Reader user settings include `locale`, `timezone`, `dateFormat`, `timeFormat`,
 `numberFormat`, `units`, `employeeName`, `qcDate`, `wifiEnabled`,
@@ -135,6 +139,18 @@ the same binary cartridge metadata used by `phx_cartridge_store_binary`, or
 explicit fields such as `metadataLot`, `metadataRef`, `metadataId`,
 `expirationYear`, and `expirationMonth`. The firmware verifies LOT/REF against
 the supplied cartridge identity before saving to NVS.
+
+The `phx_thermal_*` commands are **reserved** — device-configuration commands
+for the optional heated cartridge channel (C-144/C-145), not patient-result
+commands. The pure runtime (`phx_thermal_runtime` over `phx_thermal_chamber`)
+and the patient-data-free status JSON exist and are host-tested today; the
+reader-side envelope handlers are gated on `PHX_BOARD_HAS_THERMAL_CHAMBER` and a
+real `phx_heater_backend`, so they land with the heater hardware. They are
+fail-closed: `phx_thermal_enable` is a no-op without a backend or with an
+invalid/over-temperature NTC, and the heater is always OFF after boot, after a
+fault, and after `phx_thermal_disable`. Their JSON output carries only thermal
+telemetry (state, fault, duty %, target/chamber/safety temperatures) — no
+patient number, name, birth date or result values.
 
 ## Reader to Display Result Link
 
