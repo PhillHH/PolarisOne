@@ -1,0 +1,88 @@
+# Polaris One — Remaining-Work Backlog ("was noch zu tun ist")
+
+**Date:** 2026-05-29 · supersedes the "remaining 30%" section of
+`PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116…C-121, the
+temperature-compensation work, the structured SELFTEST and the firmware-health
+snapshot). Current host status: **33/33 host suites green**; reader `idf.py`
+build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
+`DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
+
+Three buckets: **A = software we can do now** (host-testable, no PCB) ·
+**B = hardware-gated** (needs the board/parts) · **C = validation & regulatory**.
+Effort: S = hours, M = 1–3 days, L = a week+.
+
+---
+
+## A. Software now — no hardware required (host-testable)
+
+| # | Item | Module(s) | Effort | Value |
+|---|---|---|---|---|
+| A1 | **Blank-referenced signal `tlDivBl` = (BL−TL)/BL** + `findCorrespondingBlank` (dry-chem, most-recent blank within 7 min) | `phx_concentration` (+ new signal type), measurement | M | ★★★ real assay capability we lack |
+| A2 | **Per-RGB-channel 5PL coefficient sets** (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
+| A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
+| A4 | **DataMatrix + Code128 cartridge-ID / UDI decode** (ZXing-class; GTIN `4251766300002` + serial) | new `phx_barcode` + host tool | L (2D) | ★★★ confirmed gap |
+| A5 | **Lens-distortion compensation** (`useLensCompensation`) before ROI | new `phx_lens` | M | ★★ |
+| A6 | **5PL inverse out-of-range guard** — return invalid when I ∉ [min(A,D),max(A,D)] | `phx_concentration` | S | ★★ safety/robustness |
+| A7 | **Interpretation alignment** — status enum (NOT_VALID / VALID_RANGE / BELOW / EQUALS_LOWER_ZERO / ABOVE / CONTROL_BELOW) + ±10% boundary band | `phx_interpret` | S–M | ★★ |
+| A8 | **V4 codec exactness** — algorithm byte bits2-3 RGB-channel field; cameraBrightness enums (cartridge 0x00/dipstick 0x08/dry-chem 0x10; TRF 0x01/fluo 0x02/colorimetric 0x04); marker `deviation=round(size·1.5)`, force-even | `phx_cartridge_metadata` | S | ★★ byte-compat |
+| A9 | **Full test/control/div(+RGB) 5PL triplet persistence** through assay catalog + import/export | `phx_assay_catalog` | M | ★★ |
+| A10 | **Golden V4 cartridge-metadata vector** (byte-level lock) — needs one real Studio export | tests | S* | ★★ |
+| A11 | **Legacy Care numeric → Polaris error mapping** + compat aliases | protocol/errors | S | ★ |
+| A12 | **Multi-strip result-order tests** vs generated metadata (controls-first, count = controls+assays) | tests | S | ★★ |
+| A13 | **LED indication state names** (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states | `phx_led` | S | ★ |
+| A14 | **SD/FAT bulk-storage tier** design (raw images + audit), host-stubbed behind a backend iface | new store backend | M | ★★ (real benefit on HW) |
+| A15 | **GPIO-2 conflict resolution proposal** (status-LED vs camera/RGB data line) in the pinmap | docs/pinmap | S | ★★ blocks PCB |
+
+\* A10 effort is small *once a real DX Studio project export is available*.
+
+**Recommended near-term order (software-now):** A6 → A8 → A1 → A7 → A2 →
+A12 → A9 → A13 → A11 → A5 → A14 → A4 → A15.
+(Start with the tiny high-safety guard A6, then the real assay-capability items
+A1/A2; defer the large 2D-decode A4.)
+
+## B. Hardware-gated — needs the PCB / parts
+
+| # | Item |
+|---|---|
+| B1 | **A-01/A-02/A-03 sign-off** (ST7701S 480×480 / OV9281 / ST25R3916) + **resolve the GPIO-2 conflict** before routing the data bus |
+| B2 | **Real OV9281 LCD_CAM DVP capture backend** — replace the synthetic frame (the single biggest "proof" gap) |
+| B3 | **Illumination**: RGBW status ring **+ UV-fluorescence high/low channels**, constant-current drivers, deterministic pulse timing |
+| B4 | **Real NFC frontend** (ST25R3916) driver + tag capacity/clear policy |
+| B5 | **Charger/fuel-gauge** (BQ24296) wiring + real battery telemetry into the QC gate |
+| B6 | **Display/touch pump** on the real ST7701S panel + UI verification (X-58/X-59 owned by the display track) |
+| B7 | **Power gating** (dim/sleep) with real wake sources + battery policy |
+| B8 | Activate **16 MB `partitions_production.csv`** + the SD-card bulk-storage tier on-target |
+| B9 | **Bench calibration**: chart capture → solve `x_bias/y_bias/scale_factor` + color matrix + per-channel temp; persist per-unit |
+| B10 | **Factory QC jig + tool** implementing the 13-step procedure (mirrors C-119/C-121) for production |
+
+## C. Validation & regulatory
+
+| # | Item |
+|---|---|
+| C1 | **Analytical performance** per assay: LoD/LoQ (blank+3.3·SD / +10·SD), precision (intra/inter CV), linearity, interference, high-dose hook (`ANALYTICAL_PERFORMANCE_PLAN.md`) |
+| C2 | **Clinical performance** + **stability** studies |
+| C3 | **ISO 13485 QMS** + **IVDR Class A self-certification dossier** — model the DX365 *"instrument under Rule 5(b)"* qualification (reader = instrument, not software, not for lay use) |
+| C4 | **PMS** live; **UDI/EUDAMED** registration (own GTIN scheme) |
+| C5 | **Fix what the original got wrong**: real versioned release notes, signed clean (non-`-dirty`) builds, **Secure Boot + flash encryption**, documented change control |
+
+---
+
+## D. Explicitly NOT to do (scope guards)
+
+- **`combineImages` is host/UI-only** (fluorescence-invert + α-overlay for ROI
+  selection). **Do not build it into firmware.**
+- **No on-device diagnostic AI / inference** in the measurement path — keep the
+  5PL fit deterministic (Levenberg-Marquardt) and peak detection classical DSP
+  (threshold/centroid/integral). This is the line that keeps Polaris One **IVDR
+  Class A**.
+- **Do not adopt** the Phoenix "Quantum Signal Processing" patent claims or its
+  fabricated validation data.
+- **No cloud diagnosis.** Cloud stays telemetry/calibration transport only.
+
+## E. One-line status
+
+The **software is broad and integrated and stays Class-A by design**; the
+decisive remaining work is **Bucket B (put the parts on a PCB and feed real
+optical + cartridge data)** and **Bucket C (validate + certify)**. Bucket A is
+the set of clean, deterministic improvements we can keep landing now without
+hardware — ordered above.

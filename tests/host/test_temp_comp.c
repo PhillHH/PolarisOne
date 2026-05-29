@@ -90,6 +90,63 @@ static void test_combined(void) {
     expect_true(r.valid, "combined valid");
 }
 
+/* ---- DX365-style per-channel R/G/B correction ---- */
+static void test_rgb_channel_compensation(void) {
+    phx_temp_comp_cfg_t cfg = phx_temp_comp_cfg_default();
+    cfg.rgb_temp_comp_enabled = true;
+    cfg.t_ref_c = 25.0f;
+    cfg.rgb_temp_coeff_per_c[PHX_TEMP_RGB_RED] = 0.01f;
+    cfg.rgb_temp_coeff_per_c[PHX_TEMP_RGB_GREEN] = 0.02f;
+    cfg.rgb_temp_coeff_per_c[PHX_TEMP_RGB_BLUE] = -0.01f;
+    cfg.rgb_bias[PHX_TEMP_RGB_RED] = 10.0f;
+    cfg.rgb_bias[PHX_TEMP_RGB_GREEN] = 0.0f;
+    cfg.rgb_bias[PHX_TEMP_RGB_BLUE] = -5.0f;
+
+    float rgb[PHX_TEMP_RGB_CHANNELS] = {1100.0f, 1200.0f, 900.0f};
+    phx_temp_comp_rgb_result_t r = phx_temp_comp_apply_rgb(&cfg, rgb, 35.0f, 0.0f);
+
+    expect_true(r.valid, "rgb comp valid");
+    expect_near(r.temp_factor_rgb[PHX_TEMP_RGB_RED], 1.0f / 1.1f, 1e-5f, "red factor");
+    expect_near(r.temp_factor_rgb[PHX_TEMP_RGB_GREEN], 1.0f / 1.2f, 1e-5f, "green factor");
+    expect_near(r.temp_factor_rgb[PHX_TEMP_RGB_BLUE], 1.0f / 0.9f, 1e-5f, "blue factor");
+    expect_near(r.corrected_rgb[PHX_TEMP_RGB_RED], 1110.0f / 1.1f, 1e-2f, "red corrected+bias");
+    expect_near(r.corrected_rgb[PHX_TEMP_RGB_GREEN], 1200.0f / 1.2f, 1e-2f, "green corrected");
+    expect_near(r.corrected_rgb[PHX_TEMP_RGB_BLUE], 895.0f / 0.9f, 1e-2f, "blue corrected+bias");
+}
+
+static void test_rgb_exposure_and_scalar_fallback(void) {
+    phx_temp_comp_cfg_t cfg = phx_temp_comp_cfg_default();
+    cfg.temp_comp_enabled = true;
+    cfg.temp_coeff_per_c = 0.02f;
+    cfg.exposure_norm_enabled = true;
+    cfg.exposure_ref = 100.0f;
+
+    float rgb[PHX_TEMP_RGB_CHANNELS] = {1200.0f, 600.0f, 300.0f};
+    phx_temp_comp_rgb_result_t r = phx_temp_comp_apply_rgb(&cfg, rgb, 35.0f, 200.0f);
+
+    expect_true(r.valid, "rgb scalar fallback valid");
+    expect_near(r.temp_factor_rgb[PHX_TEMP_RGB_RED], 1.0f / 1.2f, 1e-5f, "rgb fallback red factor");
+    expect_near(r.temp_factor_rgb[PHX_TEMP_RGB_GREEN], 1.0f / 1.2f, 1e-5f, "rgb fallback green factor");
+    expect_near(r.exposure_factor, 0.5f, 1e-6f, "rgb exposure factor");
+    expect_near(r.corrected_rgb[PHX_TEMP_RGB_RED], 1200.0f / 1.2f * 0.5f, 1e-2f, "rgb red scalar+exposure");
+    expect_near(r.corrected_rgb[PHX_TEMP_RGB_GREEN], 600.0f / 1.2f * 0.5f, 1e-2f, "rgb green scalar+exposure");
+    expect_near(r.corrected_rgb[PHX_TEMP_RGB_BLUE], 300.0f / 1.2f * 0.5f, 1e-2f, "rgb blue scalar+exposure");
+}
+
+static void test_rgb_guards(void) {
+    phx_temp_comp_cfg_t cfg = phx_temp_comp_cfg_default();
+    float rgb[PHX_TEMP_RGB_CHANNELS] = {100.0f, NAN, 50.0f};
+    phx_temp_comp_rgb_result_t r = phx_temp_comp_apply_rgb(&cfg, rgb, 25.0f, 0.0f);
+    expect_true(!r.valid, "rgb NaN channel invalid");
+
+    rgb[1] = 80.0f;
+    cfg.exposure_norm_enabled = true;
+    cfg.exposure_ref = 100.0f;
+    r = phx_temp_comp_apply_rgb(&cfg, rgb, 25.0f, 0.0f);
+    expect_true(!r.valid, "rgb zero exposure invalid when norm enabled");
+    expect_near(r.corrected_rgb[PHX_TEMP_RGB_RED], 100.0f, 1e-6f, "rgb zero exposure leaves red unscaled");
+}
+
 /* ---- guards: non-finite inputs and pathological coefficients ---- */
 static void test_guards(void) {
     phx_temp_comp_cfg_t cfg = phx_temp_comp_cfg_default();
@@ -122,6 +179,9 @@ int main(void) {
     test_temp_factor();
     test_exposure_factor();
     test_combined();
+    test_rgb_channel_compensation();
+    test_rgb_exposure_and_scalar_fallback();
+    test_rgb_guards();
     test_guards();
     test_strings();
     if (failures) {
