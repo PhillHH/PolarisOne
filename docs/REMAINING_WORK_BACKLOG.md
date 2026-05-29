@@ -42,10 +42,13 @@ COORDINATION note 2026-05-29). Class-A AVOID list from that chat: predictive
 diagnostics, patient-history plausibility, on-device TinyML / learning profiles,
 cloud ML auto-compensation — must NOT be adopted (Ground Rule 7).
 
-**Recommended near-term order (software-now):** A4 -> A10 -> factory/periodic QC
-software mode from `READER_QC_KIWA_STEP_REVIEW.md`.
-(A5, A14 and A15 are landed; the next software gap with high DX365 parity value
-is barcode/UDI decode plus real Studio-export golden vectors.)
+**Recommended near-term order (software-now):** A4 -> A10 -> A16/A17 (Nova
+peak-extractor + R² colour-cal, Codex's measurement/colour modules).
+(A5, A14, A15 are landed; the **factory/periodic QC software mode** from
+`READER_QC_KIWA_STEP_REVIEW.md` is now **DONE in C-138** as `phx_factory_qc`
+— the software side of B10; the factory jig + real step probes remain
+hardware-gated. The next pure-software gap with high DX365 parity value is
+barcode/UDI decode (A4) plus real Studio-export golden vectors (A10).)
 
 ## B. Hardware-gated — needs the PCB / parts
 
@@ -60,7 +63,7 @@ is barcode/UDI decode plus real Studio-export golden vectors.)
 | B7 | **Power gating** (dim/sleep) with real wake sources + battery policy |
 | B8 | Activate **16 MB `partitions_production.csv`** + the SD-card bulk-storage tier on-target |
 | B9 | **Bench calibration**: chart capture → solve `x_bias/y_bias/scale_factor` + color matrix + per-channel temp; persist per-unit |
-| B10 | **Factory QC jig + tool** implementing the 13-step procedure (mirrors C-119/C-121) for production |
+| B10 | **Factory QC jig + tool** implementing the 13-step procedure (mirrors C-119/C-121) for production — *software workflow `phx_factory_qc` done in C-138; the physical jig + real per-step probes + host driver/report remain hardware-gated* |
 
 ## C. Validation & regulatory
 

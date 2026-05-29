@@ -177,6 +177,27 @@ DX365 factory process. Main gaps:
 12. KIWA-supporting service modes: stable RF test modes, EMC-safe radio states,
     and proof that settings/calibration/audit survive immunity events.
 
+## Implemented in C-138 (factory + periodic QC workflow)
+
+The QC workflow layer is now in `firmware/reader_esp32s3/main/phx_factory_qc.{h,c}`
+(pure, host-tested in `tests/host/test_factory_qc.c`). It implements items 1–4
+below as a deterministic, hardware-free evaluator:
+- session types `FACTORY_FINAL` / `PERIODIC` / `SERVICE` with a per-session
+  required/optional step matrix;
+- the filmed step sequence (PCB + sticker barcodes, reader/display FW capture,
+  calibration write, white reference, colorimetric & fluorescent QC, LED ring,
+  USB-C flip, upper/reset buttons, display/touch) with PASS/WARN/FAIL/SKIP, a
+  hint and an error code per step, and a timestamp/counter placeholder;
+- **fail-closed** on any missing required step; periodic = colorimetric always,
+  fluorescent only on Pro-class (`fluorescent_required`);
+- QC tolerances are supplied from cartridge metadata (`set_qc_value(value,low,
+  high)`) — **no clinical cut-offs are hard-coded**;
+- a result object (session, serial/UDI, operator, station, FW versions,
+  calibration version/hash placeholders, counts, failed-required count, verdict)
+  with a **patient-data-free** JSON export, flagged non-reportable.
+Remaining: the host CLI/report driver (item 3) and the real hardware probes /
+factory jig that feed the step inputs; RED/EMC service-mode (item 5).
+
 ## Recommended Next Implementation
 
 1. Replace/extend `phx_factory` step names to mirror the filmed QC tool and PDF
