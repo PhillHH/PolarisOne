@@ -40,9 +40,9 @@ typedef enum {
 } phx_interp_status_t;
 
 typedef enum {
-    PHX_INTERP_SEV_OK = 0,   /* green */
-    PHX_INTERP_SEV_WARN,     /* amber */
-    PHX_INTERP_SEV_ALERT,    /* red */
+    PHX_INTERP_SEV_OK = 0,   /* green  — value within reference / negative */
+    PHX_INTERP_SEV_WARN,     /* dark orange — out of reference (below or above) */
+    PHX_INTERP_SEV_ALERT,    /* red    — invalid / QC-blocked (or reactive positive) */
 } phx_interp_severity_t;
 
 typedef struct {

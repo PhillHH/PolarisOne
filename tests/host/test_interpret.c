@@ -40,7 +40,9 @@ static void test_quantitative_low_high(void) {
     phx_interp_input_t in_hi = hba1c(8.9f);
     phx_interp_t hi = phx_interpret(&in_hi);
     expect_true(hi.status == PHX_INTERP_HIGH && strcmp(hi.label, "high") == 0, "above -> high");
-    expect_true(hi.severity == PHX_INTERP_SEV_ALERT, "high -> alert");
+    /* Colour scheme: out of reference (below or above) is dark orange (WARN);
+     * green only when in range. Red is reserved for invalid/blocked. */
+    expect_true(hi.severity == PHX_INTERP_SEV_WARN, "high -> warn (out of reference = orange)");
 }
 
 static void test_qualitative(void) {

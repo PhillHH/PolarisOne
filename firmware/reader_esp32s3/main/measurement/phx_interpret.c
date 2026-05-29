@@ -62,15 +62,19 @@ phx_interp_t phx_interpret(const phx_interp_input_t *in) {
         return r;
     }
 
-    /* Quantitative: classify against the reference window [low, high]. */
+    /* Quantitative: classify against the reference window [low, high].
+     * Colour scheme (per the device): in range -> green (SEV_OK); out of
+     * reference -> dark orange (SEV_WARN); the status (LOW vs HIGH) lets
+     * the display shade below vs above. Red (SEV_ALERT) is reserved for
+     * invalid / QC-blocked results. */
     if (in->high > in->low) {
         if (in->value < in->low) {
             r.status = PHX_INTERP_LOW;
-            r.severity = PHX_INTERP_SEV_WARN;
+            r.severity = PHX_INTERP_SEV_WARN;   /* below reference -> dark orange */
             set_label(&r, "low");
         } else if (in->value > in->high) {
             r.status = PHX_INTERP_HIGH;
-            r.severity = PHX_INTERP_SEV_ALERT;
+            r.severity = PHX_INTERP_SEV_WARN;   /* above reference -> orange */
             set_label(&r, "high");
         } else {
             r.status = PHX_INTERP_NORMAL;
