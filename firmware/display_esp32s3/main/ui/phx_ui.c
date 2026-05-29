@@ -147,3 +147,32 @@ void phx_ui_render_circular_menu(const phx_cmenu_t *menu, uint16_t *fb) {
         }
     }
 }
+
+void phx_ui_render_timer_overlay(uint16_t *fb,
+                                 uint32_t remaining_ms,
+                                 uint32_t duration_ms,
+                                 bool fired) {
+    if (!fb || duration_ms == 0) {
+        return;
+    }
+
+    const uint16_t x = 76;
+    const uint16_t y = 432;
+    const uint16_t w = 328;
+    const uint16_t h = 18;
+    uint16_t rail = phx_ui_rgb565(28, 32, 40);
+    uint16_t fill = fired ? phx_ui_rgb565(72, 220, 112)
+                          : phx_ui_rgb565(240, 190, 62);
+    uint16_t edge = fired ? phx_ui_rgb565(150, 255, 170)
+                          : phx_ui_rgb565(255, 230, 132);
+
+    uint32_t elapsed = duration_ms > remaining_ms ? duration_ms - remaining_ms : 0;
+    uint16_t fill_w = (uint16_t)(((uint64_t)elapsed * w) / duration_ms);
+    if (fired) fill_w = w;
+
+    phx_ui_fill_rect(fb, x, y, w, h, rail);
+    if (fill_w > 0) {
+        phx_ui_fill_rect(fb, x, y, fill_w, h, fill);
+    }
+    phx_ui_fill_rect(fb, x, y, w, 2, edge);
+}

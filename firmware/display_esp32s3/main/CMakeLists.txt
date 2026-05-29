@@ -8,6 +8,7 @@ idf_component_register(
         "ui/phx_touch_router.c"
         "ui/phx_circular_menu.c"
         "ui/phx_a11y.c"
+        "ui/phx_run_workflow.c"
         "ui/phx_ui.c"
         "ota/phx_display_ota.c"
         "../../shared_protocol/phoenix_envelope.c"
@@ -20,4 +21,3 @@ idf_component_register(
         "../../shared_protocol"
     REQUIRES driver esp_timer nvs_flash app_update esp_partition mbedtls
 )
-

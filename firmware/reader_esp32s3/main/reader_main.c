@@ -65,6 +65,8 @@ static phx_run_context_t s_run_ctx;
 static phx_timer_t       s_incubation_timer;
 static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
 
+static void make_timer_status_result(char *buf, size_t cap);
+
 static void power_apply_backend(phx_power_mode_t mode, void *user) {
     (void)user;
     ESP_LOGI(TAG, "power mode -> %s", phx_power_mode_str(mode));
@@ -140,6 +142,18 @@ static void display_send_ui_ack(const char *action, bool accepted, const char *r
              accepted ? "true" : "false",
              reason ? reason : "");
     display_send_line(line);
+}
+
+static void display_send_timer_status(void) {
+    char status[160];
+    char line[224];
+    make_timer_status_result(status, sizeof(status));
+    int n = snprintf(line, sizeof(line),
+                     "{\"op\":\"" PHX_DISPLAY_OP_TIMER_STATUS "\",\"timer\":%s}",
+                     status);
+    if (n > 0 && n < (int)sizeof(line)) {
+        display_send_line(line);
+    }
 }
 
 static void handle_display_ui_action(const char *line);
@@ -426,6 +440,7 @@ static void boot_tick_task(void *arg) {
         if (phx_timer_tick(&s_incubation_timer, now)) {
             /* Incubation elapsed — cue the operator to read the strip. */
             json_event("INCUBATION_DONE", "ready_to_read");
+            display_send_line("{\"op\":\"" PHX_DISPLAY_OP_INCUBATION_DONE "\",\"detail\":\"ready_to_read\"}");
             phx_timer_ack_fired(&s_incubation_timer);
         }
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -2379,6 +2394,12 @@ static void handle_host_command(char *line) {
         handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_CALIBRATE "\"}");
     } else if (strcmp(line, PHX_CMD_DISPLAY_UI_MEASURE) == 0) {
         handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_MEASURE "\"}");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_TIMER_STATUS) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_TIMER_STATUS "\"}");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_TIMER_START) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_TIMER_START "\",\"incubationSeconds\":900}");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_TIMER_STOP) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_TIMER_STOP "\"}");
     } else if (line[0] != 0) {
         json_event(PHX_EVT_ERROR, "unknown command");
     }
@@ -2422,6 +2443,86 @@ static void handle_display_ui_action(const char *line) {
                (long long)uptime_ms());
         fflush(stdout);
         display_send_ui_ack(PHX_UI_ACTION_SETTINGS, true, "settings_emitted");
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_TIMER_STATUS)) {
+        char result[192];
+        make_timer_status_result(result, sizeof(result));
+        printf("{\"device\":\"reader\",\"event\":\"DISPLAY_UI_TIMER\","
+               "\"result\":%s,\"uptime_ms\":%lld}\n",
+               result,
+               (long long)uptime_ms());
+        fflush(stdout);
+        display_send_timer_status();
+        display_send_ui_ack(PHX_UI_ACTION_TIMER_STATUS, true, "timer_status_emitted");
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_TIMER_START)) {
+        phx_request_t dreq = {
+            .params_ptr = line,
+            .params_len = strlen(line),
+            .has_params = true,
+        };
+        char result[192];
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "timer start rejected";
+        bool ok = make_timer_start_result(&dreq, result, sizeof(result),
+                                          &error_code, error_message,
+                                          sizeof(error_message));
+        if (ok) {
+            printf("{\"device\":\"reader\",\"event\":\"DISPLAY_UI_TIMER\","
+                   "\"result\":%s,\"uptime_ms\":%lld}\n",
+                   result,
+                   (long long)uptime_ms());
+            fflush(stdout);
+            display_send_timer_status();
+            display_send_ui_ack(PHX_UI_ACTION_TIMER_START, true, "timer_started");
+        } else {
+            (void)error_code;
+            display_send_ui_ack(PHX_UI_ACTION_TIMER_START, false, error_message);
+            json_event(PHX_EVT_ERROR, "display timer start rejected");
+        }
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_TIMER_STOP)) {
+        phx_timer_stop(&s_incubation_timer);
+        display_send_timer_status();
+        display_send_ui_ack(PHX_UI_ACTION_TIMER_STOP, true, "timer_stopped");
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_RUN_CONTEXT_SET)) {
+        phx_request_t dreq = {
+            .params_ptr = line,
+            .params_len = strlen(line),
+            .has_params = true,
+        };
+        char result[192];
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "run context rejected";
+        bool ok = make_run_context_set_result(&dreq, result, sizeof(result),
+                                              &error_code, error_message,
+                                              sizeof(error_message));
+        if (ok) {
+            printf("{\"device\":\"reader\",\"event\":\"DISPLAY_UI_RUN_CONTEXT\","
+                   "\"result\":{\"accepted\":true},\"uptime_ms\":%lld}\n",
+                   (long long)uptime_ms());
+            fflush(stdout);
+            display_send_ui_ack(PHX_UI_ACTION_RUN_CONTEXT_SET, true, "run_context_set");
+        } else {
+            (void)error_code;
+            display_send_ui_ack(PHX_UI_ACTION_RUN_CONTEXT_SET, false, error_message);
+            json_event(PHX_EVT_ERROR, "display run context rejected");
+        }
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_RUN_CONTEXT_CLEAR)) {
+        phx_run_context_clear(&s_run_ctx);
+        display_send_ui_ack(PHX_UI_ACTION_RUN_CONTEXT_CLEAR, true, "run_context_cleared");
         return;
     }
 

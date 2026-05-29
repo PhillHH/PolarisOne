@@ -28,6 +28,7 @@ tests/host/test_measurement_extensions
 tests/host/test_power
 tests/host/test_timer
 tests/host/test_run_context
+tests/host/test_run_workflow
 tests/host/test_ota
 tests/host/test_ota_state
 tests/host/test_stores_and_sig

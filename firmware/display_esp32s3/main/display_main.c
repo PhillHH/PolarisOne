@@ -19,6 +19,7 @@
 #include "phx_circular_menu.h"
 #include "phx_a11y.h"
 #include "phx_i18n.h"
+#include "phx_run_workflow.h"
 #include "phx_display.h"
 #include "ota/phx_display_ota.h"
 #include "esp_heap_caps.h"
@@ -28,6 +29,7 @@ static char current_state[32] = "boot";
 static phx_ui_state_t current_ui_state = PHX_UI_BOOT;
 static phx_cmenu_t s_menu;
 static phx_a11y_t s_a11y;
+static phx_run_workflow_t s_workflow;
 
 static int64_t uptime_ms(void) {
     return esp_timer_get_time() / 1000;
@@ -56,6 +58,7 @@ static const char *menu_label_for_id(uint8_t id) {
         case 2: return phx_i18n_get(PHX_STR_MENU_CALIBRATE);
         case 3: return phx_i18n_get(PHX_STR_MENU_STATUS);
         case 4: return phx_i18n_get(PHX_STR_MENU_SETTINGS);
+        case 5: return "Timer";
         default: return "Menu";
     }
 }
@@ -66,16 +69,24 @@ static const char *menu_action_for_id(uint8_t id) {
         case 2: return PHX_UI_ACTION_CALIBRATE;
         case 3: return PHX_UI_ACTION_STATUS;
         case 4: return PHX_UI_ACTION_SETTINGS;
+        case 5: return PHX_UI_ACTION_TIMER_STATUS;
         default: return "";
     }
 }
 
 static void send_reader_ui_action(uint8_t item_id) {
+    char out[96];
+    if (item_id == 5) {
+        if (phx_run_workflow_build_timer_status(out, sizeof(out))) {
+            uart_write_bytes(PHX_DISPLAY_READER_UART, out, strlen(out));
+        }
+        return;
+    }
+
     const char *action = menu_action_for_id(item_id);
     if (!action || action[0] == 0) {
         return;
     }
-    char out[96];
     int n = snprintf(out, sizeof(out),
                      "{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"%s\"}\n",
                      action);
@@ -176,10 +187,15 @@ static void ui_interaction_init(void) {
         .id = 4, .label = phx_i18n_get(PHX_STR_MENU_SETTINGS), .icon = -1, .enabled = true,
         .on_select = menu_action, .user = NULL,
     };
+    phx_cmenu_item_t timer = {
+        .id = 5, .label = "Timer", .icon = -1, .enabled = true,
+        .on_select = menu_action, .user = NULL,
+    };
     phx_cmenu_add(&s_menu, &start);
     phx_cmenu_add(&s_menu, &calibrate);
     phx_cmenu_add(&s_menu, &status);
     phx_cmenu_add(&s_menu, &settings);
+    phx_cmenu_add(&s_menu, &timer);
 
     phx_touch_router_init(800, 70);
     phx_touch_router_set_callback(ui_touch_event, NULL);
@@ -318,7 +334,16 @@ static void handle_reader_line(char *line) {
     }
 
     if (strstr(line, "\"op\":\"" PHX_DISPLAY_OP_UI_ACK "\"") != NULL) {
+        phx_run_workflow_apply_reader_line(&s_workflow, line);
         json_event("UI_ACK", line);
+        return;
+    }
+
+    if (phx_run_workflow_apply_reader_line(&s_workflow, line)) {
+        if (s_workflow.timer_fired) {
+            phx_a11y_confirm(&s_a11y, "Timer");
+        }
+        json_event("RUN_WORKFLOW", line);
         return;
     }
 
@@ -458,6 +483,12 @@ static void ui_render_task(void *arg) {
             phx_ui_state_t ui_state = phx_ui_state_from_str(current_state);
             phx_ui_render(ui_state, s_framebuffer, tick);
             phx_ui_render_circular_menu(&s_menu, s_framebuffer);
+            if (s_workflow.timer_visible) {
+                phx_ui_render_timer_overlay(s_framebuffer,
+                                            s_workflow.timer_remaining_ms,
+                                            s_workflow.timer_duration_ms,
+                                            s_workflow.timer_fired);
+            }
             phx_display_present(s_framebuffer);
         }
         tick += 50;
@@ -517,6 +548,7 @@ void app_main(void) {
     configure_status_led();
     configure_reader_uart();
     ESP_ERROR_CHECK(phx_display_ota_init());
+    phx_run_workflow_init(&s_workflow);
     ui_interaction_init();
 
     /* Display driver init. GPIOs are placeholders for the eventual

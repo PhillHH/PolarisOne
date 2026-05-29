@@ -43,6 +43,10 @@ const char    *phx_ui_state_str(phx_ui_state_t s);
 void phx_ui_render(phx_ui_state_t state, uint16_t *fb, uint32_t tick_ms);
 
 void phx_ui_render_circular_menu(const phx_cmenu_t *menu, uint16_t *fb);
+void phx_ui_render_timer_overlay(uint16_t *fb,
+                                 uint32_t remaining_ms,
+                                 uint32_t duration_ms,
+                                 bool fired);
 
 /* Helpers for tests. */
 uint16_t phx_ui_rgb565(uint8_t r, uint8_t g, uint8_t b);

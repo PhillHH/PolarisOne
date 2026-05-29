@@ -139,6 +139,10 @@ run_c a11y -I"$DM/ui" \
     "$H/test_a11y.c" \
     "$DM/ui/phx_a11y.c"
 
+run_c run_workflow -I"$DM/ui" -I"$SP" \
+    "$H/test_run_workflow.c" \
+    "$DM/ui/phx_run_workflow.c"
+
 run_c i18n -I"$DM/ui" -I"$SP" \
     "$H/test_i18n.c" \
     "$DM/ui/phx_i18n.c"
