@@ -29,6 +29,8 @@ typedef struct {
     char units[PHX_SETTINGS_VIEW_TEXT_LEN];
     char employee_name[PHX_SETTINGS_VIEW_EMPLOYEE_LEN];
     char qc_date[PHX_SETTINGS_VIEW_TEXT_LEN];
+    char qc_valid_until[PHX_SETTINGS_VIEW_TEXT_LEN];  /* C-142: "YYYY-MM-DD" or "" (Settings/About) */
+    char qc_status[PHX_SETTINGS_VIEW_TEXT_LEN];       /* C-142: valid/expiring_soon/expired/unknown */
     bool wifi_enabled;
     bool sound_enabled;
     uint8_t display_brightness;

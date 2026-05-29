@@ -102,6 +102,9 @@ bool phx_settings_view_apply_reader_line(phx_settings_view_t *view, const char *
     (void)json_get_string(line, "employeeName",
                           view->employee_name, sizeof(view->employee_name));
     (void)json_get_string(line, "qcDate", view->qc_date, sizeof(view->qc_date));
+    (void)json_get_string(line, "qcValidUntil",
+                          view->qc_valid_until, sizeof(view->qc_valid_until));
+    (void)json_get_string(line, "qcStatus", view->qc_status, sizeof(view->qc_status));
     (void)json_get_bool(line, "wifiEnabled", &view->wifi_enabled);
     (void)json_get_bool(line, "soundEnabled", &view->sound_enabled);
 

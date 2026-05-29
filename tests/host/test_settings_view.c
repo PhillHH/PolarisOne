@@ -24,7 +24,8 @@ int main(void) {
         "\"timezone\":\"Europe/Berlin\",\"dateFormat\":\"dd.MM.yyyy\","
         "\"timeFormat\":\"24h\",\"numberFormat\":\"comma\","
         "\"units\":\"metric\",\"employeeName\":\"Adriano\","
-        "\"qcDate\":\"2026-05-29\",\"wifiEnabled\":true,"
+        "\"qcDate\":\"2026-05-29\",\"qcValidUntil\":\"2027-05-29\","
+        "\"qcStatus\":\"valid\",\"wifiEnabled\":true,"
         "\"soundEnabled\":false,\"displayBrightness\":120}";
     expect(phx_settings_view_apply_reader_line(&view, line), "snapshot applied");
     expect(view.visible, "visible after snapshot");
@@ -35,6 +36,9 @@ int main(void) {
     expect(view.wifi_enabled, "wifi parsed");
     expect(!view.sound_enabled, "sound parsed");
     expect(view.display_brightness == 100, "brightness clamped");
+    expect(strcmp(view.qc_date, "2026-05-29") == 0, "qc date parsed");
+    expect(strcmp(view.qc_valid_until, "2027-05-29") == 0, "qc valid-until parsed (C-142)");
+    expect(strcmp(view.qc_status, "valid") == 0, "qc status parsed (C-142)");
 
     phx_settings_view_clear(&view);
     expect(!view.visible, "clear hides view");
