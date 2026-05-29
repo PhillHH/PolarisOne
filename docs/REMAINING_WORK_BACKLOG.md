@@ -29,13 +29,13 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A10 | **Golden V4 cartridge-metadata vector** (byte-level lock) — needs one real Studio export | tests | S* | ★★ |
 | A11 | **Legacy Care numeric → Polaris error mapping** + compat aliases | protocol/errors | S | ★ |
 | A12 | **DONE in C-127:** multi-strip result ordering & validation — new pure `phx_result_order` (controls-first per strip, count = controls+assays, fail on invalid control / missing test) + host tests | `phx_result_order` (new) | S | ★★ |
-| A13 | **LED indication state names** (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states | `phx_led` | S | ★ |
+| A13 | **DONE in C-129:** LED indication state names (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states with host tests | `phx_led` | S | ★ |
 | A14 | **SD/FAT bulk-storage tier** design (raw images + audit), host-stubbed behind a backend iface | new store backend | M | ★★ (real benefit on HW) |
 | A15 | **GPIO-2 conflict resolution proposal** (status-LED vs camera/RGB data line) in the pinmap | docs/pinmap | S | ★★ blocks PCB |
 
 \* A10 effort is small *once a real DX Studio project export is available*.
 
-**Recommended near-term order (software-now):** A2 → A9 → A13 → A11 →
+**Recommended near-term order (software-now):** A2 → A9 → A11 →
 A5 → A14 → A4 → A15.
 (Next focus: per-RGB coefficient persistence A2/A9; defer the large 2D-decode
 A4.)
