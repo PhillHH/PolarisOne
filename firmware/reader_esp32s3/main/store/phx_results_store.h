@@ -41,6 +41,9 @@ extern "C" {
 #define PHX_RESULTS_ASSAY_LEN  16   /* e.g. "HbA1c" */
 #define PHX_RESULTS_UNIT_LEN    12
 #define PHX_RESULTS_QC_LEN       8   /* "PASS"/"WARN"/"FAIL" */
+#define PHX_RESULTS_STATUS_LEN  16
+#define PHX_RESULTS_LABEL_LEN   16
+#define PHX_RESULTS_RANGE_LEN   40
 
 typedef struct {
     uint32_t record_id;     /* assigned by the store, stable until deleted */
@@ -52,6 +55,10 @@ typedef struct {
     uint8_t  result_code;
     char     qc_verdict[PHX_RESULTS_QC_LEN];
     bool     reportable;
+    char     interpretation_status[PHX_RESULTS_STATUS_LEN];
+    char     interpretation_severity[PHX_RESULTS_STATUS_LEN];
+    char     interpretation_label[PHX_RESULTS_LABEL_LEN];
+    char     reference_range[PHX_RESULTS_RANGE_LEN];
 } phx_result_record_t;
 
 /* Initialise the store (loads persisted records if NVS is present). */

@@ -91,6 +91,13 @@ uint32_t phx_results_add(const phx_result_record_t *rec) {
     slot->result_code = rec->result_code;
     copy_bounded(slot->qc_verdict, sizeof(slot->qc_verdict), rec->qc_verdict);
     slot->reportable = rec->reportable;
+    copy_bounded(slot->interpretation_status, sizeof(slot->interpretation_status),
+                 rec->interpretation_status);
+    copy_bounded(slot->interpretation_severity, sizeof(slot->interpretation_severity),
+                 rec->interpretation_severity);
+    copy_bounded(slot->interpretation_label, sizeof(slot->interpretation_label),
+                 rec->interpretation_label);
+    copy_bounded(slot->reference_range, sizeof(slot->reference_range), rec->reference_range);
     s_count++;
 
     results_persist();
@@ -189,15 +196,25 @@ int phx_results_export_json(const phx_result_record_t *rec, char *buf, size_t ca
     char assay[PHX_RESULTS_ASSAY_LEN * 2];
     char unit[PHX_RESULTS_UNIT_LEN * 2];
     char qc[PHX_RESULTS_QC_LEN * 2];
+    char status[PHX_RESULTS_STATUS_LEN * 2];
+    char severity[PHX_RESULTS_STATUS_LEN * 2];
+    char label[PHX_RESULTS_LABEL_LEN * 2];
+    char range[PHX_RESULTS_RANGE_LEN * 2];
     json_escape(patient, sizeof(patient), rec->patient_number);
     json_escape(assay, sizeof(assay), rec->assay_code);
     json_escape(unit, sizeof(unit), rec->unit);
     json_escape(qc, sizeof(qc), rec->qc_verdict);
+    json_escape(status, sizeof(status), rec->interpretation_status);
+    json_escape(severity, sizeof(severity), rec->interpretation_severity);
+    json_escape(label, sizeof(label), rec->interpretation_label);
+    json_escape(range, sizeof(range), rec->reference_range);
 
     return snprintf(buf, cap,
         "{\"recordId\":%u,\"ts\":%lld,\"patientNumber\":\"%s\",\"assay\":\"%s\","
         "\"value\":%.3f,\"unit\":\"%s\",\"resultCode\":%u,\"qc\":\"%s\","
-        "\"reportable\":%s}",
+        "\"reportable\":%s,"
+        "\"interpretation\":{\"status\":\"%s\",\"severity\":\"%s\","
+        "\"label\":\"%s\",\"referenceRange\":\"%s\"}}",
         (unsigned)rec->record_id,
         (long long)rec->ts_unix,
         patient,
@@ -206,5 +223,9 @@ int phx_results_export_json(const phx_result_record_t *rec, char *buf, size_t ca
         unit,
         (unsigned)rec->result_code,
         qc,
-        rec->reportable ? "true" : "false");
+        rec->reportable ? "true" : "false",
+        status,
+        severity,
+        label,
+        range);
 }

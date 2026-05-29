@@ -171,7 +171,7 @@ visible, and the touch controller is auto-detected.
 | XCLK | scope XCLK pin | ~24 MHz clock into the sensor |
 | SCCB bus | scope camera SDA/SCL | I2C ACK from the sensor address |
 | Frame capture | host `CAPTURE` | DVP PCLK/VSYNC/HREF toggle; capture returns without error |
-| End-to-end read | host `MEASURE` on a real strip | control + test line `detected:true` (note: until real capture is wired, MEASURE uses a synthetic frame — see brief §8) |
+| End-to-end read | host `MEASURE` on a real strip | `acquisition.source:"camera"`, control + test line `detected:true`, and `reportable:true`. Bring-up synthetic fallback is explicitly `reportable:false`. |
 
 A-02 is **locked** when `SELFTEST` shows `chip:"OV9281", probed:true` and a
 real `CAPTURE` produces a frame the pipeline can analyse.

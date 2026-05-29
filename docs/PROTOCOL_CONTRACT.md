@@ -198,10 +198,15 @@ Use stable Phoenix error codes even if compatibility aliases are added:
 
 Result:
 
+- `acquisition`: frame source (`camera`, `synthetic`, or `none`), camera
+  attempts, and frame statistics. Synthetic frames are allowed only for
+  bring-up and are marked non-reportable.
 - `histogram`: optional debug histogram.
 - `peaks`: ordered control/test peak data.
 - `concentration`: ordered numeric results when concentration is requested.
 - `status`: one status per concentration value.
+- `interpretation`: deterministic assay-defined result status, severity,
+  display label, and reference range text.
 - `files`: saved image/color-chart paths.
 
 Control markers must be first in the result ordering. Test markers follow in

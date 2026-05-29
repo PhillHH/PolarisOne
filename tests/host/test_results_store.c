@@ -17,6 +17,10 @@ static phx_result_record_t mk(const char *pid, const char *assay, float v, int64
     r.ts_unix = ts;
     strncpy(r.qc_verdict, "PASS", sizeof(r.qc_verdict) - 1);
     r.reportable = true;
+    strncpy(r.interpretation_status, "normal", sizeof(r.interpretation_status) - 1);
+    strncpy(r.interpretation_severity, "ok", sizeof(r.interpretation_severity) - 1);
+    strncpy(r.interpretation_label, "optimal", sizeof(r.interpretation_label) - 1);
+    strncpy(r.reference_range, "4 - 6.5 %", sizeof(r.reference_range) - 1);
     return r;
 }
 
@@ -105,13 +109,17 @@ static void test_export_json(void) {
     uint32_t id = phx_results_add(&a);
     phx_result_record_t out;
     phx_results_get_by_id(id, &out);
-    char buf[256];
+    char buf[512];
     int n = phx_results_export_json(&out, buf, sizeof(buf));
     expect_true(n > 0, "export returns length");
     expect_true(strstr(buf, "\"patientNumber\":\"111\"") != NULL, "json patient");
     expect_true(strstr(buf, "\"assay\":\"HbA1c\"") != NULL, "json assay");
     expect_true(strstr(buf, "\"qc\":\"PASS\"") != NULL, "json qc");
     expect_true(strstr(buf, "\"reportable\":true") != NULL, "json reportable");
+    expect_true(strstr(buf, "\"interpretation\"") != NULL, "json interpretation");
+    expect_true(strstr(buf, "\"label\":\"optimal\"") != NULL, "json interpretation label");
+    expect_true(strstr(buf, "\"referenceRange\":\"4 - 6.5 %\"") != NULL,
+                "json reference range");
 
     phx_result_record_t q = mk("PT-1", "A\"B", 1.0f, 1700000001);
     strncpy(q.unit, "m\\g", sizeof(q.unit) - 1);

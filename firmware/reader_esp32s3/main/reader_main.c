@@ -22,12 +22,14 @@
 #include "phx_battery.h"
 #include "phx_boot.h"
 #include "phx_camera.h"
+#include "phx_acquire.h"
 #include "phx_calibration_store.h"
 #include "phx_cartridge.h"
 #include "phx_cartridge_metadata.h"
 #include "phx_cmd_handlers.h"
 #include "phx_factory.h"
 #include "phx_image_quality.h"
+#include "phx_interpret.h"
 #include "phx_led.h"
 #include "phx_measurement.h"
 #include "phx_nfc.h"
@@ -450,6 +452,114 @@ static void boot_tick_task(void *arg) {
     }
 }
 
+static bool reader_camera_capture_gray8(uint8_t *buf, uint16_t width,
+                                        uint16_t height, void *user) {
+    (void)user;
+    phx_camera_frame_t frame = {
+        .width = width,
+        .height = height,
+        .format = PHX_CAM_FMT_GRAY8,
+        .pixels = buf,
+        .stride = width,
+    };
+    return phx_camera_capture(&frame) == ESP_OK;
+}
+
+static void reader_synth_measurement_frame(uint8_t *buf, uint16_t width,
+                                           uint16_t height, void *user) {
+    (void)user;
+    if (!buf) return;
+    memset(buf, 40, (size_t)width * (size_t)height);
+    if (width < PHX_SYNTH_IMAGE_WIDTH || height < PHX_SYNTH_IMAGE_HEIGHT) return;
+
+    static uint8_t strip_buf[PHX_SYNTH_STRIP_WIDTH * PHX_SYNTH_STRIP_HEIGHT];
+    phx_synthesize_strip_image(
+        strip_buf,
+        PHX_SYNTH_STRIP_WIDTH,
+        PHX_SYNTH_STRIP_HEIGHT,
+        (uint16_t)(PHX_SYNTH_CONTROL_POS - PHX_SYNTH_STRIP_X),
+        (uint16_t)(PHX_SYNTH_TEST_POS - PHX_SYNTH_STRIP_X),
+        90.0f,
+        45.0f,
+        220,
+        4);
+    for (uint16_t y = 0; y < PHX_SYNTH_STRIP_HEIGHT; ++y) {
+        memcpy(&buf[(uint32_t)(PHX_SYNTH_STRIP_Y + y) * width + PHX_SYNTH_STRIP_X],
+               &strip_buf[(uint32_t)y * PHX_SYNTH_STRIP_WIDTH],
+               PHX_SYNTH_STRIP_WIDTH);
+    }
+}
+
+static const phx_cart_assay_t *primary_assay_from_mount(const phx_cart_mount_status_t *cart) {
+    if (!cart || !cart->metadata_present || cart->metadata.strip_count == 0) return NULL;
+    const phx_cart_strip_t *strip = &cart->metadata.strips[0];
+    if (strip->assay_count == 0) return NULL;
+    return &strip->assays[0];
+}
+
+static const char *cart_measure_unit_str(uint8_t unit) {
+    switch (unit) {
+        case 2:  return "%";
+        case 3:  return "mg/L";
+        case 4:  return "/uL";
+        default: return "arb";
+    }
+}
+
+static bool assay_normal_window(const phx_cart_assay_t *assay, float *low, float *high) {
+    if (!assay || !low || !high) return false;
+    float lower = assay->low_boundary;
+    uint8_t count = assay->range_count;
+    if (count > PHX_CART_MAX_RANGES) count = PHX_CART_MAX_RANGES;
+    for (uint8_t i = 0; i < count; ++i) {
+        const phx_cart_range_t *range = &assay->ranges[i];
+        if (range->is_normal && range->high_boundary > lower) {
+            *low = lower;
+            *high = range->high_boundary;
+            return true;
+        }
+        if (range->high_boundary > lower) lower = range->high_boundary;
+    }
+    return false;
+}
+
+static uint8_t assay_result_code_for_value(const phx_cart_assay_t *assay,
+                                           float value,
+                                           uint8_t fallback) {
+    if (!assay || assay->range_count == 0) return fallback;
+    uint8_t count = assay->range_count;
+    if (count > PHX_CART_MAX_RANGES) count = PHX_CART_MAX_RANGES;
+    for (uint8_t i = 0; i < count; ++i) {
+        if (value < assay->ranges[i].high_boundary) {
+            return assay->ranges[i].result_code;
+        }
+    }
+    return assay->ranges[count - 1].result_code;
+}
+
+static phx_interp_t interpret_measurement_result(const phx_strip_result_t *result,
+                                                 bool reportable,
+                                                 const phx_cart_assay_t *assay,
+                                                 const char *unit) {
+    float low = 0.0f;
+    float high = 0.0f;
+    if (!assay_normal_window(assay, &low, &high)) {
+        low = 0.0f;
+        high = 0.0f;
+    }
+    phx_interp_input_t in = {
+        .qualitative = false,
+        .value = result ? result->concentration : 0.0f,
+        .low = low,
+        .high = high,
+        .cutoff = 0.0f,
+        .unit = unit,
+        .valid = result && result->error_code == PHX_MEAS_OK,
+        .reportable = reportable,
+    };
+    return phx_interpret(&in);
+}
+
 static void run_measurement_task(void *arg) {
     (void)arg;
     measurement_busy = true;
@@ -464,25 +574,17 @@ static void run_measurement_task(void *arg) {
     json_event("ILLUMINATION", "stub_white_channel_active");
 
     vTaskDelay(pdMS_TO_TICKS(200));
-    memset(image_buf, 40, sizeof(image_buf));
-    static uint8_t strip_buf[PHX_SYNTH_STRIP_WIDTH * PHX_SYNTH_STRIP_HEIGHT];
-    phx_synthesize_strip_image(
-        strip_buf,
-        PHX_SYNTH_STRIP_WIDTH,
-        PHX_SYNTH_STRIP_HEIGHT,
-        (uint16_t)(PHX_SYNTH_CONTROL_POS - PHX_SYNTH_STRIP_X),
-        (uint16_t)(PHX_SYNTH_TEST_POS - PHX_SYNTH_STRIP_X),
-        90.0f,
-        45.0f,
-        220,
-        4);
-    for (uint16_t y = 0; y < PHX_SYNTH_STRIP_HEIGHT; ++y) {
-        memcpy(&image_buf[(uint32_t)(PHX_SYNTH_STRIP_Y + y) * PHX_SYNTH_IMAGE_WIDTH +
-                          PHX_SYNTH_STRIP_X],
-               &strip_buf[(uint32_t)y * PHX_SYNTH_STRIP_WIDTH],
-               PHX_SYNTH_STRIP_WIDTH);
+    phx_acquire_config_t acq_cfg = phx_acquire_config_default();
+    acq_cfg.camera = reader_camera_capture_gray8;
+    acq_cfg.synth = reader_synth_measurement_frame;
+    acq_cfg.allow_synthetic_fallback = true; /* bring-up mode; source is reported below */
+    phx_acquire_result_t acq = phx_acquire(&acq_cfg, image_buf,
+                                           PHX_SYNTH_IMAGE_WIDTH,
+                                           PHX_SYNTH_IMAGE_HEIGHT);
+    if (!acq.ok) {
+        memset(image_buf, 0, sizeof(image_buf));
     }
-    json_event("CAPTURE", "synthesized_grayscale_frame");
+    json_event("CAPTURE", phx_acquire_source_str(acq.source));
 
     const phx_image_t image = {
         .pixels = image_buf,
@@ -552,7 +654,20 @@ static void run_measurement_task(void *arg) {
     qc_in.nfc_ok               = true;
     qc_in.battery_probe_ok     = true;
     phx_qc_result_t qc = phx_qc_evaluate(&qc_in);
-    bool reportable = !qc.block_reportable_result;
+    bool reportable = !qc.block_reportable_result &&
+                      acq.source == PHX_ACQUIRE_SOURCE_CAMERA;
+    const phx_cart_assay_t *primary_assay = primary_assay_from_mount(&qc_cart);
+    const char *assay_code = (primary_assay && primary_assay->code[0])
+                                 ? primary_assay->code
+                                 : "TEST";
+    const char *unit = primary_assay ? cart_measure_unit_str(primary_assay->measure_unit)
+                                     : "arb";
+    phx_interp_t interpretation =
+        interpret_measurement_result(&result, reportable, primary_assay, unit);
+    char interp_label_json[sizeof(interpretation.label) * 2];
+    char interp_range_json[sizeof(interpretation.range_text) * 2];
+    json_escape_value(interpretation.label, interp_label_json, sizeof(interp_label_json));
+    json_escape_value(interpretation.range_text, interp_range_json, sizeof(interp_range_json));
 
     /* Transient run context (pseudonymous patient number / sex / age) is
      * attached to the emitted result, then scrubbed from RAM — it is never
@@ -562,19 +677,26 @@ static void run_measurement_task(void *arg) {
     phx_result_record_t stored_result = {
         .ts_unix = phx_rtc_now_unix(),
         .value = result.concentration,
-        .result_code = (uint8_t)(result.error_code == PHX_MEAS_OK ? 0 : result.error_code),
+        .result_code = (uint8_t)(result.error_code == PHX_MEAS_OK
+                                     ? assay_result_code_for_value(primary_assay,
+                                                                   result.concentration, 0)
+                                     : result.error_code),
         .reportable = reportable,
     };
-    snprintf(stored_result.assay_code, sizeof(stored_result.assay_code), "%s",
-             (qc_cart.metadata_present &&
-              qc_cart.metadata.strip_count > 0 &&
-              qc_cart.metadata.strips[0].assay_count > 0 &&
-              qc_cart.metadata.strips[0].assays[0].code[0])
-                 ? qc_cart.metadata.strips[0].assays[0].code
-                 : "TEST");
-    snprintf(stored_result.unit, sizeof(stored_result.unit), "%s", "arb");
+    snprintf(stored_result.assay_code, sizeof(stored_result.assay_code), "%s", assay_code);
+    snprintf(stored_result.unit, sizeof(stored_result.unit), "%s", unit);
     snprintf(stored_result.qc_verdict, sizeof(stored_result.qc_verdict), "%s",
              phx_qc_verdict_str(qc.verdict));
+    snprintf(stored_result.interpretation_status,
+             sizeof(stored_result.interpretation_status), "%s",
+             phx_interp_status_str(interpretation.status));
+    snprintf(stored_result.interpretation_severity,
+             sizeof(stored_result.interpretation_severity), "%s",
+             phx_interp_severity_str(interpretation.severity));
+    snprintf(stored_result.interpretation_label,
+             sizeof(stored_result.interpretation_label), "%s", interpretation.label);
+    snprintf(stored_result.reference_range, sizeof(stored_result.reference_range), "%s",
+             interpretation.range_text);
     if (s_run_ctx.present) {
         snprintf(stored_result.patient_number, sizeof(stored_result.patient_number), "%s",
                  s_run_ctx.patient_number);
@@ -594,6 +716,8 @@ static void run_measurement_task(void *arg) {
     }
     display_set_state(PHX_DISPLAY_STATE_DONE);
     printf("{\"device\":\"reader\",\"event\":\"%s\","
+           "\"acquisition\":{\"source\":\"%s\",\"ok\":%s,\"cameraAttempts\":%u,"
+           "\"mean\":%.3f,\"stddev\":%.3f},"
            "\"imageQuality\":{\"passed\":%s,\"score\":%.3f,\"brightness\":%.3f,"
            "\"contrast\":%.3f,\"saturatedFraction\":%.5f,\"flags\":%u,"
            "\"recommendation\":\"%s\"},"
@@ -603,10 +727,18 @@ static void run_measurement_task(void *arg) {
            "\"test\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
            "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\","
            "\"qc\":{\"verdict\":\"%s\",\"score\":%.3f,\"flags\":%u,\"hint\":\"%s\","
-           "\"blockReportableResult\":%s},\"reportable\":%s,\"resultRecordId\":%u,"
+           "\"blockReportableResult\":%s},\"reportable\":%s,"
+           "\"interpretation\":{\"status\":\"%s\",\"severity\":\"%s\","
+           "\"label\":\"%s\",\"referenceRange\":\"%s\"},"
+           "\"resultRecordId\":%u,"
            "\"runContext\":%s,"
            "\"calibrated\":%s,\"uptime_ms\":%lld}\n",
            PHX_EVT_MEASURE_DONE,
+           phx_acquire_source_str(acq.source),
+           acq.ok ? "true" : "false",
+           (unsigned)acq.camera_attempts,
+           acq.mean,
+           acq.stddev,
            image_quality.passed ? "true" : "false",
            image_quality.quality_score,
            image_quality.brightness,
@@ -642,6 +774,10 @@ static void run_measurement_task(void *arg) {
            phx_qc_hint_str(qc.hint),
            qc.block_reportable_result ? "true" : "false",
            reportable ? "true" : "false",
+           phx_interp_status_str(interpretation.status),
+           phx_interp_severity_str(interpretation.severity),
+           interp_label_json,
+           interp_range_json,
            (unsigned)result_record_id,
            rc_json,
            calibration.valid ? "true" : "false",
