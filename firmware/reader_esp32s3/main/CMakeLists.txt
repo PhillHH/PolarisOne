@@ -22,6 +22,7 @@ idf_component_register(
         "measurement/phx_acquire.c"
         "measurement/phx_cal_correct.c"
         "measurement/phx_deconv.c"
+        "measurement/phx_lens.c"
         "measurement/phx_roi_detect.c"
         "measurement/phx_color_chart.c"
         "measurement/phx_kinetic.c"

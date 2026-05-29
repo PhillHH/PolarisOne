@@ -165,3 +165,27 @@ phx_roi_result_t phx_roi_detect(const phx_image_t *image,
     }
     return r;
 }
+
+phx_roi_result_t phx_roi_detect_with_lens(const phx_image_t *image,
+                                          const phx_lens_config_t *lens,
+                                          uint8_t *scratch,
+                                          uint32_t scratch_capacity,
+                                          const phx_roi_config_t *cfg) {
+    if (!lens || !lens->enabled) {
+        return phx_roi_detect(image, cfg);
+    }
+
+    phx_lens_result_t lr = phx_lens_undistort_image(image, lens, scratch, scratch_capacity);
+    if (!lr.valid || !lr.applied || !image) {
+        return (phx_roi_result_t){0};
+    }
+
+    phx_image_t corrected = {
+        .pixels = scratch,
+        .width = image->width,
+        .height = image->height,
+    };
+    phx_roi_result_t r = phx_roi_detect(&corrected, cfg);
+    r.lens_compensated = true;
+    return r;
+}

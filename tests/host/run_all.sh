@@ -108,9 +108,14 @@ run_c acquire -I"$RM/measurement" \
     "$H/test_acquire.c" \
     "$RM/measurement/phx_acquire.c" -lm
 
+run_c lens -I"$RM/measurement" -I"$RM" \
+    "$H/test_lens.c" \
+    "$RM/measurement/phx_lens.c" -lm
+
 run_c roi_detect -I"$RM/measurement" -I"$RM" \
     "$H/test_roi_detect.c" \
-    "$RM/measurement/phx_roi_detect.c" -lm
+    "$RM/measurement/phx_roi_detect.c" \
+    "$RM/measurement/phx_lens.c" -lm
 
 run_c color_chart -I"$RM/measurement" -I"$RM" -I"$H" \
     "$H/test_color_chart.c" \

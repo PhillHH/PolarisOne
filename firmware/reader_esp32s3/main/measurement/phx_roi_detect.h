@@ -35,6 +35,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "phx_lens.h"
 #include "phx_measurement.h"   /* phx_image_t, phx_strip_roi_t, phx_axis_t */
 
 #ifdef __cplusplus
@@ -61,6 +62,7 @@ typedef struct {
     float    confidence;     /* 0..1 */
     float    aspect;         /* measured long/short ratio */
     float    area_fraction;  /* strip area / image area */
+    bool     lens_compensated;
 } phx_roi_result_t;
 
 phx_roi_config_t phx_roi_config_default(void);
@@ -70,6 +72,12 @@ phx_roi_config_t phx_roi_config_default(void);
  * returns a result with detected == false. */
 phx_roi_result_t phx_roi_detect(const phx_image_t *image,
                                 const phx_roi_config_t *cfg);
+
+phx_roi_result_t phx_roi_detect_with_lens(const phx_image_t *image,
+                                          const phx_lens_config_t *lens,
+                                          uint8_t *scratch,
+                                          uint32_t scratch_capacity,
+                                          const phx_roi_config_t *cfg);
 
 #ifdef __cplusplus
 }

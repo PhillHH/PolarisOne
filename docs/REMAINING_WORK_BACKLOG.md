@@ -3,7 +3,7 @@
 **Date:** 2026-05-29 · supersedes the "remaining 30%" section of
 `PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116…C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **36/36 host suites green**; reader `idf.py`
+snapshot). Current host status: **37/37 host suites green**; reader `idf.py`
 build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
@@ -21,7 +21,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A2 | **DONE in C-130:** per-RGB-channel 5PL coefficient sets (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
 | A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
 | A4 | **DataMatrix + Code128 cartridge-ID / UDI decode** (ZXing-class; GTIN `4251766300002` + serial) | new `phx_barcode` + host tool | L (2D) | ★★★ confirmed gap |
-| A5 | **Lens-distortion compensation** (`useLensCompensation`) before ROI | new `phx_lens` | M | ★★ |
+| A5 | **DONE in C-133:** Lens-distortion compensation (`useLensCompensation`) feed point before image quality / ROI / measurement; disabled until bench optical coefficients exist | `phx_lens`, `reader_main`, `phx_roi_detect` | M | ★★ |
 | A6 | **DONE in C-124:** 5PL inverse out-of-range guard — return invalid when I ∉ [min(A,D),max(A,D)] | `phx_concentration` | S | ★★ safety/robustness |
 | A7 | **DONE in C-126:** interpretation alignment — status enum (NOT_VALID / VALID_RANGE / BELOW / EQUALS_LOWER_ZERO / ABOVE / CONTROL_BELOW) + +/-10% boundary band | `phx_interpret` | S–M | ★★ |
 | A8 | **DONE in C-125:** V4 codec exactness — algorithm byte RGB-channel field; cameraBrightness enums (cartridge 0x00/dipstick 0x08/dry-chem 0x10; TRF 0x01/fluo 0x02/colorimetric 0x04); marker `deviation=round(size*1.5)`, force-even | `phx_cartridge_metadata` | S | ★★ byte-compat |
@@ -35,8 +35,8 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 
 \* A10 effort is small *once a real DX Studio project export is available*.
 
-**Recommended near-term order (software-now):** A5 → A14 → A4 → A15.
-(Next focus: lens compensation A5; defer the large 2D-decode A4.)
+**Recommended near-term order (software-now):** A14 → A4 → A15.
+(A5 is landed; defer the large 2D-decode A4 until storage/pinmap work is settled.)
 
 ## B. Hardware-gated — needs the PCB / parts
 

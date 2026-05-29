@@ -105,6 +105,22 @@ static void test_guards(void) {
     expect_true(!r.detected, "zero-dim image not detected");
 }
 
+static void test_detect_with_lens_helper(void) {
+    static uint8_t scratch[W * H];
+    clear(40);
+    rect(20, 14, 80, 20, 200);
+    phx_image_t i = img();
+    phx_lens_config_t lens = phx_lens_config_identity(W, H);
+    lens.enabled = true;
+
+    phx_roi_result_t r = phx_roi_detect_with_lens(&i, &lens, scratch, sizeof(scratch), NULL);
+    expect_true(r.detected, "lens helper detects identity-corrected strip");
+    expect_true(r.lens_compensated, "lens helper marks compensation");
+
+    r = phx_roi_detect_with_lens(&i, &lens, scratch, sizeof(scratch) - 1U, NULL);
+    expect_true(!r.detected, "lens helper rejects undersized scratch");
+}
+
 int main(void) {
     test_bright_horizontal_strip();
     test_dark_strip_polarity();
@@ -112,6 +128,7 @@ int main(void) {
     test_blank_frame_not_detected();
     test_aspect_rejects_square_blob();
     test_guards();
+    test_detect_with_lens_helper();
     if (failures) {
         fprintf(stderr, "%d roi-detect test(s) failed\n", failures);
         return 1;

@@ -32,6 +32,7 @@
 #include "phx_image_quality.h"
 #include "phx_interpret.h"
 #include "phx_led.h"
+#include "phx_lens.h"
 #include "phx_measurement.h"
 #include "phx_nfc.h"
 #include "phx_ota.h"
@@ -594,6 +595,7 @@ static void run_measurement_task(void *arg) {
     json_event(PHX_EVT_MEASURE_STARTED, "synth_image_pipeline");
 
     static uint8_t image_buf[PHX_SYNTH_IMAGE_WIDTH * PHX_SYNTH_IMAGE_HEIGHT];
+    static uint8_t lens_buf[PHX_SYNTH_IMAGE_WIDTH * PHX_SYNTH_IMAGE_HEIGHT];
     vTaskDelay(pdMS_TO_TICKS(200));
     json_event("ILLUMINATION", "stub_white_channel_active");
 
@@ -615,10 +617,32 @@ static void run_measurement_task(void *arg) {
         .width = PHX_SYNTH_IMAGE_WIDTH,
         .height = PHX_SYNTH_IMAGE_HEIGHT,
     };
-    phx_img_quality_result_t image_quality = phx_img_quality_eval(&image, NULL);
+    const phx_image_t *analysis_image = &image;
+    phx_lens_result_t lens_result = {
+        .valid = true,
+        .applied = false,
+        .width = image.width,
+        .height = image.height,
+    };
+    phx_lens_config_t lens_cfg = phx_lens_config_identity(image.width, image.height);
+    /* Bench/production optical coefficients will enable this feed point. */
+    lens_cfg.enabled = false;
+    if (lens_cfg.enabled) {
+        lens_result = phx_lens_undistort_image(&image, &lens_cfg, lens_buf, sizeof(lens_buf));
+        if (lens_result.valid && lens_result.applied) {
+            static phx_image_t corrected_image;
+            corrected_image.pixels = lens_buf;
+            corrected_image.width = image.width;
+            corrected_image.height = image.height;
+            analysis_image = &corrected_image;
+        }
+    }
+
+    phx_img_quality_result_t image_quality = phx_img_quality_eval(analysis_image, NULL);
     phx_roi_config_t roi_cfg = phx_roi_config_default();
     roi_cfg.roi_center_fraction = 1.0f;
-    phx_roi_result_t roi_auto = phx_roi_detect(&image, &roi_cfg);
+    phx_roi_result_t roi_auto = phx_roi_detect(analysis_image, &roi_cfg);
+    roi_auto.lens_compensated = lens_result.applied;
     phx_strip_roi_t roi = roi_auto.detected ? roi_auto.line_roi : (phx_strip_roi_t){
         .x = PHX_SYNTH_STRIP_X,
         .y = PHX_SYNTH_STRIP_Y,
@@ -641,7 +665,7 @@ static void run_measurement_task(void *arg) {
 
     phx_strip_result_t result = {0};
     if (image_quality.passed) {
-        result = phx_run_measurement(&image, &roi, &params, &calibration);
+        result = phx_run_measurement(analysis_image, &roi, &params, &calibration);
     } else {
         result.error_code = PHX_MEAS_ERR_BAD_IMAGE;
         result.quality = 0;
@@ -783,8 +807,9 @@ static void run_measurement_task(void *arg) {
            "\"imageQuality\":{\"passed\":%s,\"score\":%.3f,\"brightness\":%.3f,"
            "\"contrast\":%.3f,\"saturatedFraction\":%.5f,\"flags\":%u,"
            "\"recommendation\":\"%s\"},"
+           "\"lens\":{\"configured\":%s,\"applied\":%s,\"valid\":%s},"
            "\"roi\":{\"autoDetected\":%s,\"x\":%u,\"y\":%u,\"w\":%u,\"h\":%u,"
-           "\"confidence\":%.3f},"
+           "\"confidence\":%.3f,\"lensCompensated\":%s},"
            "\"control\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
            "\"test\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
            "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\"%s,"
@@ -808,12 +833,16 @@ static void run_measurement_task(void *arg) {
            image_quality.saturated_fraction,
            (unsigned)image_quality.flags,
            phx_img_recommendation_str(image_quality.recommendation),
+           lens_cfg.enabled ? "true" : "false",
+           lens_result.applied ? "true" : "false",
+           lens_result.valid ? "true" : "false",
            roi_auto.detected ? "true" : "false",
            (unsigned)roi.x,
            (unsigned)roi.y,
            (unsigned)roi.width,
            (unsigned)roi.height,
            roi_auto.confidence,
+           roi_auto.lens_compensated ? "true" : "false",
            result.control.detected ? "true" : "false",
            result.control.position,
            result.control.depth,
