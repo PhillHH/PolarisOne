@@ -51,6 +51,13 @@ static void test_above_curve_returns_negative(void) {
     expect_true(x < 0.0f, "5PL above curve sentinel");
 }
 
+static void test_out_of_range_below_returns_negative(void) {
+    phx_5pl_coeff_t c = { .a = 100.0f, .b = 1.0f, .c = 5.0f, .d = 5.0f, .g = 1.0f };
+    /* y strictly below the lower asymptote is also outside the fitted curve. */
+    float x = phx_5pl_invert(&c, 1.0f);
+    expect_true(x < 0.0f, "5PL below curve sentinel");
+}
+
 static void test_below_curve_returns_zero(void) {
     phx_5pl_coeff_t c = { .a = 100.0f, .b = 1.0f, .c = 5.0f, .d = 5.0f, .g = 1.0f };
     /* y at exactly D should map to zero / boundary. */
@@ -149,6 +156,28 @@ static void test_quantify_applies_calibration_correction(void) {
     expect_true(r.valid, "corrected quantify remains valid");
     expect_true(approx(r.concentration, 17.0f, 0.05f), "calibration correction applied");
     expect_true(r.result_code == 7, "corrected concentration classified");
+}
+
+static void test_quantify_rejects_out_of_curve_signal(void) {
+    phx_assay_model_t model = {0};
+    model.test_coeff = (phx_5pl_coeff_t){ .a = 100, .b = 1.0f, .c = 5.0f, .d = 5.0f, .g = 1.0f };
+    model.signal_type = PHX_SIGNAL_TEST_ONLY;
+    model.cutoff_mode = PHX_CUTOFF_NONE;
+
+    phx_strip_result_t m = {0};
+    m.control.detected = true;
+    m.control.area = 100.0f;
+    m.test.detected = true;
+    m.test.area = 200.0f; /* above upper asymptote */
+
+    phx_quant_result_t r = phx_quantify(&model, &m);
+    expect_true(!r.valid, "quantify rejects above-curve signal");
+    expect_true(r.hide_concentration, "above-curve concentration hidden");
+
+    m.test.area = 1.0f; /* below lower asymptote */
+    r = phx_quantify(&model, &m);
+    expect_true(!r.valid, "quantify rejects below-curve signal");
+    expect_true(r.hide_concentration, "below-curve concentration hidden");
 }
 
 /* -------------------------------------------------------------- *
@@ -261,12 +290,14 @@ int main(void) {
     test_5pl_round_trip();
     test_5pl_asymmetric();
     test_above_curve_returns_negative();
+    test_out_of_range_below_returns_negative();
     test_below_curve_returns_zero();
     test_classify_ranges();
     test_classify_guards();
     test_signal_test_div_ctrl();
     test_quantify_requires_control();
     test_quantify_applies_calibration_correction();
+    test_quantify_rejects_out_of_curve_signal();
     test_5pl_fit_noise_free();
     test_5pl_fit_with_noise();
     test_5pl_fit_rejects_short_input();

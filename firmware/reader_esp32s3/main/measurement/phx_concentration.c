@@ -38,10 +38,10 @@ float phx_5pl_invert(const phx_5pl_coeff_t *c, float y) {
     if (!isfinite(y)) return -1.0f;
     float low = (a < d) ? a : d;
     float high = (a > d) ? a : d;
-    if (y > high) return -1.0f;
-    if (y < low) return 0.0f;
+    if (y > high || y < low) return -1.0f;
 
-    /* Sentinel for an undefined result; callers treat as "above curve". */
+    /* Boundary values at the asymptote map to zero; strict out-of-range values
+     * above returned the undefined sentinel already. */
     if (y == d) return 0.0f;
     if (a == d) return 0.0f;
 
@@ -378,7 +378,7 @@ phx_quant_result_t phx_quantify(const phx_assay_model_t *model,
     if (concentration < 0.0f) {
         out.raw_signal = signal;
         out.above_curve = true;
-        out.valid = true;
+        out.valid = false;
         out.result_code = 0;
         out.hide_concentration = true;
         return out;
