@@ -1,0 +1,100 @@
+# DX365 IFU + Measurement API Review
+
+Date: 2026-05-29
+
+Inputs reviewed:
+
+- `/Users/adrianozuccala/Downloads/API_DOCUMENTATION (1).md`
+- `/Users/adrianozuccala/Downloads/Igloo_Reader_Pro_IFU_A8_1_2_2_DE (1).pdf`
+
+## Measurement API Findings
+
+The API is a read-only partner-scoped file API for measurement results. The
+important integration shape is:
+
+- Bearer-token authentication.
+- Device folders are listed under `/api/files`.
+- Result files are listed per device folder and can be filtered with `since`
+  for incremental polling.
+- `/api/files/preview` returns parsed JSON content.
+- Files stay permanently; the integrator tracks processed `key` or
+  `lastModified` locally.
+- Recommended polling interval is at least 60 seconds.
+
+The result payload carries:
+
+- `deviceId`
+- patient fields (`patientId`, `sex`, `age`)
+- Unix timestamp
+- `testName`
+- cartridge identifiers (`testSerialNumber`, `lotNumber`, `refNumber`)
+- one or more assay records with `result`, numeric unit code, LOINC code,
+  numeric interpretation code, and reference-range interpretations.
+
+Implementation impact:
+
+- C-141 added direct DX365 API-preview normalization to
+  `host_tools/phoenix_lims_export.py`, so downloaded/previewed files can be
+  converted into Polaris normalized JSON, HL7, CSV and FHIR without a separate
+  script.
+- Unit and interpretation numeric-code maps are now host-side gateway logic.
+  This keeps patient/LIMS processing outside firmware.
+
+## IFU Findings
+
+The German Igloo Reader Pro IFU confirms several product-level behaviours that
+matter for Polaris One:
+
+- Intended use: professional-use portable IVD reader for qualitative,
+  quantitative and semiquantitative lateral-flow, colorimetric and
+  time-resolved fluorescence tests.
+- Test identity comes from barcode/QR/Data Matrix on the cartridge. The reader
+  must use that identifier to obtain the matching test metadata/calibration.
+- First use of a new LOT/REF requires Wi-Fi/cloud metadata download. After a
+  LOT/REF has been used, metadata is stored locally for offline future runs.
+- Unsupported tests must be rejected and not measured.
+- The reader asks for patient ID, with optional age and sex, then either uses
+  its internal timer or lets the user run without timer.
+- The device reads incubation time and test-ID data from the printed code.
+- Adapter insertion, removal during incubation, and moving the device during
+  measurement are safety-relevant error conditions.
+- A removed adapter for longer than 10 seconds resets incubation and the same
+  test should not be reused.
+- Measurement history, QR export to mobile device and printing are user-visible
+  features.
+- Display dimming after 10 minutes and standby after 15 minutes are specified.
+- Reset button behaviour includes a 10-second factory firmware/settings reset
+  path and a double-press recovery path.
+- Heated adapter support is version-index dependent: S0DA does not support
+  heating; S0DB/S0DC support heated adapters, including optical-prism variants.
+  If heating is not available/needed, the reader asks for manual environment
+  temperature confirmation.
+- Factory QC is performed with a special QC cartridge. QC validity is one year
+  from the QC date and is visible under Settings/About.
+- User-run QC follows the normal measurement flow. A successful QC extends QC
+  validity by one year.
+- Technical specs: Li-ion 3.7 V 2000 mAh, 5 V/1400 mA input, USB-C, 2.4 GHz
+  Wi-Fi/Bluetooth, IP20, operating 5-40 C / 20-80% RH, roughly 270 g and
+  87.5 x 87.5 x 91 mm.
+
+## Firmware / Host Gaps Closed Or Reinforced
+
+- C-139/C-140 identity parsing and Factory-QC barcode role checks align with
+  the IFU's barcode/QR/Data Matrix dependency.
+- C-138 Factory/Periodic/Service QC workflow aligns with the IFU's one-year QC
+  validity model, but the persistent QC-valid-until setting still needs to be
+  wired into settings/results once the RTC policy is finalized.
+- Existing LIMS export is reinforced by the API result-file model; C-141 adds
+  import compatibility for the observed DX365 cloud payload.
+
+## Remaining Clean-Room Work
+
+1. Add the real barcode/image-decoder bridge that feeds `phx_identity`.
+2. Add metadata cache policy keyed by LOT/REF/test identity: first run can
+   require cloud/host import; later runs can use locally stored metadata.
+3. Add a QC-valid-until field in settings/about and advance it by one year on
+   successful QC.
+4. Add timer/adapter-removal policy: adapter removed for more than 10 seconds
+   invalidates the current incubation/run and blocks reuse.
+5. Model S0DA/S0DB/S0DC capability flags for heated adapter support and manual
+   temperature confirmation.

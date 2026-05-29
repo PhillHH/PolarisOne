@@ -89,6 +89,61 @@ class LimsExportTest(unittest.TestCase):
         self.assertEqual(rows[0]["status_code"], "1")
         self.assertEqual(rows[0]["interpretation_status"], "normal")
 
+    def test_dx365_measurement_api_preview_is_normalized(self):
+        raw = {
+            "content": {
+                "fileName": "1734468676.json",
+                "deviceId": "010426247918003401S0DA2446000003",
+                "data": {
+                    "patientId": "6545",
+                    "sex": "male",
+                    "age": "0",
+                    "timestamp": 1734468676,
+                    "testName": "D-Dimer",
+                    "testSerialNumber": "0",
+                    "lotNumber": "2023102305",
+                    "refNumber": "A1C5050200",
+                    "assays": [
+                        {
+                            "codeInterpretation": 46,
+                            "units": 77,
+                            "loincCode": "91556-1",
+                            "result": "1.8",
+                            "interpretationCount": 1,
+                            "interpretations": [
+                                {
+                                    "refMin": "0",
+                                    "refMax": "0.5",
+                                    "refInterpretation": 46,
+                                }
+                            ],
+                        }
+                    ],
+                },
+            }
+        }
+        normalized = lims.normalize_result(raw)
+        self.assertEqual(normalized["resultId"], "1734468676")
+        self.assertEqual(normalized["device"]["id"], "010426247918003401S0DA2446000003")
+        self.assertEqual(normalized["device"]["serial"], "010426247918003401S0DA2446000003")
+        self.assertEqual(normalized["patient"]["id"], "6545")
+        self.assertEqual(normalized["patient"]["sex"], "M")
+        self.assertEqual(normalized["cartridge"]["lot"], "2023102305")
+        self.assertEqual(normalized["cartridge"]["ref"], "A1C5050200")
+        meas = normalized["measurements"][0]
+        self.assertEqual(meas["analyte"], "D-Dimer")
+        self.assertEqual(meas["loinc"], "91556-1")
+        self.assertEqual(meas["value"], 1.8)
+        self.assertEqual(meas["unit"], "mg/L")
+        self.assertEqual(meas["statusCode"], 46)
+        self.assertEqual(meas["interpretationStatus"], "excess")
+        self.assertEqual(meas["referenceRange"], "0 - 0.5")
+
+        rows = list(csv.DictReader(io.StringIO(lims.render_csv(normalized))))
+        self.assertEqual(rows[0]["device_serial"], "010426247918003401S0DA2446000003")
+        self.assertEqual(rows[0]["status_code"], "46")
+        self.assertEqual(rows[0]["interpretation_status"], "excess")
+
     def test_qc_fail_is_blocked_by_default(self):
         failed = copy.deepcopy(self.result)
         failed["qc"] = {

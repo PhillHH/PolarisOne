@@ -25,6 +25,108 @@ DEFAULT_PANEL_CODE = "PO-PANEL"
 DEFAULT_PANEL_NAME = "Polaris One Measurement Panel"
 QC_BLOCKING_VALUES = {"fail", "failed", "invalid", "rejected", "blocked"}
 
+DX365_UNIT_CODES = {
+    1: "%",
+    2: "/uL",
+    3: "IU/L",
+    6: "g/dL",
+    7: "g/L",
+    8: "g/mL",
+    9: "mIU/mL",
+    10: "mEq/L",
+    11: "mg/dL",
+    12: "mmol/L",
+    13: "ng/mL",
+    14: "nmol/L",
+    15: "pg/mL",
+    16: "pmol/L",
+    17: "U/L",
+    18: "uIU/mL",
+    19: "ug/dL",
+    20: "ug/L",
+    21: "ug/mL",
+    22: "umol/L",
+    24: "mIU/mL",
+    29: "Elisa U/mL",
+    30: "IU/mL",
+    31: "kIU/mL",
+    32: "IU/dL",
+    33: "EU/dL",
+    34: "mIU/L",
+    36: "fmol/mL",
+    37: "pmol/mL",
+    38: "nmol/mL",
+    39: "umol/mL",
+    40: "mol/mL",
+    41: "pmol/dL",
+    42: "nmol/dL",
+    43: "umol/dL",
+    44: "mmol/dL",
+    49: "mol/L",
+    50: "ueq/mL",
+    52: "eq/mL",
+    54: "10^6 eq/mL",
+    57: "eq/L",
+    58: "mEq/dL",
+    59: "mOsm/L",
+    60: "Osm/L",
+    63: "ng/mL RBCs",
+    65: "mg/mL",
+    67: "pg/dL",
+    68: "ng/dL",
+    70: "ug/dL RBCs",
+    74: "ng/L",
+    75: "pg/L",
+    77: "mg/L",
+    79: "kg/L",
+    80: "/mm3",
+    81: "Cells/uL",
+    82: "RBC/mm3",
+    83: "10^3/uL",
+    84: "10^6/uL",
+    85: "10^9/uL",
+    86: "/mL",
+    88: "Copies/mL",
+    89: "10^3/mL",
+    90: "10^3 copies/mL",
+    91: "10^6/mL",
+    92: "10^9/mL",
+    93: "/dL",
+    94: "/L",
+    95: "10^3/L",
+    96: "10^6/L",
+    97: "10^12/L",
+    98: "10^9/L",
+    99: "kUA/L",
+    100: "RU/L",
+    101: "kIU/L",
+    102: "arb.U/mL",
+}
+
+DX365_INTERPRETATION_CODES = {
+    2: "mild",
+    3: "moderate",
+    4: "pronounced",
+    5: "severe",
+    6: "significant",
+    9: "few",
+    11: "large amount",
+    12: "numerous",
+    13: "not detected",
+    14: "detected",
+    15: "negative",
+    16: "positive",
+    22: "traces",
+    43: "insufficient",
+    44: "deficient",
+    45: "optimal",
+    46: "excess",
+    47: "critical low",
+    48: "very high",
+    49: "critical high",
+    50: "sufficient",
+}
+
 
 class QCExportBlocked(RuntimeError):
     """Raised when a QC-failed result would otherwise be exported as reportable."""
@@ -201,10 +303,147 @@ def unwrap_result(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def parse_number(value: Any) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return text
+
+
+def unix_to_iso(value: Any) -> str:
+    try:
+        ts = int(value)
+    except (TypeError, ValueError):
+        return utc_now_iso()
+    return datetime.fromtimestamp(ts, tz=timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def dx365_unit_text(value: Any) -> str:
+    try:
+        code = int(value)
+    except (TypeError, ValueError):
+        return str(value or "")
+    return DX365_UNIT_CODES.get(code, str(code))
+
+
+def dx365_interpretation_text(value: Any) -> str:
+    try:
+        code = int(value)
+    except (TypeError, ValueError):
+        return str(value or "")
+    return DX365_INTERPRETATION_CODES.get(code, str(code))
+
+
+def dx365_reference_range(interpretations: Any) -> str:
+    if not isinstance(interpretations, list) or not interpretations:
+        return ""
+    first = interpretations[0]
+    if not isinstance(first, dict):
+        return ""
+    low = first.get("refMin")
+    high = first.get("refMax")
+    if low in (None, "") and high in (None, ""):
+        return ""
+    if low in (None, ""):
+        return f"<= {high}"
+    if high in (None, ""):
+        return f">= {low}"
+    return f"{low} - {high}"
+
+
+def is_dx365_api_result(src: dict[str, Any]) -> bool:
+    content = src.get("content")
+    if isinstance(content, dict) and isinstance(content.get("data"), dict):
+        data = content["data"]
+        return isinstance(data.get("assays"), list) and "testName" in data
+    if isinstance(src.get("data"), dict):
+        data = src["data"]
+        return isinstance(data.get("assays"), list) and "testName" in data
+    return isinstance(src.get("assays"), list) and "testName" in src
+
+
+def dx365_api_result_to_normalized(src: dict[str, Any]) -> dict[str, Any]:
+    content = src.get("content") if isinstance(src.get("content"), dict) else {}
+    data = content.get("data") if isinstance(content.get("data"), dict) else None
+    if data is None and isinstance(src.get("data"), dict):
+        data = src["data"]
+    if data is None:
+        data = src
+
+    device_id = content.get("deviceId") or src.get("deviceId") or DEFAULT_DEVICE_ID
+    file_name = content.get("fileName") or src.get("fileName") or ""
+    timestamp = unix_to_iso(data.get("timestamp"))
+    result_id = file_name.rsplit(".", 1)[0] if file_name else f"{device_id}-{data.get('timestamp', '')}"
+
+    sex = str(data.get("sex") or "").strip().lower()
+    sex = {"male": "M", "female": "F", "m": "M", "f": "F"}.get(sex, sex.upper())
+
+    measurements = []
+    for index, assay in enumerate(data.get("assays") or [], 1):
+        if not isinstance(assay, dict):
+            continue
+        status_code = assay.get("codeInterpretation")
+        interp_label = dx365_interpretation_text(status_code)
+        measurements.append(
+            {
+                "id": f"obs-{index}",
+                "assayCode": assay.get("loincCode") or data.get("testName") or f"ASSAY-{index}",
+                "analyte": data.get("testName") or assay.get("loincCode") or f"Assay {index}",
+                "loinc": assay.get("loincCode") or "",
+                "value": parse_number(assay.get("result")),
+                "unit": dx365_unit_text(assay.get("units")),
+                "referenceRange": dx365_reference_range(assay.get("interpretations")),
+                "flag": "",
+                "status": "final",
+                "statusCode": status_code,
+                "interpretationStatus": interp_label,
+                "interpretations": assay.get("interpretations") or [],
+            }
+        )
+
+    return {
+        "resultId": result_id or None,
+        "timestamp": timestamp,
+        "device": {
+            "id": device_id,
+            "serial": device_id,
+            "model": "DX365 Igloo Reader Pro",
+        },
+        "patient": {
+            "id": data.get("patientId") or "",
+            "sex": sex,
+            "age": data.get("age") or "",
+        },
+        "cartridge": {
+            "lot": data.get("lotNumber") or "",
+            "ref": data.get("refNumber") or "",
+            "serial": data.get("testSerialNumber") or "",
+        },
+        "panel": {
+            "code": safe_id(data.get("testName"), DEFAULT_PANEL_CODE),
+            "name": data.get("testName") or DEFAULT_PANEL_NAME,
+        },
+        "qc": {
+            "overall": "pass",
+            "source": "dx365_measurement_api",
+        },
+        "measurements": measurements,
+    }
+
+
 def normalize_result(data: dict[str, Any]) -> dict[str, Any]:
     src = unwrap_result(dict(data))
     if isinstance(src.get("measurements"), list):
         normalized = dict(src)
+    elif is_dx365_api_result(src):
+        normalized = dx365_api_result_to_normalized(src)
     else:
         normalized = raw_measurement_to_normalized(src)
 
