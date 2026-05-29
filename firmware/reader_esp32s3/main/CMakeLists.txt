@@ -34,6 +34,7 @@ idf_component_register(
         "store/phx_calibration_store.c"
         "store/phx_settings_store.c"
         "store/phx_results_store.c"
+        "store/phx_bulk_store.c"
         "store/phx_audit_log.c"
         "store/phx_rtc.c"
         "store/phx_logs_export.c"

@@ -170,6 +170,10 @@ run_c results_store -I"$RM/store" -I"$RM" \
     "$H/test_results_store.c" \
     "$RM/store/phx_results_store.c" -lm
 
+run_c bulk_store -I"$RM/store" \
+    "$H/test_bulk_store.c" \
+    "$RM/store/phx_bulk_store.c"
+
 # ---- display UI ----
 run_c circular_menu -I"$DM/ui" \
     "$H/test_circular_menu.c" \
