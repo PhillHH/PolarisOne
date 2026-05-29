@@ -653,6 +653,8 @@ static void run_measurement_task(void *arg) {
     qc_in.camera_ok            = true;
     qc_in.nfc_ok               = true;
     qc_in.battery_probe_ok     = true;
+    qc_in.frame_synthetic      = acq.source != PHX_ACQUIRE_SOURCE_CAMERA;
+    qc_in.require_real_frame   = true;
     phx_qc_result_t qc = phx_qc_evaluate(&qc_in);
     bool reportable = !qc.block_reportable_result &&
                       acq.source == PHX_ACQUIRE_SOURCE_CAMERA;
