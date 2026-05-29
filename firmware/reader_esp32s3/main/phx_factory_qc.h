@@ -32,6 +32,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "phx_identity.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -141,6 +143,12 @@ void phx_factory_qc_set(phx_fqc_input_t *in, phx_fqc_step_id_t step,
 /* Barcode step: attempted+ok when `code` is non-NULL and >= 4 chars. */
 void phx_factory_qc_set_barcode(phx_fqc_input_t *in, phx_fqc_step_id_t step,
                                 const char *code);
+/* Identity-aware barcode setter: checks the parsed identity role matches the
+ * filmed DX365 factory step (bottom/top/camera PCB or final reader sticker).
+ * This bridges phx_identity into the QC workflow while still leaving actual
+ * image/DataMatrix decoding outside this module. */
+void phx_factory_qc_set_identity(phx_fqc_input_t *in, phx_fqc_step_id_t step,
+                                 const phx_identity_t *identity);
 /* QC-cartridge measurement: attempted=true; ok when low < high and
  * low <= value <= high (tolerances come from cartridge metadata). */
 void phx_factory_qc_set_qc_value(phx_fqc_input_t *in, phx_fqc_step_id_t step,

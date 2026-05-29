@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "phx_factory_qc.h"
+#include "phx_identity.h"
 
 static int failures;
 static void expect_true(int c, const char *name) {
@@ -147,6 +148,32 @@ static void test_metadata_carried(void) {
     expect_true(r.steps[0].at_counter == 4242, "counter placeholder stamped on steps");
 }
 
+static void test_identity_barcode_binding(void) {
+    phx_fqc_input_t in = factory_pro_pass();
+    phx_identity_t id;
+
+    expect_true(phx_identity_parse(PHX_ID_SYM_CODE128, "PCB-BOTTOM:BOT-00042", &id)
+                == PHX_ID_OK, "parse bottom identity for factory QC");
+    phx_factory_qc_set_identity(&in, PHX_FQC_STEP_BOTTOM_PCB_BARCODE, &id);
+    phx_fqc_report_t r = phx_factory_qc_evaluate(&in);
+    expect_true(r.steps[PHX_FQC_STEP_BOTTOM_PCB_BARCODE].status == PHX_FQC_PASS,
+                "bottom identity accepted for bottom step");
+
+    phx_factory_qc_set_identity(&in, PHX_FQC_STEP_CAMERA_PCB_BARCODE, &id);
+    r = phx_factory_qc_evaluate(&in);
+    expect_true(r.steps[PHX_FQC_STEP_CAMERA_PCB_BARCODE].status == PHX_FQC_FAIL,
+                "bottom identity rejected for camera step");
+    expect_true(r.steps[PHX_FQC_STEP_CAMERA_PCB_BARCODE].error_code == 1001u,
+                "wrong identity role error carried");
+
+    expect_true(phx_identity_parse(PHX_ID_SYM_CODE128, "STICKER:PO-UDI-123", &id)
+                == PHX_ID_OK, "parse sticker identity for factory QC");
+    phx_factory_qc_set_identity(&in, PHX_FQC_STEP_STICKER_UDI, &id);
+    r = phx_factory_qc_evaluate(&in);
+    expect_true(r.steps[PHX_FQC_STEP_STICKER_UDI].status == PHX_FQC_PASS,
+                "reader sticker identity accepted for sticker step");
+}
+
 static void test_json_export_no_patient_data(void) {
     phx_fqc_input_t in = factory_pro_pass();
     phx_fqc_report_t r = phx_factory_qc_evaluate(&in);
@@ -182,6 +209,7 @@ int main(void) {
     test_qc_value_out_of_tolerance_fails();
     test_deterministic_ordering();
     test_metadata_carried();
+    test_identity_barcode_binding();
     test_json_export_no_patient_data();
     test_null_is_fail();
     if (failures) {

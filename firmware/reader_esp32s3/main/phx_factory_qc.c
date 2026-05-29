@@ -109,6 +109,33 @@ void phx_factory_qc_set_barcode(phx_fqc_input_t *in, phx_fqc_step_id_t step,
     in->step[step].error_code = 0;
 }
 
+static phx_identity_role_t expected_identity_role(phx_fqc_step_id_t step) {
+    switch (step) {
+        case PHX_FQC_STEP_BOTTOM_PCB_BARCODE: return PHX_ID_ROLE_PCB_BOTTOM;
+        case PHX_FQC_STEP_TOP_PCB_BARCODE:    return PHX_ID_ROLE_PCB_TOP;
+        case PHX_FQC_STEP_CAMERA_PCB_BARCODE: return PHX_ID_ROLE_PCB_CAMERA;
+        case PHX_FQC_STEP_STICKER_UDI:        return PHX_ID_ROLE_READER_STICKER;
+        default:                              return PHX_ID_ROLE_UNKNOWN;
+    }
+}
+
+void phx_factory_qc_set_identity(phx_fqc_input_t *in, phx_fqc_step_id_t step,
+                                 const phx_identity_t *identity) {
+    if (!in || step < 0 || step >= PHX_FQC_STEP_COUNT) return;
+    phx_identity_role_t expected = expected_identity_role(step);
+    if (expected == PHX_ID_ROLE_UNKNOWN) {
+        phx_factory_qc_set(in, step, identity != NULL, false, 1003u);
+        return;
+    }
+    if (!identity) {
+        phx_factory_qc_set(in, step, false, false, 1000u);
+        return;
+    }
+    bool has_value = identity->serial[0] || identity->gtin[0] || identity->raw[0];
+    bool ok = has_value && identity->role == expected;
+    phx_factory_qc_set(in, step, has_value, ok, ok ? 0u : 1001u);
+}
+
 void phx_factory_qc_set_qc_value(phx_fqc_input_t *in, phx_fqc_step_id_t step,
                                  float value, float low, float high) {
     if (!in || step < 0 || step >= PHX_FQC_STEP_COUNT) return;
