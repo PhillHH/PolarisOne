@@ -18,15 +18,15 @@ static void expect_near(float a, float b, float tol, const char *name) {
 static void test_classify_env(void) {
     phx_temp_comp_cfg_t cfg = phx_temp_comp_cfg_default();
     /* recommended 15..30, absolute 10..40 */
-    expect_true(phx_temp_comp_classify_env(&cfg, 25.0f) == PHX_ENV_OK,   "25C -> OK");
-    expect_true(phx_temp_comp_classify_env(&cfg, 15.0f) == PHX_ENV_OK,   "15C boundary -> OK");
-    expect_true(phx_temp_comp_classify_env(&cfg, 30.0f) == PHX_ENV_OK,   "30C boundary -> OK");
-    expect_true(phx_temp_comp_classify_env(&cfg, 12.0f) == PHX_ENV_WARN, "12C -> WARN");
-    expect_true(phx_temp_comp_classify_env(&cfg, 35.0f) == PHX_ENV_WARN, "35C -> WARN");
-    expect_true(phx_temp_comp_classify_env(&cfg, 5.0f)  == PHX_ENV_FAIL, "5C -> FAIL");
-    expect_true(phx_temp_comp_classify_env(&cfg, 45.0f) == PHX_ENV_FAIL, "45C -> FAIL");
-    expect_true(phx_temp_comp_classify_env(NULL, 25.0f) == PHX_ENV_FAIL, "NULL cfg -> FAIL");
-    expect_true(phx_temp_comp_classify_env(&cfg, NAN)   == PHX_ENV_FAIL, "NaN temp -> FAIL");
+    expect_true(phx_temp_comp_classify_env(&cfg, 25.0f) == PHX_TEMP_ENV_OK,   "25C -> OK");
+    expect_true(phx_temp_comp_classify_env(&cfg, 15.0f) == PHX_TEMP_ENV_OK,   "15C boundary -> OK");
+    expect_true(phx_temp_comp_classify_env(&cfg, 30.0f) == PHX_TEMP_ENV_OK,   "30C boundary -> OK");
+    expect_true(phx_temp_comp_classify_env(&cfg, 12.0f) == PHX_TEMP_ENV_WARN, "12C -> WARN");
+    expect_true(phx_temp_comp_classify_env(&cfg, 35.0f) == PHX_TEMP_ENV_WARN, "35C -> WARN");
+    expect_true(phx_temp_comp_classify_env(&cfg, 5.0f)  == PHX_TEMP_ENV_FAIL, "5C -> FAIL");
+    expect_true(phx_temp_comp_classify_env(&cfg, 45.0f) == PHX_TEMP_ENV_FAIL, "45C -> FAIL");
+    expect_true(phx_temp_comp_classify_env(NULL, 25.0f) == PHX_TEMP_ENV_FAIL, "NULL cfg -> FAIL");
+    expect_true(phx_temp_comp_classify_env(&cfg, NAN)   == PHX_TEMP_ENV_FAIL, "NaN temp -> FAIL");
 }
 
 /* ---- disabled corrections are pass-through ---- */
@@ -37,7 +37,7 @@ static void test_disabled_passthrough(void) {
     expect_near(r.temp_factor, 1.0f, 1e-6f, "disabled temp_factor == 1");
     expect_near(r.exposure_factor, 1.0f, 1e-6f, "disabled exposure_factor == 1");
     expect_near(r.corrected_signal, 1000.0f, 1e-3f, "disabled corrected == raw");
-    expect_true(r.env_status == PHX_ENV_OK, "22C -> OK env");
+    expect_true(r.env_status == PHX_TEMP_ENV_OK, "22C -> OK env");
 }
 
 /* ---- temperature compensation math ---- */
@@ -111,9 +111,9 @@ static void test_guards(void) {
 }
 
 static void test_strings(void) {
-    expect_true(phx_env_status_str(PHX_ENV_OK)[0]   == 'o', "ok str");
-    expect_true(phx_env_status_str(PHX_ENV_WARN)[0] == 'w', "warn str");
-    expect_true(phx_env_status_str(PHX_ENV_FAIL)[0] == 'f', "fail str");
+    expect_true(phx_temp_env_status_str(PHX_TEMP_ENV_OK)[0]   == 'o', "ok str");
+    expect_true(phx_temp_env_status_str(PHX_TEMP_ENV_WARN)[0] == 'w', "warn str");
+    expect_true(phx_temp_env_status_str(PHX_TEMP_ENV_FAIL)[0] == 'f', "fail str");
 }
 
 int main(void) {

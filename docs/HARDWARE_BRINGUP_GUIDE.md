@@ -76,7 +76,7 @@ Two equivalent forms are accepted on the reader's host channel:
 **Legacy ASCII (one word per line)** — quickest for manual bring-up:
 ```
 HELLO  HELP  STATUS  SELFTEST  BATTERY  CALIBRATE  CAPTURE  MEASURE
-NFC_READ  LED_TEST  PING_DISPLAY  DISPLAY_IDLE  DISPLAY_BUSY
+HEALTH  NFC_READ  LED_TEST  PING_DISPLAY  DISPLAY_IDLE  DISPLAY_BUSY
 DISPLAY_UI_STATUS  DISPLAY_UI_SETTINGS  DISPLAY_UI_CALIBRATE  DISPLAY_UI_MEASURE
 DISPLAY_UI_TIMER_STATUS  DISPLAY_UI_TIMER_START  DISPLAY_UI_TIMER_STOP
 ```
@@ -86,7 +86,7 @@ DISPLAY_UI_TIMER_STATUS  DISPLAY_UI_TIMER_START  DISPLAY_UI_TIMER_STOP
 {"reqId":"1","method":"phx_system_selftest","params":{}}
 ```
 Implemented methods include: `phx_device_hello/status`, `phx_battery_read`,
-`phx_system_selftest`, `phx_calibration_read/run`,
+`phx_system_selftest`, `phx_system_health_read`, `phx_calibration_read/run`,
 `phx_factory_test_start/status/abort`, `phx_image_capture`,
 `phx_measurement_run`, `phx_cartridge_nfc_read/write`,
 `phx_cartridge_status`, `phx_led_indication`,
@@ -98,6 +98,7 @@ Implemented methods include: `phx_device_hello/status`, `phx_battery_read`,
 ```sh
 python3 host_tools/phoenix_host.py --port <READER_PORT> selftest
 python3 host_tools/phoenix_host.py --port <READER_PORT> status
+python3 host_tools/phoenix_host.py --port <READER_PORT> system-health
 python3 host_tools/phoenix_host.py --port <READER_PORT> \
         envelope --method phx_system_selftest --params-json '{}'
 python3 host_tools/phoenix_host.py --port <READER_PORT> \

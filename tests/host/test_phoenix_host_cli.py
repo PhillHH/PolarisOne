@@ -74,6 +74,17 @@ def test_low_level_display_timer() -> None:
     expect(proc.stdout.strip() == "DISPLAY_UI_RESULTS", "low-level results view")
 
 
+def test_system_health() -> None:
+    proc = run_cli("--dry-run", "health")
+    expect(proc.stdout.strip() == "HEALTH", "low-level health command")
+
+    proc = run_cli("--dry-run", "--req-id", "health-1", "system-health")
+    wire = json.loads(proc.stdout)
+    expect(wire["reqId"] == "health-1", "health req id preserved")
+    expect(wire["method"] == "phx_system_health_read", "health method mapped")
+    expect(wire["params"] == {}, "health has empty params")
+
+
 def test_results_list_and_get() -> None:
     proc = run_cli(
         "--dry-run",
@@ -113,6 +124,7 @@ def main() -> int:
     test_run_context_set()
     test_timer_start()
     test_low_level_display_timer()
+    test_system_health()
     test_results_list_and_get()
     test_invalid_age_rejected()
     print("phoenix_host CLI tests passed")

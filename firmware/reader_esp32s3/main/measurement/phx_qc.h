@@ -136,8 +136,8 @@ typedef struct {
      * marginal (outside recommended but within absolute) => WARN. The caller
      * derives these two bools from phx_temp_comp_classify_env(). */
     bool    environment_checked;
-    bool    environment_out_of_range;   /* env_status == PHX_ENV_FAIL */
-    bool    environment_marginal;       /* env_status == PHX_ENV_WARN */
+    bool    environment_out_of_range;   /* env_status == PHX_TEMP_ENV_FAIL */
+    bool    environment_marginal;       /* env_status == PHX_TEMP_ENV_WARN */
 } phx_qc_input_t;
 
 typedef struct {

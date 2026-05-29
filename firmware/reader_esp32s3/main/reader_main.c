@@ -9,6 +9,7 @@
 #include "driver/uart.h"
 #include "esp_err.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -40,6 +41,7 @@
 #include "phx_run_context.h"
 #include "phx_results_store.h"
 #include "phx_timer.h"
+#include "phx_temp_comp.h"
 #include "phx_rtc.h"
 #include "phx_settings_store.h"
 #include "network/phx_wifi.h"
@@ -69,8 +71,21 @@ static phx_led_engine_t *led_engine;
 static phx_run_context_t s_run_ctx;
 static phx_timer_t       s_incubation_timer;
 static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
+static int64_t s_display_last_tx_ms = -1;
+static int64_t s_display_last_rx_ms = -1;
+
+typedef struct {
+    bool sensor_present;
+    bool checked;
+    float temp_c;
+    float exposure;
+    phx_temp_comp_result_t correction;
+} phx_reader_environment_t;
+
+static phx_reader_environment_t s_last_environment;
 
 static void make_timer_status_result(char *buf, size_t cap);
+static bool reader_environment_sample(phx_reader_environment_t *out);
 static void display_send_result_detail(const phx_result_record_t *rec);
 static void display_send_results_list_page(uint16_t page);
 static void display_send_settings_snapshot(void);
@@ -98,6 +113,7 @@ static void json_event(const char *event, const char *detail) {
 }
 
 static void display_send_line(const char *line) {
+    s_display_last_tx_ms = uptime_ms();
     uart_write_bytes(PHX_READER_DISPLAY_UART, line, strlen(line));
     uart_write_bytes(PHX_READER_DISPLAY_UART, "\n", 1);
 }
@@ -658,6 +674,25 @@ static void run_measurement_task(void *arg) {
     qc_in.battery_probe_ok     = true;
     qc_in.frame_synthetic      = acq.source != PHX_ACQUIRE_SOURCE_CAMERA;
     qc_in.require_real_frame   = true;
+
+    phx_reader_environment_t env = {0};
+    float raw_ratio = result.ratio;
+    if (reader_environment_sample(&env)) {
+        phx_temp_comp_cfg_t env_cfg = phx_temp_comp_cfg_default();
+        env.checked = true;
+        env.correction = phx_temp_comp_apply(&env_cfg, result.ratio,
+                                             env.temp_c, env.exposure);
+        if (env.correction.valid && result.error_code == PHX_MEAS_OK) {
+            float scale = calibration.valid ? calibration.scale_factor : 1.0f;
+            result.ratio = env.correction.corrected_signal;
+            result.concentration = result.ratio * 100.0f * scale;
+        }
+        qc_in.environment_checked = true;
+        qc_in.environment_out_of_range = env.correction.env_status == PHX_TEMP_ENV_FAIL;
+        qc_in.environment_marginal = env.correction.env_status == PHX_TEMP_ENV_WARN;
+    }
+    s_last_environment = env;
+
     phx_qc_result_t qc = phx_qc_evaluate(&qc_in);
     bool reportable = !qc.block_reportable_result &&
                       acq.source == PHX_ACQUIRE_SOURCE_CAMERA;
@@ -673,6 +708,21 @@ static void run_measurement_task(void *arg) {
     char interp_range_json[sizeof(interpretation.range_text) * 2];
     json_escape_value(interpretation.label, interp_label_json, sizeof(interp_label_json));
     json_escape_value(interpretation.range_text, interp_range_json, sizeof(interp_range_json));
+    char env_json[192] = "";
+    if (env.checked) {
+        snprintf(env_json, sizeof(env_json),
+                 ",\"environment\":{\"tempC\":%.2f,\"exposure\":%.3f,"
+                 "\"envStatus\":\"%s\",\"rawRatio\":%.6f,"
+                 "\"correctedRatio\":%.6f,\"tempFactor\":%.6f,"
+                 "\"exposureFactor\":%.6f}",
+                 (double)env.temp_c,
+                 (double)env.exposure,
+                 phx_temp_env_status_str(env.correction.env_status),
+                 (double)raw_ratio,
+                 (double)env.correction.corrected_signal,
+                 (double)env.correction.temp_factor,
+                 (double)env.correction.exposure_factor);
+    }
 
     /* Transient run context (pseudonymous patient number / sex / age) is
      * attached to the emitted result, then scrubbed from RAM — it is never
@@ -732,7 +782,7 @@ static void run_measurement_task(void *arg) {
            "\"confidence\":%.3f},"
            "\"control\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
            "\"test\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
-           "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\","
+           "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\"%s,"
            "\"qc\":{\"verdict\":\"%s\",\"score\":%.3f,\"flags\":%u,\"hint\":\"%s\","
            "\"blockReportableResult\":%s},\"reportable\":%s,"
            "\"interpretation\":{\"status\":\"%s\",\"severity\":\"%s\","
@@ -775,6 +825,7 @@ static void run_measurement_task(void *arg) {
            result.concentration,
            result.quality,
            phx_measurement_error_str(result.error_code),
+           env_json,
            phx_qc_verdict_str(qc.verdict),
            qc.qc_score,
            (unsigned)qc.flags,
@@ -939,6 +990,98 @@ static void make_selftest_result(char *buf, size_t cap) {
     char fields[1280];
     make_selftest_fields(fields, sizeof(fields));
     snprintf(buf, cap, "{%s,\"uptimeMs\":%lld}", fields, (long long)uptime_ms());
+}
+
+static bool reader_environment_sample(phx_reader_environment_t *out) {
+    if (!out) return false;
+    memset(out, 0, sizeof(*out));
+    /* No ambient-temperature sensor is fitted in the current board config.
+     * Leave the environmental QC gate opt-in: sensor-less readers must not
+     * block otherwise valid results. When A-02/power-tree hardware adds a
+     * temperature source, this is the single feed point. */
+    out->sensor_present = false;
+    out->checked = false;
+    return false;
+}
+
+static const char *health_overall_status(void) {
+    if (measurement_busy || calibration_busy) return "busy";
+    if (!calibration.valid || !phx_calibration_store_present()) return "setup_needed";
+    return "ready";
+}
+
+static void make_system_health_result(char *buf, size_t cap) {
+    phx_boot_status_t boot = phx_boot_status();
+    phx_ota_t *ota = phx_boot_ota();
+    char timer[192];
+    make_timer_status_result(timer, sizeof(timer));
+
+    const char *ota_enabled = ota ? "true" : "false";
+    const char *ota_status = ota ? phx_ota_status_str(phx_ota_status(ota)) : "FAIL";
+    const char *ota_phase = ota ? phx_ota_state_str(phx_ota_state(ota)) : "unavailable";
+    const char *ota_error = ota ? phx_ota_err_str(phx_ota_last_error(ota)) : "NO_BACKEND";
+    double ota_progress = ota ? (double)phx_ota_progress_fraction(ota) : 0.0;
+    uint32_t free_heap = esp_get_free_heap_size();
+    uint32_t min_free_heap = esp_get_minimum_free_heap_size();
+
+    snprintf(buf, cap,
+             "{\"overall\":\"%s\",\"deviceId\":\"%s\",\"protocol\":\"%s\","
+             "\"uptimeMs\":%lld,"
+             "\"busy\":{\"measurement\":%s,\"calibration\":%s},"
+             "\"memory\":{\"freeHeap\":%u,\"minFreeHeap\":%u},"
+             "\"calibration\":{\"valid\":%s,\"stored\":%s},"
+             "\"results\":{\"count\":%u,\"persistence\":\"%s\"},"
+             "\"environment\":{\"sensorPresent\":%s,\"checkedLastMeasure\":%s,"
+             "\"status\":\"%s\"},"
+             "\"runContext\":{\"present\":%s},"
+             "\"timer\":%s,"
+             "\"firmware\":{\"version\":\"%s\",\"ota\":{\"enabled\":%s,"
+             "\"status\":\"%s\",\"phase\":\"%s\",\"progress\":%.3f,"
+             "\"lastError\":\"%s\"}},"
+             "\"boot\":{\"rtcLoadedFromNvs\":%s,\"auditInitialized\":%s,"
+             "\"cartridgePolling\":%s,\"otaBackendInstalled\":%s,"
+             "\"wifiInitialized\":%s,\"bleProvisioningActive\":%s,"
+             "\"cloudInitialized\":%s},"
+             "\"displayLink\":{\"lastTxMs\":%lld,\"lastRxMs\":%lld,"
+             "\"txSeen\":%s,\"rxSeen\":%s},"
+             "\"safety\":{\"requireRealCameraForReportable\":true,"
+             "\"syntheticFramesReportable\":false}}",
+             health_overall_status(),
+             PHX_READER_DEVICE_ID,
+             PHX_PROTO_VERSION,
+             (long long)uptime_ms(),
+             measurement_busy ? "true" : "false",
+             calibration_busy ? "true" : "false",
+             (unsigned)free_heap,
+             (unsigned)min_free_heap,
+             calibration.valid ? "true" : "false",
+             phx_calibration_store_present() ? "true" : "false",
+             (unsigned)phx_results_count(),
+             phx_results_persistence_enabled() ? "nvs" : "ram",
+             s_last_environment.sensor_present ? "true" : "false",
+             s_last_environment.checked ? "true" : "false",
+             s_last_environment.checked
+                 ? phx_temp_env_status_str(s_last_environment.correction.env_status)
+                 : "not_checked",
+             s_run_ctx.present ? "true" : "false",
+             timer,
+             PHX_PROTO_VERSION,
+             ota_enabled,
+             ota_status,
+             ota_phase,
+             ota_progress,
+             ota_error,
+             boot.rtc_loaded_from_nvs ? "true" : "false",
+             boot.audit_initialized ? "true" : "false",
+             boot.cartridge_polling ? "true" : "false",
+             boot.ota_backend_installed ? "true" : "false",
+             boot.wifi_initialized ? "true" : "false",
+             boot.ble_provisioning_active ? "true" : "false",
+             boot.cloud_initialized ? "true" : "false",
+             (long long)s_display_last_tx_ms,
+             (long long)s_display_last_rx_ms,
+             s_display_last_tx_ms >= 0 ? "true" : "false",
+             s_display_last_rx_ms >= 0 ? "true" : "false");
 }
 
 static void make_calibration_result(char *buf, size_t cap) {
@@ -2471,6 +2614,9 @@ static void handle_host_envelope(const char *line) {
                          "envelope selftest");
         make_selftest_result(result, sizeof(result));
         envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_SYSTEM_HEALTH_READ) == 0) {
+        make_system_health_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
     } else if (strcmp(req.method, PHX_M_CALIBRATION_READ) == 0) {
         make_calibration_result(result, sizeof(result));
         envelope_put_response(req.req_id, result);
@@ -2768,7 +2914,7 @@ static void handle_host_command(char *line) {
     if (strcmp(line, PHX_CMD_HELLO) == 0) {
         json_event(PHX_EVT_BOOT, "phoenix_reader clean-room firmware " PHX_PROTO_VERSION);
     } else if (strcmp(line, PHX_CMD_HELP) == 0) {
-        puts("{\"commands\":[\"HELLO\",\"HELP\",\"STATUS\",\"SELFTEST\",\"BATTERY\",\"CALIBRATE\",\"CAPTURE\",\"MEASURE\",\"NFC_READ\",\"LED_TEST\",\"PING_DISPLAY\",\"DISPLAY_IDLE\",\"DISPLAY_BUSY\",\"DISPLAY_UI_STATUS\",\"DISPLAY_UI_SETTINGS\",\"DISPLAY_UI_CALIBRATE\",\"DISPLAY_UI_MEASURE\",\"DISPLAY_UI_RESULTS\",\"DISPLAY_UI_TIMER_STATUS\",\"DISPLAY_UI_TIMER_START\",\"DISPLAY_UI_TIMER_STOP\"]}");
+        puts("{\"commands\":[\"HELLO\",\"HELP\",\"STATUS\",\"SELFTEST\",\"HEALTH\",\"BATTERY\",\"CALIBRATE\",\"CAPTURE\",\"MEASURE\",\"NFC_READ\",\"LED_TEST\",\"PING_DISPLAY\",\"DISPLAY_IDLE\",\"DISPLAY_BUSY\",\"DISPLAY_UI_STATUS\",\"DISPLAY_UI_SETTINGS\",\"DISPLAY_UI_CALIBRATE\",\"DISPLAY_UI_MEASURE\",\"DISPLAY_UI_RESULTS\",\"DISPLAY_UI_TIMER_STATUS\",\"DISPLAY_UI_TIMER_START\",\"DISPLAY_UI_TIMER_STOP\"]}");
     } else if (strcmp(line, PHX_CMD_STATUS) == 0) {
         print_status_json();
     } else if (strcmp(line, PHX_CMD_SELFTEST) == 0) {
@@ -2783,6 +2929,14 @@ static void handle_host_command(char *line) {
                (long long)uptime_ms());
         fflush(stdout);
         display_set_state(PHX_DISPLAY_STATE_IDLE);
+    } else if (strcmp(line, PHX_CMD_HEALTH) == 0) {
+        char health[2048];
+        make_system_health_result(health, sizeof(health));
+        printf("{\"device\":\"reader\",\"event\":\"HEALTH\",\"result\":%s,"
+               "\"uptime_ms\":%lld}\n",
+               health,
+               (long long)uptime_ms());
+        fflush(stdout);
     } else if (strcmp(line, PHX_CMD_BATTERY) == 0) {
         printf("{\"device\":\"reader\",\"event\":\"%s\",\"charger\":\"%s\",\"percent\":74,"
                "\"voltage_mv\":3820,\"charging\":false,\"ntc_present\":true,\"stub\":true,"
@@ -3032,6 +3186,7 @@ static void handle_display_line(char *line) {
     if (line[0] == 0) {
         return;
     }
+    s_display_last_rx_ms = uptime_ms();
     if (strstr(line, "\"op\":\"pong\"") != NULL) {
         json_event("DISPLAY_RX", "pong");
         return;

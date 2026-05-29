@@ -36,20 +36,20 @@ phx_temp_comp_cfg_t phx_temp_comp_cfg_default(void) {
     return cfg;
 }
 
-phx_env_status_t phx_temp_comp_classify_env(const phx_temp_comp_cfg_t *cfg,
-                                            float t_meas_c) {
+phx_temp_env_status_t phx_temp_comp_classify_env(const phx_temp_comp_cfg_t *cfg,
+                                                 float t_meas_c) {
     if (!cfg || !finite_f(t_meas_c)) {
-        return PHX_ENV_FAIL;
+        return PHX_TEMP_ENV_FAIL;
     }
     /* Outside the absolute range -> untrustworthy. */
     if (t_meas_c < cfg->t_fail_min_c || t_meas_c > cfg->t_fail_max_c) {
-        return PHX_ENV_FAIL;
+        return PHX_TEMP_ENV_FAIL;
     }
     /* Inside absolute but outside recommended -> marginal. */
     if (t_meas_c < cfg->t_warn_min_c || t_meas_c > cfg->t_warn_max_c) {
-        return PHX_ENV_WARN;
+        return PHX_TEMP_ENV_WARN;
     }
-    return PHX_ENV_OK;
+    return PHX_TEMP_ENV_OK;
 }
 
 phx_temp_comp_result_t phx_temp_comp_apply(const phx_temp_comp_cfg_t *cfg,
@@ -60,7 +60,7 @@ phx_temp_comp_result_t phx_temp_comp_apply(const phx_temp_comp_cfg_t *cfg,
     r.corrected_signal = raw_signal;
     r.temp_factor      = 1.0f;
     r.exposure_factor  = 1.0f;
-    r.env_status       = PHX_ENV_FAIL;
+    r.env_status       = PHX_TEMP_ENV_FAIL;
     r.valid            = false;
 
     if (!cfg || !finite_f(raw_signal) || !finite_f(t_meas_c)) {
@@ -102,11 +102,11 @@ phx_temp_comp_result_t phx_temp_comp_apply(const phx_temp_comp_cfg_t *cfg,
     return r;
 }
 
-const char *phx_env_status_str(phx_env_status_t s) {
+const char *phx_temp_env_status_str(phx_temp_env_status_t s) {
     switch (s) {
-        case PHX_ENV_OK:   return "ok";
-        case PHX_ENV_WARN: return "warn";
-        case PHX_ENV_FAIL: return "fail";
+        case PHX_TEMP_ENV_OK:   return "ok";
+        case PHX_TEMP_ENV_WARN: return "warn";
+        case PHX_TEMP_ENV_FAIL: return "fail";
         default:           return "unknown";
     }
 }

@@ -105,6 +105,7 @@ forms below.
 | `downloadLogs` | `phx_logs_download` | destination path or stream id | download completion |
 | `lftInfoStorageStoreBinary` | `phx_cartridge_store_binary` | binary cartridge metadata | acknowledgement |
 | `lftInfoStorageClearAll` | `phx_cartridge_clear_storage` | device id | acknowledgement |
+| Phoenix bring-up extension | `phx_system_health_read` | none | consolidated firmware health snapshot |
 | Phoenix workflow extension | `phx_run_context_set` | pseudonymous patient number, sex, optional age | RAM-only run context acknowledgement |
 | Phoenix workflow extension | `phx_run_context_read` | none | current RAM-only run context |
 | Phoenix workflow extension | `phx_run_context_clear` | none | clears RAM-only run context |
@@ -224,10 +225,11 @@ Result:
   bring-up and are marked non-reportable.
 - `environment` (OPTIONAL — only when an ambient-temperature sensor is
   present): `{ "tempC": <float>, "exposure": <float>, "envStatus":
-  "ok"|"warn"|"fail", "tempFactor": <float>, "exposureFactor": <float> }`.
-  Produced by `phx_temp_comp`. `tempFactor`/`exposureFactor` are the
-  deterministic first-order normalisations applied to the raw signal before
-  5PL inversion (1.0 = no correction). `envStatus` classifies `tempC` against
+  "ok"|"warn"|"fail", "rawRatio": <float>, "correctedRatio": <float>,
+  "tempFactor": <float>, "exposureFactor": <float> }`. Produced by
+  `phx_temp_comp`. `tempFactor`/`exposureFactor` are the deterministic
+  first-order normalisations applied to the raw signal before quantification
+  (1.0 = no correction). `envStatus` classifies `tempC` against
   the operating window (recommended 15–30 °C, absolute 10–40 °C by default).
   Omit the whole object on readers without a temperature sensor.
 - `histogram`: optional debug histogram.

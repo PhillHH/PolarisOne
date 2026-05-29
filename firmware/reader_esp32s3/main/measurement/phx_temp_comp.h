@@ -54,10 +54,10 @@ extern "C" {
 
 /* Ambient-temperature verdict against the configured operating window. */
 typedef enum {
-    PHX_ENV_OK = 0,   /* within the recommended range */
-    PHX_ENV_WARN,     /* outside recommended, still within the absolute range */
-    PHX_ENV_FAIL,     /* outside the absolute range — do not trust the result */
-} phx_env_status_t;
+    PHX_TEMP_ENV_OK = 0,   /* within the recommended range */
+    PHX_TEMP_ENV_WARN,     /* outside recommended, still within the absolute range */
+    PHX_TEMP_ENV_FAIL,     /* outside the absolute range — do not trust the result */
+} phx_temp_env_status_t;
 
 typedef struct {
     /* ---- temperature compensation ---- */
@@ -78,7 +78,7 @@ typedef struct {
     float            corrected_signal;  /* raw * temp_factor * exposure_factor */
     float            temp_factor;       /* multiplicative factor applied (1.0 = none) */
     float            exposure_factor;   /* multiplicative factor applied (1.0 = none) */
-    phx_env_status_t env_status;        /* classification of t_meas_c */
+    phx_temp_env_status_t env_status;   /* classification of t_meas_c */
     bool             valid;             /* false if inputs were non-finite / unusable */
 } phx_temp_comp_result_t;
 
@@ -88,8 +88,8 @@ typedef struct {
 phx_temp_comp_cfg_t phx_temp_comp_cfg_default(void);
 
 /* Classify an ambient temperature against the window. NULL cfg => FAIL. */
-phx_env_status_t phx_temp_comp_classify_env(const phx_temp_comp_cfg_t *cfg,
-                                            float t_meas_c);
+phx_temp_env_status_t phx_temp_comp_classify_env(const phx_temp_comp_cfg_t *cfg,
+                                                 float t_meas_c);
 
 /* Apply temperature + exposure normalisation to `raw_signal` and classify
  * the environment. Disabled stages contribute a factor of 1.0. The factors
@@ -102,7 +102,7 @@ phx_temp_comp_result_t phx_temp_comp_apply(const phx_temp_comp_cfg_t *cfg,
                                            float t_meas_c,
                                            float exposure_meas);
 
-const char *phx_env_status_str(phx_env_status_t s);
+const char *phx_temp_env_status_str(phx_temp_env_status_t s);
 
 #ifdef __cplusplus
 }
