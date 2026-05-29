@@ -73,6 +73,7 @@ static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
 static void make_timer_status_result(char *buf, size_t cap);
 static void display_send_result_detail(const phx_result_record_t *rec);
 static void display_send_results_list_page(uint16_t page);
+static void display_send_settings_snapshot(void);
 
 static void power_apply_backend(phx_power_mode_t mode, void *user) {
     (void)user;
@@ -1688,6 +1689,79 @@ static void display_send_results_list_page(uint16_t page) {
     }
 }
 
+static void display_send_settings_snapshot(void) {
+    char locale[32] = PHX_DEFAULT_LOCALE;
+    char timezone[48] = "UTC";
+    char date_format[32] = "yyyy-MM-dd";
+    char time_format[16] = "24h";
+    char number_format[16] = "dot";
+    char units[16] = "metric";
+    char employee_name[PHX_EMPLOYEE_NAME_MAX_LEN + 1] = {0};
+    char qc_date[32] = {0};
+    size_t len = 0;
+    uint8_t wifi_enabled = 0;
+    uint8_t sound_enabled = 1;
+    uint8_t display_brightness = 80;
+
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "locale", locale, sizeof(locale), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "timezone", timezone, sizeof(timezone), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "dateFormat",
+                         date_format, sizeof(date_format), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "timeFormat",
+                         time_format, sizeof(time_format), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "numberFormat",
+                         number_format, sizeof(number_format), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "units", units, sizeof(units), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "employeeName",
+                         employee_name, sizeof(employee_name), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_QC, "qcDate", qc_date, sizeof(qc_date), &len);
+    phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "wifiEnabled", &wifi_enabled);
+    phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "soundEnabled", &sound_enabled);
+    phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "displayBrightness", &display_brightness);
+    if (display_brightness > 100) display_brightness = 100;
+
+    char locale_json[64];
+    char timezone_json[96];
+    char date_json[64];
+    char time_json[32];
+    char number_json[32];
+    char units_json[32];
+    char employee_json[(PHX_EMPLOYEE_NAME_MAX_LEN + 1) * 2];
+    char qc_json[64];
+    json_escape_value(locale, locale_json, sizeof(locale_json));
+    json_escape_value(timezone, timezone_json, sizeof(timezone_json));
+    json_escape_value(date_format, date_json, sizeof(date_json));
+    json_escape_value(time_format, time_json, sizeof(time_json));
+    json_escape_value(number_format, number_json, sizeof(number_json));
+    json_escape_value(units, units_json, sizeof(units_json));
+    json_escape_value(employee_name, employee_json, sizeof(employee_json));
+    json_escape_value(qc_date, qc_json, sizeof(qc_json));
+
+    char line[768];
+    int n = snprintf(line, sizeof(line),
+                     "{\"op\":\"" PHX_DISPLAY_OP_SETTINGS_SNAPSHOT "\","
+                     "\"locale\":\"%s\",\"timezone\":\"%s\","
+                     "\"dateFormat\":\"%s\",\"timeFormat\":\"%s\","
+                     "\"numberFormat\":\"%s\",\"units\":\"%s\","
+                     "\"employeeName\":\"%s\",\"qcDate\":\"%s\","
+                     "\"wifiEnabled\":%s,\"soundEnabled\":%s,"
+                     "\"displayBrightness\":%u}",
+                     locale_json,
+                     timezone_json,
+                     date_json,
+                     time_json,
+                     number_json,
+                     units_json,
+                     employee_json,
+                     qc_json,
+                     wifi_enabled ? "true" : "false",
+                     sound_enabled ? "true" : "false",
+                     (unsigned)display_brightness);
+    if (n > 0 && n < (int)sizeof(line)) {
+        display_send_line(line);
+    }
+}
+
 static void make_results_list_result(const phx_request_t *req, char *buf, size_t cap) {
     uint32_t page_u32 = 0;
     uint32_t page_size_u32 = 10;
@@ -2831,6 +2905,7 @@ static void handle_display_ui_action(const char *line) {
                result,
                (long long)uptime_ms());
         fflush(stdout);
+        display_send_settings_snapshot();
         display_send_ui_ack(PHX_UI_ACTION_SETTINGS, true, "settings_emitted");
         return;
     }

@@ -50,6 +50,7 @@
 #define PHX_DISPLAY_OP_INCUBATION_DONE "incubation_done"
 #define PHX_DISPLAY_OP_RESULT_DETAIL "result_detail"
 #define PHX_DISPLAY_OP_RESULTS_LIST "results_list"
+#define PHX_DISPLAY_OP_SETTINGS_SNAPSHOT "settings_snapshot"
 #define PHX_UI_ACTION_MEASURE "measure"
 #define PHX_UI_ACTION_CALIBRATE "calibrate"
 #define PHX_UI_ACTION_STATUS "status"

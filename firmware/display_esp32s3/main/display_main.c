@@ -21,6 +21,7 @@
 #include "phx_i18n.h"
 #include "phx_run_workflow.h"
 #include "phx_results_view.h"
+#include "phx_settings_view.h"
 #include "phx_display.h"
 #include "ota/phx_display_ota.h"
 #include "esp_heap_caps.h"
@@ -33,6 +34,7 @@ static phx_cmenu_t s_menu;
 static phx_a11y_t s_a11y;
 static phx_run_workflow_t s_workflow;
 static phx_results_view_t s_results;
+static phx_settings_view_t s_settings_view;
 
 static int64_t uptime_ms(void) {
     return esp_timer_get_time() / 1000;
@@ -105,6 +107,9 @@ static void menu_action(uint8_t item_id, void *user) {
     const char *label = menu_label_for_id(item_id);
     if (item_id != 6) {
         phx_results_view_clear(&s_results);
+    }
+    if (item_id != 4) {
+        phx_settings_view_clear(&s_settings_view);
     }
     send_reader_ui_action(item_id);
     json_event("UI_ACTION", label);
@@ -361,10 +366,18 @@ static void handle_reader_line(char *line) {
     }
 
     if (phx_results_view_apply_reader_line(&s_results, line)) {
+        phx_settings_view_clear(&s_settings_view);
         const char *mode = phx_results_view_mode_str(s_results.mode);
         phx_a11y_on_focus(&s_a11y,
                           s_results.mode == PHX_RESULTS_VIEW_DETAIL ? "Result" : "Results");
         json_event("RESULT_VIEW", mode);
+        return;
+    }
+
+    if (phx_settings_view_apply_reader_line(&s_settings_view, line)) {
+        phx_results_view_clear(&s_results);
+        phx_a11y_on_focus(&s_a11y, "Settings");
+        json_event("SETTINGS_VIEW", s_settings_view.locale);
         return;
     }
 
@@ -503,7 +516,9 @@ static void ui_render_task(void *arg) {
         if (s_framebuffer) {
             phx_ui_state_t ui_state = phx_ui_state_from_str(current_state);
             phx_ui_render(ui_state, s_framebuffer, tick);
-            if (phx_results_view_visible(&s_results)) {
+            if (s_settings_view.visible) {
+                phx_ui_render_settings_view(&s_settings_view, s_framebuffer);
+            } else if (phx_results_view_visible(&s_results)) {
                 phx_ui_render_results_view(&s_results, s_framebuffer);
             } else {
                 phx_ui_render_circular_menu(&s_menu, s_framebuffer);
@@ -575,6 +590,7 @@ void app_main(void) {
     ESP_ERROR_CHECK(phx_display_ota_init());
     phx_run_workflow_init(&s_workflow);
     phx_results_view_init(&s_results);
+    phx_settings_view_init(&s_settings_view);
     ui_interaction_init();
 
     /* Display driver init. GPIOs are placeholders for the eventual

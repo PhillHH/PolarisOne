@@ -392,3 +392,47 @@ void phx_ui_render_results_view(const phx_results_view_t *view, uint16_t *fb) {
         render_result_list(view, fb);
     }
 }
+
+static void draw_setting_row(uint16_t *fb, uint16_t y,
+                             const char *key, const char *value,
+                             uint16_t accent) {
+    uint16_t row = phx_ui_rgb565(19, 24, 29);
+    uint16_t text = phx_ui_rgb565(236, 242, 238);
+    uint16_t muted = phx_ui_rgb565(138, 151, 156);
+    phx_ui_fill_rect(fb, 22, y, 436, 42, row);
+    phx_ui_fill_rect(fb, 22, y, 6, 42, accent);
+    draw_text(fb, 42, (uint16_t)(y + 10u), key, 2, muted, 160);
+    draw_text(fb, 210, (uint16_t)(y + 10u), value && value[0] ? value : "--",
+              2, text, 220);
+}
+
+void phx_ui_render_settings_view(const phx_settings_view_t *view, uint16_t *fb) {
+    if (!view || !fb || !view->visible) {
+        return;
+    }
+
+    uint16_t bg = phx_ui_rgb565(7, 10, 12);
+    uint16_t text = phx_ui_rgb565(238, 244, 240);
+    uint16_t accent = phx_ui_rgb565(50, 145, 164);
+    uint16_t warn = phx_ui_rgb565(184, 103, 20);
+    char line[48];
+
+    phx_ui_clear(fb, bg);
+    phx_ui_fill_rect(fb, 0, 0, 480, 76, phx_ui_rgb565(22, 50, 58));
+    draw_text(fb, 28, 26, "SETTINGS", 3, text, 330);
+
+    draw_setting_row(fb, 94, "LANG", view->locale, accent);
+    draw_setting_row(fb, 144, "ZONE", view->timezone, accent);
+    draw_setting_row(fb, 194, "DATE", view->date_format, accent);
+    draw_setting_row(fb, 244, "TIME", view->time_format, accent);
+    draw_setting_row(fb, 294, "UNITS", view->units, accent);
+    draw_setting_row(fb, 344, "USER", view->employee_name, warn);
+
+    snprintf(line, sizeof(line), "%u%%", (unsigned)view->display_brightness);
+    draw_setting_row(fb, 394, "BRIGHT", line, accent);
+
+    snprintf(line, sizeof(line), "WIFI %s", view->wifi_enabled ? "ON" : "OFF");
+    draw_text(fb, 42, 446, line, 2, view->wifi_enabled ? text : warn, 170);
+    snprintf(line, sizeof(line), "SOUND %s", view->sound_enabled ? "ON" : "OFF");
+    draw_text(fb, 270, 446, line, 2, view->sound_enabled ? text : warn, 170);
+}

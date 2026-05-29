@@ -10,6 +10,7 @@ idf_component_register(
         "ui/phx_a11y.c"
         "ui/phx_run_workflow.c"
         "ui/phx_results_view.c"
+        "ui/phx_settings_view.c"
         "ui/phx_ui.c"
         "ota/phx_display_ota.c"
         "../../shared_protocol/phoenix_envelope.c"

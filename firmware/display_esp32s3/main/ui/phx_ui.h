@@ -15,6 +15,7 @@
 
 #include "phx_circular_menu.h"
 #include "phx_results_view.h"
+#include "phx_settings_view.h"
 #include "phoenix_protocol.h"
 
 #ifdef __cplusplus
@@ -45,6 +46,7 @@ void phx_ui_render(phx_ui_state_t state, uint16_t *fb, uint32_t tick_ms);
 
 void phx_ui_render_circular_menu(const phx_cmenu_t *menu, uint16_t *fb);
 void phx_ui_render_results_view(const phx_results_view_t *view, uint16_t *fb);
+void phx_ui_render_settings_view(const phx_settings_view_t *view, uint16_t *fb);
 void phx_ui_render_timer_overlay(uint16_t *fb,
                                  uint32_t remaining_ms,
                                  uint32_t duration_ms,

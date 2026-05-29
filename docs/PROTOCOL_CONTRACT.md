@@ -136,8 +136,12 @@ the display MCU without a full host-envelope parser:
   `totalPages`, and up to four compact records as `r0Id`, `r0Assay`,
   `r0Value`, `r0Unit`, `r0Qc`, `r0Severity`, `r0Label`, `r0Reportable`
   through `r3...`.
+- `{"op":"settings_snapshot",...}` is emitted when the display sends
+  `{"op":"ui_action","action":"settings"}`. It carries the current locale,
+  timezone, date/time/number format, units, operator name, QC date,
+  Wi-Fi/sound toggles, and display brightness.
 
-These messages mirror the host `phx_results_*` contract but are display-only
+These messages mirror the host settings/results contracts but are display-only
 transport frames; they must not replace the host API.
 
 ## Event Contract

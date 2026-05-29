@@ -163,6 +163,10 @@ run_c results_view -I"$DM/ui" -I"$SP" \
     "$H/test_results_view.c" \
     "$DM/ui/phx_results_view.c"
 
+run_c settings_view -I"$DM/ui" -I"$SP" \
+    "$H/test_settings_view.c" \
+    "$DM/ui/phx_settings_view.c"
+
 # ---- python host tools (best-effort; SKIP if interpreter/deps missing) ----
 if command -v python3 >/dev/null 2>&1; then
     pylog="$TMP/ota_tool.log"
