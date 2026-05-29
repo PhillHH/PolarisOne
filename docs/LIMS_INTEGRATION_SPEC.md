@@ -88,6 +88,7 @@ The canonical input to the exporter is JSON:
   },
   "qc": {
     "overall": "pass",
+    "blockReportableResult": false,
     "controlDetected": true,
     "imageQualityPassed": true,
     "calibrationValid": true
@@ -113,6 +114,24 @@ The canonical input to the exporter is JSON:
 The exporter also accepts raw Phoenix `MEASURE_DONE` event JSON and normalizes
 it into a one-observation result. Production deployments should prefer the
 canonical gateway input because it carries patient/order/specimen context.
+
+### QC Export Policy
+
+The LIMS gateway treats device QC as a hard boundary:
+
+- `qc.overall` values `fail`, `failed`, `invalid`, `rejected`, or `blocked`
+  block normal export.
+- `qc.blockReportableResult: true` also blocks normal export.
+- The default CLI policy is `--qc-policy reject`, which exits with status `2`
+  and does not create LIMS files.
+- `--qc-policy export-invalid` is available when a receiving LIMS wants an
+  explicit rejected/cancelled record. In that mode, HL7 uses cancelled result
+  status and an `NTE` reason, FHIR marks `DiagnosticReport` and `Observation`
+  as `cancelled` with `dataAbsentReason`, CSV carries `qc_blocked` and
+  `qc_reason`, and numeric values are not reported.
+
+This policy must remain aligned with the reader-side QC gate. A QC-failed
+technical run is an instrument/QC event, not a reportable patient result.
 
 ---
 
@@ -163,6 +182,7 @@ Exporter:
 python3 host_tools/phoenix_lims_export.py --sample --format hl7
 python3 host_tools/phoenix_lims_export.py --input result.json --format all --out-dir lims_out
 python3 host_tools/phoenix_lims_export.py --input result.json --format fhir
+python3 host_tools/phoenix_lims_export.py --input qc_failed.json --format hl7 --qc-policy export-invalid
 ```
 
 Supported formats:

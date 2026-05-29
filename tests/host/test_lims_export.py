@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import csv
 import contextlib
+import copy
 import io
 import json
 import sys
@@ -40,6 +41,7 @@ class LimsExportTest(unittest.TestCase):
         self.assertEqual(rows[0]["loinc"], "1988-5")
         self.assertEqual(rows[0]["value"], "12.4")
         self.assertEqual(rows[0]["qc_overall"], "pass")
+        self.assertEqual(rows[0]["qc_blocked"], "False")
 
     def test_fhir_bundle_links_report_to_observation(self):
         bundle = lims.render_fhir(self.result)
@@ -68,6 +70,42 @@ class LimsExportTest(unittest.TestCase):
         self.assertEqual(normalized["qc"]["overall"], "pass")
         self.assertEqual(normalized["device"]["id"], "reader")
 
+    def test_qc_fail_is_blocked_by_default(self):
+        failed = copy.deepcopy(self.result)
+        failed["qc"] = {
+            "overall": "fail",
+            "blockReportableResult": True,
+            "operatorHint": "control line missing",
+        }
+        args = type("Args", (), {"qc_policy": "reject"})()
+        with self.assertRaises(lims.QCExportBlocked):
+            lims.render_output(failed, "hl7", args)
+
+    def test_qc_fail_export_invalid_marks_outputs(self):
+        failed = copy.deepcopy(self.result)
+        failed["qc"] = {
+            "overall": "fail",
+            "blockReportableResult": True,
+            "operatorHint": "control line missing",
+        }
+        prepared = lims.prepare_result_for_export(failed, "export-invalid")
+
+        hl7 = lims.render_hl7(prepared, message_control_id="MSG2")
+        self.assertIn("NTE|1|L|control line missing", hl7)
+        self.assertIn("OBX|1|ST|1988-5^C-reactive protein^LN|||mg/L|<5.0|H|||X|", hl7)
+
+        csv_rows = list(csv.DictReader(io.StringIO(lims.render_csv(prepared))))
+        self.assertEqual(csv_rows[0]["qc_blocked"], "True")
+        self.assertEqual(csv_rows[0]["qc_reason"], "control line missing")
+
+        bundle = lims.render_fhir(prepared)
+        resources = [entry["resource"] for entry in bundle["entry"]]
+        report = next(r for r in resources if r["resourceType"] == "DiagnosticReport")
+        observation = next(r for r in resources if r["resourceType"] == "Observation")
+        self.assertEqual(report["status"], "cancelled")
+        self.assertEqual(observation["status"], "cancelled")
+        self.assertEqual(observation["dataAbsentReason"]["coding"][0]["code"], "not-performed")
+
     def test_all_cli_writes_files(self):
         import tempfile
 
@@ -81,6 +119,37 @@ class LimsExportTest(unittest.TestCase):
             self.assertIn("PO-RUN-0001.csv", names)
             self.assertIn("PO-RUN-0001.json", names)
             self.assertIn("PO-RUN-0001.fhir.json", names)
+
+    def test_cli_qc_fail_returns_two_unless_export_invalid(self):
+        import tempfile
+
+        failed = copy.deepcopy(lims.SAMPLE_RESULT)
+        failed["qc"] = {
+            "overall": "fail",
+            "blockReportableResult": True,
+            "operatorHint": "bad image",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "failed.json"
+            path.write_text(json.dumps(failed), encoding="utf-8")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                rc = lims.main(["--input", str(path), "--format", "hl7"])
+            self.assertEqual(rc, 2)
+            self.assertIn("QC blocks reportable", stderr.getvalue())
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                rc = lims.main([
+                    "--input",
+                    str(path),
+                    "--format",
+                    "hl7",
+                    "--qc-policy",
+                    "export-invalid",
+                ])
+            self.assertEqual(rc, 0)
+            self.assertIn("NTE|1|L|bad image", stdout.getvalue())
 
 
 if __name__ == "__main__":

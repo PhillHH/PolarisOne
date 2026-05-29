@@ -9,6 +9,7 @@ HL7 v2 ORU^R01, CSV, FHIR Bundle, or normalized JSON.
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import io
 import json
@@ -22,6 +23,11 @@ from typing import Any
 DEFAULT_DEVICE_ID = "polaris-one-reader"
 DEFAULT_PANEL_CODE = "PO-PANEL"
 DEFAULT_PANEL_NAME = "Polaris One Measurement Panel"
+QC_BLOCKING_VALUES = {"fail", "failed", "invalid", "rejected", "blocked"}
+
+
+class QCExportBlocked(RuntimeError):
+    """Raised when a QC-failed result would otherwise be exported as reportable."""
 
 
 SAMPLE_RESULT: dict[str, Any] = {
@@ -127,6 +133,63 @@ def csv_text(value: Any) -> str:
     return "" if value is None else str(value)
 
 
+def qc_status_text(result: dict[str, Any]) -> str:
+    qc = result.get("qc")
+    if not isinstance(qc, dict):
+        return ""
+    value = qc.get("overall", qc.get("status", ""))
+    return str(value or "").strip().lower()
+
+
+def qc_blocks_reportable(result: dict[str, Any]) -> bool:
+    qc = result.get("qc")
+    if not isinstance(qc, dict):
+        return False
+    if qc.get("blockReportableResult") is True:
+        return True
+    if qc_status_text(result) in QC_BLOCKING_VALUES:
+        return True
+    return False
+
+
+def qc_failure_reason(result: dict[str, Any]) -> str:
+    qc = result.get("qc")
+    if not isinstance(qc, dict):
+        return "QC failed"
+    for key in ("operatorHint", "reason", "exportReason", "detail"):
+        if qc.get(key):
+            return str(qc[key])
+    flags = qc.get("flags") or qc.get("failFlags") or qc.get("warnings")
+    if isinstance(flags, list) and flags:
+        return ",".join(str(flag) for flag in flags)
+    if qc_status_text(result):
+        return f"QC status {qc_status_text(result)}"
+    return "QC failed"
+
+
+def mark_qc_invalid_for_export(result: dict[str, Any]) -> dict[str, Any]:
+    out = copy.deepcopy(result)
+    qc = out.setdefault("qc", {})
+    qc["blockReportableResult"] = True
+    qc["exportStatus"] = "rejected"
+    qc["exportReason"] = qc_failure_reason(result)
+    for measurement in out.get("measurements") or []:
+        if not isinstance(measurement, dict):
+            continue
+        measurement["status"] = "rejected"
+        measurement["value"] = None
+        measurement["flag"] = measurement.get("flag") or "QCF"
+    return out
+
+
+def prepare_result_for_export(result: dict[str, Any], qc_policy: str) -> dict[str, Any]:
+    if not qc_blocks_reportable(result):
+        return result
+    if qc_policy == "export-invalid":
+        return mark_qc_invalid_for_export(result)
+    raise QCExportBlocked(f"QC blocks reportable LIMS export: {qc_failure_reason(result)}")
+
+
 def unwrap_result(data: dict[str, Any]) -> dict[str, Any]:
     if data.get("ok") is True and isinstance(data.get("result"), dict):
         result = dict(data["result"])
@@ -230,6 +293,8 @@ def flatten_observations(result: dict[str, Any]) -> list[dict[str, Any]]:
                 "flag": measurement.get("flag"),
                 "status": measurement.get("status"),
                 "qc_overall": qc.get("overall"),
+                "qc_blocked": qc_blocks_reportable(result),
+                "qc_reason": qc_failure_reason(result) if qc_blocks_reportable(result) else "",
                 "quality": measurement.get("quality"),
                 "ratio": measurement.get("ratio"),
             }
@@ -284,6 +349,8 @@ def render_hl7(result: dict[str, Any], *,
     sex = hl7_escape(patient.get("sex"))
     panel_code = panel.get("code") or DEFAULT_PANEL_CODE
     panel_name = panel.get("name") or DEFAULT_PANEL_NAME
+    qc_blocked = qc_blocks_reportable(result)
+    qc_reason = qc_failure_reason(result) if qc_blocked else ""
 
     lines = [
         "|".join(
@@ -338,16 +405,18 @@ def render_hl7(result: dict[str, Any], *,
                 "",
                 "",
                 "",
-                "F",
+                "X" if qc_blocked else "F",
             ]
         ),
     ]
+    if qc_blocked:
+        lines.append("|".join(["NTE", "1", "L", hl7_escape(qc_reason)]))
 
     for index, measurement in enumerate(result.get("measurements") or [], 1):
         value_type = "NM" if isinstance(measurement.get("value"), (int, float)) else "ST"
         obs_id = measurement.get("loinc") or measurement.get("assayCode") or f"OBS{index}"
         obs_name = measurement.get("analyte") or measurement.get("assayCode") or "Observation"
-        status = "F" if measurement.get("status", "final") == "final" else "P"
+        status = "X" if qc_blocked else ("F" if measurement.get("status", "final") == "final" else "P")
         lines.append(
             "|".join(
                 [
@@ -356,7 +425,7 @@ def render_hl7(result: dict[str, Any], *,
                     value_type,
                     f"{hl7_escape(obs_id)}^{hl7_escape(obs_name)}^LN",
                     "",
-                    hl7_escape(measurement.get("value")),
+                    "" if qc_blocked else hl7_escape(measurement.get("value")),
                     hl7_escape(measurement.get("unit")),
                     hl7_escape(measurement.get("referenceRange")),
                     hl7_escape(measurement.get("flag")),
@@ -391,6 +460,8 @@ def render_fhir(result: dict[str, Any]) -> dict[str, Any]:
     device_id = safe_id(device.get("id") or device.get("serial"), DEFAULT_DEVICE_ID)
     specimen_id = safe_id(specimen.get("id"), "specimen-unknown")
     report_id = f"dr-{result_id}"
+    qc_blocked = qc_blocks_reportable(result)
+    qc_reason = qc_failure_reason(result) if qc_blocked else ""
 
     entries: list[dict[str, Any]] = []
     patient_resource = {
@@ -436,7 +507,9 @@ def render_fhir(result: dict[str, Any]) -> dict[str, Any]:
         obs: dict[str, Any] = {
             "resourceType": "Observation",
             "id": obs_id,
-            "status": "final" if measurement.get("status", "final") == "final" else "preliminary",
+            "status": "cancelled" if qc_blocked else (
+                "final" if measurement.get("status", "final") == "final" else "preliminary"
+            ),
             "code": {
                 "coding": [
                     {
@@ -452,7 +525,19 @@ def render_fhir(result: dict[str, Any]) -> dict[str, Any]:
             "device": fhir_reference("Device", device_id),
             "effectiveDateTime": result.get("timestamp"),
         }
-        if isinstance(measurement.get("value"), (int, float)):
+        if qc_blocked:
+            obs["dataAbsentReason"] = {
+                "coding": [
+                    {
+                        "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+                        "code": "not-performed",
+                        "display": "Not Performed",
+                    }
+                ],
+                "text": qc_reason,
+            }
+            obs["note"] = [{"text": qc_reason}]
+        elif isinstance(measurement.get("value"), (int, float)):
             obs["valueQuantity"] = {
                 "value": measurement.get("value"),
                 "unit": measurement.get("unit", ""),
@@ -470,7 +555,7 @@ def render_fhir(result: dict[str, Any]) -> dict[str, Any]:
     report = {
         "resourceType": "DiagnosticReport",
         "id": report_id,
-        "status": "final",
+        "status": "cancelled" if qc_blocked else "final",
         "code": {
             "coding": [
                 {
@@ -492,6 +577,8 @@ def render_fhir(result: dict[str, Any]) -> dict[str, Any]:
             {"system": "urn:polaris-one:accession", "value": order.get("accession", "")},
         ],
     }
+    if qc_blocked:
+        report["conclusion"] = f"Result not reportable: {qc_reason}"
     entries.append({"resource": report})
     return {"resourceType": "Bundle", "type": "collection", "entry": entries}
 
@@ -501,6 +588,7 @@ def render_json(result: dict[str, Any]) -> str:
 
 
 def render_output(result: dict[str, Any], fmt: str, args: argparse.Namespace) -> str:
+    result = prepare_result_for_export(result, getattr(args, "qc_policy", "reject"))
     if fmt == "json":
         return render_json(result)
     if fmt == "csv":
@@ -547,30 +635,40 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--receiving-facility", default="LAB")
     parser.add_argument("--message-control-id")
     parser.add_argument("--generated-at", help="Override message generation timestamp")
+    parser.add_argument(
+        "--qc-policy",
+        choices=["reject", "export-invalid"],
+        default="reject",
+        help="reject blocks QC-failed export; export-invalid emits rejected/cancelled records",
+    )
     args = parser.parse_args(argv)
 
     result = normalize_result(load_input(args.input, args.sample))
     formats = ["json", "csv", "hl7", "fhir"] if args.format == "all" else [args.format]
 
-    if args.out_dir:
-        out_dir = Path(args.out_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        for fmt in formats:
-            path = out_dir / output_filename(result, fmt)
-            path.write_text(render_output(result, fmt, args), encoding="utf-8", newline="")
-            print(path)
-        return 0
+    try:
+        if args.out_dir:
+            out_dir = Path(args.out_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            for fmt in formats:
+                path = out_dir / output_filename(result, fmt)
+                path.write_text(render_output(result, fmt, args), encoding="utf-8", newline="")
+                print(path)
+            return 0
 
-    if len(formats) > 1:
-        for fmt in formats:
-            print(f"--- {fmt} ---")
-            print(render_output(result, fmt, args), end="" if fmt == "hl7" else "")
-            if fmt == "hl7":
-                print()
-        return 0
+        if len(formats) > 1:
+            for fmt in formats:
+                print(f"--- {fmt} ---")
+                print(render_output(result, fmt, args), end="" if fmt == "hl7" else "")
+                if fmt == "hl7":
+                    print()
+            return 0
 
-    sys.stdout.write(render_output(result, formats[0], args))
-    return 0
+        sys.stdout.write(render_output(result, formats[0], args))
+        return 0
+    except QCExportBlocked as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
