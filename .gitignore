@@ -20,6 +20,7 @@ tests/host/test_cal_correct
 tests/host/test_deconv
 tests/host/test_signal_filters
 tests/host/test_image_quality
+tests/host/test_qc
 tests/host/test_roi_detect
 tests/host/test_color_chart
 tests/host/test_measurement_multipeak

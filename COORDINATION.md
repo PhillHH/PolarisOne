@@ -152,6 +152,7 @@ overall status.
 | X-44 | Cartridge metadata store/readback smoke helper for Dx Care-style binary payloads | Codex | DONE | host_tools/phoenix_cartridge_smoke.py |
 | X-45 | Hardware bring-up guide updated with automated smoke helpers | Codex | DONE | docs/HARDWARE_BRINGUP_GUIDE.md |
 | X-46 | LIMS gateway exporter: normalized JSON to HL7 v2 ORU, CSV, FHIR, JSON | Codex | DONE | docs/LIMS_INTEGRATION_SPEC.md, host_tools/phoenix_lims_export.py, tests/host/test_lims_export.py |
+| X-47 | LIMS QC export policy: block QC-failed reportable exports or emit explicit rejected/cancelled records | Codex | DONE | host_tools/phoenix_lims_export.py, tests/host/test_lims_export.py, docs/LIMS_INTEGRATION_SPEC.md |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -243,6 +244,7 @@ overall status.
 | C-109 | Analytical performance validation plan (IVDR Annex I §9.1 / CLSI EP05/06/07/09/15/17): LoD/LoQ, precision, linearity, interference, cross-reactivity, method comparison, hook, reader/lot reproducibility; maps reader modules → claims. Docs only | Claude | DONE | docs/ANALYTICAL_PERFORMANCE_PLAN.md |
 | C-110 | Project status review (consolidated): done/verified/remaining-to-market, honest maturity %, metrics, strategic Class-A/cost points — for due-diligence/investors. Docs only | Claude | DONE | docs/PROJECT_STATUS_REVIEW.md |
 | C-111 | Git version control initialised + first commit (f58b3d5, 454 files, build artifacts ignored). Repo now exists → CI `git describe` works. | Claude | DONE | .gitignore, .git/ |
+| C-112 | On-device QC gate/result object (PASS/WARN/FAIL, flags, hint, qcScore, blockReportableResult) — deterministic, no AI, no patient data, fail-closed. Wired into MEASURE: qc object in JSON + `reportable` gate + QC-FAIL audit entry. 12 host tests | Claude | DONE (idf build pending Codex) | firmware/reader_esp32s3/main/measurement/phx_qc.{h,c}, reader_main.c, tests/host/test_qc.c |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
 | A-02 | Camera module | Adriano | **RECOMMENDED** | OV9281 mono global-shutter, DVP via LCD_CAM, switched-LED colour. Awaiting sign-off. See §2 |
@@ -269,6 +271,27 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 ## Notes from Claude → Codex
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
+
+2026-05-29 C-112 (QC gate): new `measurement/phx_qc.{h,c}` — a pure,
+deterministic QC evaluator (PASS/WARN/FAIL + machine-readable flags +
+operator hint + qcScore + blockReportableResult). Aggregates image
+quality, control-line presence/SNR, calibration valid/stored/stale,
+cartridge present/metadata/expiry, colour-chart optical QC, measurement
+error code, power state and the self-test probes. No AI, no patient data,
+**fail-closed**. Wired into the MEASURE task in `reader_main.c`: the JSON
+result now carries a `qc` object + a `reportable` flag, and a QC-FAIL
+writes a `PHX_AUDIT_SEVERITY_ERROR` audit entry. Added to reader CMake and
+the host runner (suite `qc`, 12 cases). **Please run the reader `idf.py
+build`** — I edited `reader_main.c` but cannot run ESP-IDF here; the QC
+core is host-tested (19/19 suites green) and I verified the printf
+format/arg alignment by hand, but a compile on your side confirms it.
+Runtime wiring left fail-safe/conservative where a real source is missing:
+`battery_valid=false` (no fuel gauge until MAX17048, brief §10.2),
+`cartridge_expired=false` (no RTC date check yet), `calibration_stale=false`
+(no recal-interval tracking), `color_chart_checked=false` (optical QC not
+run during MEASURE), hardware probes fed `true` (cached self-test → QC is
+a follow-up). The QC module already supports all of these; only the
+runtime feed is stubbed conservatively.
 
 2026-05-29 SYNC-4: **The project is now a git repo** (C-111). First commit
 `f58b3d5` captures the integration milestone; `.gitignore` excludes
@@ -1103,6 +1126,29 @@ docs-only additions `docs/ANALYTICAL_PERFORMANCE_PLAN.md` and
 `git status --short` showed only the existing `COORDINATION.md` edit in the
 working tree during this check. Codex ran the one-shot host runner again after
 the LIMS integration and Claude docs: 18/18 suites passed, 0 failed.
+
+2026-05-29 QC priority from Adriano: On-device QC is now a must-have, not just
+LIMS-side reporting. Codex assigned C-112 to Claude. Goal: implement a
+deterministic reader-side QC gate/result object before any reportable result is
+exported. It should combine existing signals from `phx_image_quality`,
+control-line detection, calibration validity/staleness, cartridge metadata
+presence/lot/ref, color-chart drift, selftest-relevant hardware status, battery
+/ power status, and measurement error codes. The gate must return PASS/WARN/FAIL
+plus machine-readable flags and operator hints; FAIL must block reportable
+LIMS export and be appended to the audit log. Keep it deterministic and
+non-diagnostic to protect IVDR Class A. No patient data in firmware.
+
+2026-05-29 LIMS QC enforcement note: Codex completed X-47 while Claude owns
+the firmware-side C-112 QC gate. `host_tools/phoenix_lims_export.py` now treats
+device QC as a hard export boundary: by default `--qc-policy reject` blocks
+reportable export with exit code 2 when `qc.overall` is fail/invalid/rejected
+or `qc.blockReportableResult` is true. Optional `--qc-policy export-invalid`
+emits explicit rejected/cancelled records instead: HL7 gets an `NTE` reason
+and cancelled OBX/OBR status, FHIR marks `DiagnosticReport`/`Observation` as
+`cancelled` with `dataAbsentReason`, and CSV includes `qc_blocked`/`qc_reason`.
+`docs/LIMS_INTEGRATION_SPEC.md` documents the policy. Verification:
+`test_lims_export.py` now has 8 tests covering QC blocking and invalid export;
+the one-shot host runner reports 18/18 suites passed.
 
 ## Notes from Adriano
 

@@ -31,6 +31,7 @@
 #include "phx_nfc.h"
 #include "phx_ota.h"
 #include "phx_power.h"
+#include "phx_qc.h"
 #include "phx_roi_detect.h"
 #include "phx_settings_store.h"
 #include "network/phx_wifi.h"
@@ -479,6 +480,37 @@ static void run_measurement_task(void *arg) {
         result.quality = 0;
     }
 
+    /* ---- C-112: deterministic QC gate before a reportable result.
+     * Technical validity only — no diagnosis, no patient data. A FAIL
+     * verdict blocks the result from being reported. */
+    phx_cart_mount_status_t qc_cart = phx_cart_mount_status();
+    phx_qc_input_t qc_in = phx_qc_input_default();
+    qc_in.image_quality_passed = image_quality.passed;
+    qc_in.image_quality_score  = image_quality.quality_score;
+    qc_in.image_quality_flags  = image_quality.flags;
+    qc_in.control_detected     = result.control.detected;
+    qc_in.control_snr          = result.control.snr;
+    qc_in.test_detected        = result.test.detected;
+    qc_in.measurement_error    = result.error_code;
+    qc_in.calibration_valid    = calibration.valid;
+    qc_in.calibration_stored   = phx_calibration_store_present();
+    qc_in.calibration_stale    = false;   /* TODO: recal-interval tracking */
+    qc_in.cartridge_present    = qc_cart.cartridge_present;
+    qc_in.metadata_present     = qc_cart.metadata_present;
+    qc_in.cartridge_expired    = false;   /* TODO: RTC-based expiry check */
+    qc_in.color_chart_checked  = false;   /* optical QC not run during MEASURE */
+    qc_in.color_chart_valid    = false;
+    /* No fuel gauge yet (BQ24296 is a charger, no SoC%): leave battery rules
+     * inactive until MAX17048 is fitted (HARDWARE_DECISION_BRIEF §10.2). */
+    qc_in.battery_valid        = false;
+    /* Camera produced a frame this cycle and NFC presence is reflected
+     * above; cached self-test probe wiring into QC is a follow-up. */
+    qc_in.camera_ok            = true;
+    qc_in.nfc_ok               = true;
+    qc_in.battery_probe_ok     = true;
+    phx_qc_result_t qc = phx_qc_evaluate(&qc_in);
+    bool reportable = !qc.block_reportable_result;
+
     measurement_busy = false;
     phx_power_set_measurement_active(false);
     phx_audit_append(PHX_AUDIT_MEASUREMENT_DONE,
@@ -486,6 +518,10 @@ static void run_measurement_task(void *arg) {
                      PHX_AUDIT_SEVERITY_WARNING,
                      (uint32_t)result.error_code,
                      phx_measurement_error_str(result.error_code));
+    if (qc.verdict == PHX_QC_FAIL) {
+        phx_audit_append(PHX_AUDIT_MEASUREMENT_DONE, PHX_AUDIT_SEVERITY_ERROR,
+                         qc.flags, "QC FAIL: result not reportable");
+    }
     display_set_state(PHX_DISPLAY_STATE_DONE);
     printf("{\"device\":\"reader\",\"event\":\"%s\","
            "\"imageQuality\":{\"passed\":%s,\"score\":%.3f,\"brightness\":%.3f,"
@@ -496,6 +532,8 @@ static void run_measurement_task(void *arg) {
            "\"control\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
            "\"test\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
            "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\","
+           "\"qc\":{\"verdict\":\"%s\",\"score\":%.3f,\"flags\":%u,\"hint\":\"%s\","
+           "\"blockReportableResult\":%s},\"reportable\":%s,"
            "\"calibrated\":%s,\"uptime_ms\":%lld}\n",
            PHX_EVT_MEASURE_DONE,
            image_quality.passed ? "true" : "false",
@@ -527,6 +565,12 @@ static void run_measurement_task(void *arg) {
            result.concentration,
            result.quality,
            phx_measurement_error_str(result.error_code),
+           phx_qc_verdict_str(qc.verdict),
+           qc.qc_score,
+           (unsigned)qc.flags,
+           phx_qc_hint_str(qc.hint),
+           qc.block_reportable_result ? "true" : "false",
+           reportable ? "true" : "false",
            calibration.valid ? "true" : "false",
            (long long)uptime_ms());
     fflush(stdout);

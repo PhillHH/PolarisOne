@@ -11,6 +11,7 @@ idf_component_register(
         "measurement/phx_concentration.c"
         "measurement/phx_image_quality.c"
         "measurement/phx_signal_filters.c"
+        "measurement/phx_qc.c"
         "measurement/phx_cal_correct.c"
         "measurement/phx_deconv.c"
         "measurement/phx_roi_detect.c"
