@@ -284,6 +284,24 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
 
+2026-05-29 C-117 (result interpretation) — Adriano showed the real device
+result-detail screen (assay, value, "optimal"/"positive", reference-range
+text "4 - 6.5 %", green status, QR icon, printer icon). New
+`measurement/phx_interpret.{h,c}` backs the verdict + range text + colour:
+given a value + the assay's reference low/high (quantitative) or cutoff
+(qualitative), it returns status (low/normal/high or negative/positive),
+severity (ok/warn/alert → green/amber/red), a default label and a range
+string. **Class A: it only applies the assay-DEFINED limits
+deterministically — no reader-invented cutoffs, no AI.** 6 host tests; 27/27
+suites green. I removed a duplicate `run_c interpret` entry you had added to
+run_all.sh (kept the one in the measurement section); your range_text[40]
+widening is in.
+- **Wiring (yours):** feed `phx_interpret` from the assay reference range +
+  the measured value at MEASURE time; carry status/label onto the result
+  record + the result-detail screen colour. The QR (per-result token via
+  phx_report) and printer (network/WiFi) shown on the device are already
+  backed — keep using `phx_results_export_json` / `phx_report` for those.
+
 2026-05-29 C-116 (results history) — Adriano showed the REAL device UI and
 said these functions must exist: a results LIST (records "ID:nnn | HbA1c"
 by date, paginated), a TRASH/delete-per-record, an EXPORT/document action,
