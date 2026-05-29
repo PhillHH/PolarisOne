@@ -56,6 +56,11 @@ run_c protocol_codecs -I"$SP" -I"$RM/metadata" \
     "$SP/phoenix_error_compat.c" \
     "$RM/metadata/phx_cartridge_metadata.c"
 
+run_c identity -I"$RM/metadata" \
+    "$H/test_identity.c" \
+    "$RM/metadata/phx_identity.c" \
+    "$RM/metadata/phx_cartridge_metadata.c"
+
 # ---- measurement & quantification ----
 run_c concentration -I"$RM" -I"$RM/measurement" \
     "$H/test_concentration.c" \
@@ -143,6 +148,10 @@ run_c measurement_extensions -I"$RM" -I"$RM/measurement" -I"$H" \
 run_c selftest -I"$RM" \
     "$H/test_selftest.c" \
     "$RM/phx_selftest.c"
+
+run_c factory_qc -I"$RM" \
+    "$H/test_factory_qc.c" \
+    "$RM/phx_factory_qc.c"
 
 run_c power -I"$RM" \
     "$H/test_power.c" \

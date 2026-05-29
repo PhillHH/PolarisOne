@@ -3,7 +3,7 @@
 **Date:** 2026-05-29 · supersedes the "remaining 30%" section of
 `PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116...C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **38/38 host suites green**; reader `idf.py`
+snapshot). Current host status: **41/41 host suites green**; reader `idf.py`
 build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
@@ -20,7 +20,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A1 | **DONE in C-128:** blank-referenced signal `tlDivBl = (BL-TL)/BL` + `findCorrespondingBlank` (dry-chem, most-recent blank before test within 7 min) | `phx_concentration` | M | ★★★ real assay capability |
 | A2 | **DONE in C-130:** per-RGB-channel 5PL coefficient sets (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
 | A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
-| A4 | **DataMatrix + Code128 cartridge-ID / UDI decode** (ZXing-class; GTIN `4251766300002` + serial) | new `phx_barcode` + host tool | L (2D) | ★★★ confirmed gap |
+| A4 | **PARTIAL in C-139:** Barcode/UDI identity layer for already-decoded DataMatrix/Code128/QR/GS1/NFC payloads (GTIN/lot/serial/ref/expiry, PCB/sticker roles, QC-C/QC-F classification). Remaining: actual image/scan decode pipeline (ZXing-class) | `phx_identity`; future `phx_barcode` | L (2D) | ★★★ confirmed gap |
 | A5 | **DONE in C-133:** Lens-distortion compensation (`useLensCompensation`) feed point before image quality / ROI / measurement; disabled until bench optical coefficients exist | `phx_lens`, `reader_main`, `phx_roi_detect` | M | ★★ |
 | A6 | **DONE in C-124:** 5PL inverse out-of-range guard — return invalid when I ∉ [min(A,D),max(A,D)] | `phx_concentration` | S | ★★ safety/robustness |
 | A7 | **DONE in C-126:** interpretation alignment — status enum (NOT_VALID / VALID_RANGE / BELOW / EQUALS_LOWER_ZERO / ABOVE / CONTROL_BELOW) + +/-10% boundary band | `phx_interpret` | S–M | ★★ |
@@ -42,13 +42,14 @@ COORDINATION note 2026-05-29). Class-A AVOID list from that chat: predictive
 diagnostics, patient-history plausibility, on-device TinyML / learning profiles,
 cloud ML auto-compensation — must NOT be adopted (Ground Rule 7).
 
-**Recommended near-term order (software-now):** A4 -> A10 -> A16/A17 (Nova
-peak-extractor + R² colour-cal, Codex's measurement/colour modules).
+**Recommended near-term order (software-now):** A4 image-decoder bridge -> A10
+-> A16/A17 (Nova peak-extractor + R² colour-cal, Codex's measurement/colour modules).
 (A5, A14, A15 are landed; the **factory/periodic QC software mode** from
 `READER_QC_KIWA_STEP_REVIEW.md` is now **DONE in C-138** as `phx_factory_qc`
 — the software side of B10; the factory jig + real step probes remain
 hardware-gated. The next pure-software gap with high DX365 parity value is
-barcode/UDI decode (A4) plus real Studio-export golden vectors (A10).)
+the actual barcode image-decoder bridge (A4 remainder) plus real Studio-export
+golden vectors (A10).)
 
 ## B. Hardware-gated — needs the PCB / parts
 
