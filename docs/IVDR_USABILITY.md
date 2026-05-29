@@ -81,8 +81,13 @@ Per IEC 62366-1 §5.4:
 
 ### 5.4 Language Support
 
-Initial locales: en, de, fr, es, pl. Phx_i18n module wraps all
-visible strings. Locale selectable via settings.
+Firmware locales: en, de, fr, es, it, pt, nl, pl, cs, sk, sl, hr, hu, ro,
+bg, el, da, sv, fi, et, lv, lt, ga, mt, no, is, uk, ru, tr, sr, sq, mk,
+zh, ar. `phx_i18n` wraps operator-visible firmware strings. Locale,
+date format, time format, decimal style, sound, brightness, and QC date are
+selectable through persisted settings. Arabic is marked right-to-left; CJK,
+Cyrillic, Greek, and Arabic release builds require matching display fonts
+and human translation review before market release.
 
 ## 6. Training Materials
 

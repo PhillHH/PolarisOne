@@ -190,10 +190,10 @@ requirements:
   - id: PO-REQ-020
     text: "Localise operator-facing strings across supported locales."
     design: firmware/display_esp32s3/main/ui/phx_i18n.c
-    verification: { kind: build, evidence: "idf.py build (display)" }
+    verification: { kind: host-test, evidence: tests/host/test_i18n.c }
     iec62304_class: A
     risk_ref: H-02   # was RSK-UI-03
-    status: implemented
+    status: verified
 
   # ---- Protocol ----
   - id: PO-REQ-021

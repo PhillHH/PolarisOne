@@ -153,6 +153,7 @@ overall status.
 | X-45 | Hardware bring-up guide updated with automated smoke helpers | Codex | DONE | docs/HARDWARE_BRINGUP_GUIDE.md |
 | X-46 | LIMS gateway exporter: normalized JSON to HL7 v2 ORU, CSV, FHIR, JSON | Codex | DONE | docs/LIMS_INTEGRATION_SPEC.md, host_tools/phoenix_lims_export.py, tests/host/test_lims_export.py |
 | X-47 | LIMS QC export policy: block QC-failed reportable exports or emit explicit rejected/cancelled records | Codex | DONE | host_tools/phoenix_lims_export.py, tests/host/test_lims_export.py, docs/LIMS_INTEGRATION_SPEC.md |
+| X-48 | Firmware settings + language pack: shared locale constants, display i18n for EU/common Europe + Chinese/Arabic, persisted reader config validation | Codex | DONE | firmware/shared_protocol/phoenix_locales.h, firmware/display_esp32s3/main/ui/phx_i18n.{h,c}, display_main.c, reader_main.c, tests/host/test_i18n.c |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -244,7 +245,7 @@ overall status.
 | C-109 | Analytical performance validation plan (IVDR Annex I §9.1 / CLSI EP05/06/07/09/15/17): LoD/LoQ, precision, linearity, interference, cross-reactivity, method comparison, hook, reader/lot reproducibility; maps reader modules → claims. Docs only | Claude | DONE | docs/ANALYTICAL_PERFORMANCE_PLAN.md |
 | C-110 | Project status review (consolidated): done/verified/remaining-to-market, honest maturity %, metrics, strategic Class-A/cost points — for due-diligence/investors. Docs only | Claude | DONE | docs/PROJECT_STATUS_REVIEW.md |
 | C-111 | Git version control initialised + first commit (f58b3d5, 454 files, build artifacts ignored). Repo now exists → CI `git describe` works. | Claude | DONE | .gitignore, .git/ |
-| C-112 | On-device QC gate/result object (PASS/WARN/FAIL, flags, hint, qcScore, blockReportableResult) — deterministic, no AI, no patient data, fail-closed. Wired into MEASURE: qc object in JSON + `reportable` gate + QC-FAIL audit entry. 12 host tests | Claude | DONE (idf build pending Codex) | firmware/reader_esp32s3/main/measurement/phx_qc.{h,c}, reader_main.c, tests/host/test_qc.c |
+| C-112 | On-device QC gate/result object (PASS/WARN/FAIL, flags, hint, qcScore, blockReportableResult) — deterministic, no AI, no patient data, fail-closed. Wired into MEASURE: qc object in JSON + `reportable` gate + QC-FAIL audit entry. 12 host tests | Claude | DONE | firmware/reader_esp32s3/main/measurement/phx_qc.{h,c}, reader_main.c, tests/host/test_qc.c |
 | C-113 | Result report tool (host): QR (patient-data-free token), PDF download (reportlab), WiFi/network print (raw TCP 9100); honours QC gating (NOT-REPORTABLE watermark); QR optional via segno/qrcode. Host-side by design (no firmware change, no patient data on device). 5 python tests | Claude | DONE | host_tools/phoenix_report.py, tests/host/test_report_tool.py |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
@@ -1150,6 +1151,26 @@ and cancelled OBX/OBR status, FHIR marks `DiagnosticReport`/`Observation` as
 `docs/LIMS_INTEGRATION_SPEC.md` documents the policy. Verification:
 `test_lims_export.py` now has 8 tests covering QC blocking and invalid export;
 the one-shot host runner reports 18/18 suites passed.
+
+2026-05-29 firmware settings/localization note: Codex completed X-48. Added
+`firmware/shared_protocol/phoenix_locales.h` as the shared Reader/Display
+locale source, expanded display `phx_i18n` from 5 locales to EU/common Europe
+plus Chinese and Arabic, added menu/a11y strings, and wired Reader
+`phx_settings_write` locale changes to the display via `set_locale`. Reader
+settings now persist and validate `locale`, `timezone`, `dateFormat`,
+`timeFormat`, `numberFormat`, `units`, `qcDate`, `wifiEnabled`,
+`soundEnabled`, and `displayBrightness`; settings read returns the supported
+locale/config capability lists. Arabic is flagged RTL; final release still
+needs font and human translation QA.
+
+Verification:
+- `bash tests/host/run_all.sh` -> 21/21 passed, including new `i18n`.
+- Display ESP-IDF build passed: `phoenix_display_esp32s3.bin` size `0x4d870`,
+  70% free.
+- Reader ESP-IDF build passed: `phoenix_reader_esp32s3.bin` size `0x64000`,
+  61% free. This also verifies Claude C-112 QC wiring at compile level, so
+  C-112 is marked DONE. Only warning observed was the upstream ESP-IDF/mbedtls
+  CMake deprecation notice, not a Phoenix source warning.
 
 ## Notes from Adriano
 
