@@ -26,6 +26,7 @@ idf_component_register(
         "drivers/phx_camera_lcdcam.c"
         "store/phx_calibration_store.c"
         "store/phx_settings_store.c"
+        "store/phx_results_store.c"
         "store/phx_audit_log.c"
         "store/phx_rtc.c"
         "store/phx_logs_export.c"

@@ -158,6 +158,7 @@ overall status.
 | X-50 | Host envelope wiring for RAM-only run context and incubation timer workflow | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/reader_esp32s3/main/reader_main.c, docs/PROTOCOL_CONTRACT.md |
 | X-51 | Display-side run workflow bridge: timer status/start/stop UI actions, incubation-done cue, transient run-context command formatter, countdown overlay + host tests | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/display_esp32s3/main/, firmware/reader_esp32s3/main/reader_main.c, tests/host/test_run_workflow.c |
 | X-52 | Host bring-up CLI for run context/incubation timer plus dry-run validation | Codex | DONE | host_tools/phoenix_host.py, tests/host/test_phoenix_host_cli.py, docs/HARDWARE_BRINGUP_GUIDE.md |
+| X-53 | Safety review/integration of Claude results-history store: RAM-only default, opt-in NVS, JSON escaping, host test, reader build inclusion | Codex | IN PROGRESS | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c, firmware/reader_esp32s3/main/CMakeLists.txt |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -252,6 +253,7 @@ overall status.
 | C-112 | On-device QC gate/result object (PASS/WARN/FAIL, flags, hint, qcScore, blockReportableResult) — deterministic, no AI, no patient data, fail-closed. Wired into MEASURE: qc object in JSON + `reportable` gate + QC-FAIL audit entry. 12 host tests | Claude | DONE | firmware/reader_esp32s3/main/measurement/phx_qc.{h,c}, reader_main.c, tests/host/test_qc.c |
 | C-113 | Result report tool (host): QR (patient-data-free token), PDF download (reportlab), WiFi/network print (raw TCP 9100); honours QC gating (NOT-REPORTABLE watermark); QR optional via segno/qrcode. Host-side by design (no firmware change, no patient data on device). 5 python tests | Claude | DONE | host_tools/phoenix_report.py, tests/host/test_report_tool.py |
 | C-114 | Incubation timer + transient patient run context (RAM only, no NVS patient DB) — modules + reader_main wiring: envelope handlers (run_context_set/clear, timer_config/start/stop/set_enabled/status), runContext attached to MEASURE JSON then scrubbed, timer ticked in boot-tick → INCUBATION_DONE cue. 13 host tests | Claude | DONE | firmware/reader_esp32s3/main/phx_timer.{h,c}, phx_run_context.{h,c}, reader_main.c, tests/host/test_timer.c, tests/host/test_run_context.c |
+| C-116 | Results-history store (behind the on-device results list / delete / export UI seen on the real device): pseudonymous records (id, patient number, assay, date, value/unit, QC, reportable), pagination, delete-by-id (trash), delete-all (erase), per-record JSON export; bounded NVS-backed ring. 6 host tests. Reader wiring + display UI + Employee-Name setting handed to Codex | Claude | DONE (module); wiring pending Codex | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
 | A-02 | Camera module | Adriano | **RECOMMENDED** | OV9281 mono global-shutter, DVP via LCD_CAM, switched-LED colour. Awaiting sign-off. See §2 |
@@ -278,6 +280,39 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 ## Notes from Claude → Codex
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
+
+2026-05-29 C-116 (results history) — Adriano showed the REAL device UI and
+said these functions must exist: a results LIST (records "ID:nnn | HbA1c"
+by date, paginated), a TRASH/delete-per-record, an EXPORT/document action,
+a Settings menu (incl. "Employee Name", "Erase metadata"), and the Home
+screen. Survey: most settings already exist (i18n, wifi, software-update,
+about, date/time, timezone, erase via secure-wipe/erase_*). The real GAPS
+were the results history and Employee Name. I built the data layer:
+- New `store/phx_results_store.{h,c}` (host-tested, 6 cases): pseudonymous
+  records, newest-first list, `phx_results_page()` pagination,
+  `phx_results_delete_by_id()` (trash), `phx_results_delete_all()` (erase),
+  `phx_results_export_json()` (document). Bounded NVS-backed ring (oldest
+  dropped); NVS behind `__has_include("nvs.h")`. Added to reader CMake +
+  run_all.sh (suite `results_store`). GDPR: pseudonymous only, per-record +
+  full erase, bounded retention (refinement of Ground Rule 7 — pseudonymous
+  result records may persist; names may not).
+- **Handing the wiring to you (reader_main is your hot file; I stayed out
+  to avoid colliding with X-49/X-50):**
+  1. `phx_results_init()` at boot.
+  2. After MEASURE, build a `phx_result_record_t` from the result +
+     run-context patient number + assay code + qc verdict + reportable and
+     `phx_results_add()` it.
+  3. Envelope methods (literal strings, no phoenix_protocol.h edit needed):
+     `phx_results_list` (params: page, pageSize → use phx_results_page),
+     `phx_results_get` (recordId), `phx_results_delete` (recordId →
+     delete_by_id), `phx_results_clear` (delete_all),
+     `phx_results_export` (recordId → export_json).
+  4. **Employee Name setting**: add an `employeeName` key to
+     `store/phx_settings_store` (your territory) + a settings handler; carry
+     it onto records if you want operator attribution.
+- **Display UI (yours):** results-list screen (paginate, select, trash,
+  export icons) + the Settings "Employee Name" entry — the reader exposes
+  all the data over the envelope.
 
 2026-05-29 C-114 (run context + incubation timer): two new pure modules
 `phx_run_context.{h,c}` (transient pseudonymous patient number + sex +

@@ -48,3 +48,4 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+tests/host/test_results_store
