@@ -68,14 +68,72 @@ def validate_simple(name: str, raw: Any, key_hint: Optional[str] = None) -> Step
     return StepResult(name, PASS, "", o)
 
 
-def validate_selftest(raw: Any) -> StepResult:
+# Per-module `warning` tokens emitted by phx_selftest. Tokens that mean
+# "optional hardware simply not fitted / not yet probed" map to WARN; tokens
+# that mean "a fitted block is broken" map to FAIL.
+_SELFTEST_WARN_TOKENS = {
+    "not_fitted", "dummy_backend", "not_pinged", "no_pong",
+    "not_run", "not_probed", "probe_unsupported",
+}
+_SELFTEST_FAIL_TOKENS = {
+    "wrong_chip_id", "unreachable", "ns_unreadable",
+    "pipeline_fail", "codec_fail", "not_built", "null_input",
+}
+
+
+def _selftest_block_status(m: dict) -> str:
+    """Classify one hardware block's {ok, warning} into PASS/WARN/FAIL."""
+    ok = m.get("ok")
+    warn = m.get("warning") or ""
+    if ok is True and not warn:
+        return PASS
+    if warn in _SELFTEST_FAIL_TOKENS:
+        return FAIL
+    if warn in _SELFTEST_WARN_TOKENS:
+        return WARN
+    return WARN  # ok-with-unknown-warning, or not-ok-without-token -> conservative WARN
+
+
+def validate_selftest(raw: Any, strict_camera: bool = False) -> StepResult:
     o = _obj(raw)
     if o is None:
         return StepResult("SELFTEST", FAIL, "no/malformed JSON reply")
+
+    # New structured form: {"selftest":{"modules":{...},"verdict":"..."}} — the
+    # SELFTEST fields may also sit at the top level.
+    st = o.get("selftest") if isinstance(o.get("selftest"), dict) else o
+    modules = st.get("modules") if isinstance(st.get("modules"), dict) else None
+
+    if modules:
+        worst = PASS
+        parts = []
+        for name, m in modules.items():
+            if not isinstance(m, dict):
+                continue
+            bs = _selftest_block_status(m)
+            w = m.get("warning") or ""
+            parts.append(f"{name}={bs}" + (f"({w})" if w else ""))
+            if _SEVERITY[bs] > _SEVERITY[worst]:
+                worst = bs
+        # --strict-camera: the camera block must be a clean PASS (real OV9281).
+        cam = modules.get("camera")
+        cam_pass = (isinstance(cam, dict) and cam.get("ok") is True
+                    and not (cam.get("warning") or ""))
+        if strict_camera and not cam_pass:
+            return StepResult("SELFTEST", FAIL,
+                              "strict-camera: camera not PASS; " + " ".join(parts), o)
+        fv = str(st.get("verdict", "")).upper()
+        msg = " ".join(parts) + (f"  [fw verdict {fv}]" if fv in _SEVERITY else "")
+        return StepResult("SELFTEST", worst, msg, o)
+
+    # ---- legacy fallback (pre-structured firmware) ----
     cam = o.get("camera", {}) if isinstance(o.get("camera"), dict) else {}
-    probed = cam.get("probed")
-    if probed is True:
+    if cam.get("probed") is True:
+        if strict_camera and cam.get("ok") is False:
+            return StepResult("SELFTEST", FAIL, "strict-camera: camera probe not ok", o)
         return StepResult("SELFTEST", PASS, f"camera {cam.get('chip','?')} probed", o)
+    if strict_camera:
+        return StepResult("SELFTEST", FAIL, "strict-camera: camera not probed", o)
     # camera not probed is expected until the OV9281 is fitted -> WARN
     return StepResult("SELFTEST", WARN, "camera not probed (sensor not fitted?)", o)
 
@@ -213,8 +271,8 @@ def _steps(strict_camera: bool, allow_synthetic: bool):
          lambda r: validate_simple("HELLO", r, "device")),
         ("STATUS",       "STATUS",    "uptime",
          lambda r: validate_simple("STATUS", r)),
-        ("SELFTEST",     "SELFTEST",  "camera",
-         validate_selftest),
+        ("SELFTEST",     "SELFTEST",  "verdict",
+         lambda r: validate_selftest(r, strict_camera)),
         ("BATTERY",      "BATTERY",   "battery",
          lambda r: validate_simple("BATTERY", r)),
         ("NFC_READ",     "NFC_READ",  "NFC",

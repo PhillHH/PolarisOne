@@ -116,6 +116,10 @@ run_c measurement_extensions -I"$RM" -I"$RM/measurement" -I"$H" \
     "$RM/measurement/phx_cal_correct.c" -lm
 
 # ---- power / workflow ----
+run_c selftest -I"$RM" \
+    "$H/test_selftest.c" \
+    "$RM/phx_selftest.c"
+
 run_c power -I"$RM" \
     "$H/test_power.c" \
     "$RM/phx_power.c" -lm

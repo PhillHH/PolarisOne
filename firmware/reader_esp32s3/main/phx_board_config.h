@@ -20,10 +20,17 @@
 #define PHX_READER_DISPLAY_UART_RX_GPIO  GPIO_NUM_18
 #define PHX_READER_UART_BUF_SIZE         1024
 
+/* CONFLICT C-1 (see docs/BOARD_CONFIG_REVIEW.md): GPIO 2 is also proposed as
+ * camera DVP data line D1 in HARDWARE_DECISION_BRIEF.md §5. GPIO 2 is an
+ * ordinary pin on the ESP32-S3, but it cannot be both the status LED and a
+ * camera data line. Resolve at PCB layout (move the discrete LED, or use the
+ * WS2812 ring for status). Value left unchanged here — pre-PCB default. */
 #define PHX_READER_STATUS_LED_GPIO       GPIO_NUM_2
 #define PHX_READER_STATUS_RING_PIXELS    12
 
-/* Optional real WS2812/SK6812 backend. Negative keeps dummy backend. */
+/* Optional real WS2812/SK6812 backend. Negative keeps the dummy (no-op)
+ * backend, which SELFTEST reports as led.warning="dummy_backend" (WARN).
+ * Set to GPIO 42 (HARDWARE_DECISION_BRIEF.md §5) once the ring is fitted. */
 #define PHX_READER_STATUS_RING_DATA_GPIO (-1)
 
 /* OTA authenticity. Development builds keep unsigned OTA disabled at runtime

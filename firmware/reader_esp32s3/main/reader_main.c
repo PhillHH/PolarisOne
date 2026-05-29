@@ -44,6 +44,8 @@
 #include "phx_temp_comp.h"
 #include "phx_rtc.h"
 #include "phx_settings_store.h"
+#include "phx_selftest.h"
+#include "phx_nvs_probe.h"
 #include "network/phx_wifi.h"
 
 #define PHX_SYNTH_IMAGE_WIDTH  400
@@ -950,8 +952,47 @@ static void make_selftest_fields(char *buf, size_t cap) {
     uint16_t codec_crc = 0;
     const char *codec_status = "NOT_RUN";
     bool codec_ok = cartridge_codec_selftest(&codec_len, &codec_crc, &codec_status);
+    phx_nvs_probe_result_t nvs_probe = {0};
+    phx_nvs_probe(&nvs_probe);
+
+    phx_selftest_input_t selftest_in = phx_selftest_input_default();
+    selftest_in.camera_probe_ran = true;
+    selftest_in.camera_probe_err = (int)cam_err;
+    selftest_in.camera_id_hi = cam_hi;
+    selftest_in.camera_id_lo = cam_lo;
+    selftest_in.nfc_frontend = (int)phx_nfc_active_frontend();
+    selftest_in.nfc_probe_ran = true;
+    selftest_in.nfc_probe_err = (int)nfc_err;
+    selftest_in.nfc_tag_present = nfc_present;
+    selftest_in.battery_probe_ran = true;
+    selftest_in.battery_probe_err = (int)bat_err;
+    selftest_in.battery_part_rev = bat_rev;
+    selftest_in.led_engine_ready = led_engine != NULL;
+    selftest_in.led_backend_real = false;
+    selftest_in.led_pixel_count = PHX_READER_STATUS_RING_PIXELS;
+    selftest_in.nvs_probe_ran = true;
+    selftest_in.nvs_supported = nvs_probe.supported;
+    selftest_in.nvs_settings_ok = nvs_probe.settings_ok;
+    selftest_in.nvs_calibration_ok = nvs_probe.calibration_ok;
+    selftest_in.nvs_results_ok = nvs_probe.results_ok;
+    selftest_in.nvs_audit_ok = nvs_probe.audit_ok;
+    selftest_in.display_uart_ping_ran = s_display_last_tx_ms >= 0;
+    selftest_in.display_uart_pong_ok = s_display_last_rx_ms >= 0;
+    selftest_in.display_uart_timeout_ms = 250;
+    selftest_in.measurement_ok = true;
+    selftest_in.cartridge_codec_ran = true;
+    selftest_in.cartridge_codec_ok = codec_ok;
+
+    phx_selftest_report_t selftest = phx_selftest_evaluate(&selftest_in);
+    char selftest_json[2048];
+    if (phx_selftest_report_to_json(&selftest, selftest_json,
+                                    (int)sizeof(selftest_json)) < 0) {
+        snprintf(selftest_json, sizeof(selftest_json),
+                 "{\"modules\":{},\"verdict\":\"FAIL\"}");
+    }
 
     snprintf(buf, cap,
+             "\"selftest\":%s,"
              "\"checks\":{\"readerMcu\":true,\"displayUart\":true,"
              "\"ledEngine\":%s,\"measurement\":true,"
              "\"camera\":{\"built\":true,\"chip\":\"%s\",\"probed\":%s,"
@@ -963,6 +1004,7 @@ static void make_selftest_fields(char *buf, size_t cap) {
              "\"cartridgeCodec\":{\"selftest\":%s,\"binaryVersion\":%u,"
              "\"encodedBytes\":%u,\"crc16Xmodem\":\"0x%04X\",\"status\":\"%s\"}},"
              "\"profile\":{\"model\":\"%s\",\"readerMcu\":\"%s\",\"displayMcu\":\"%s\"}",
+             selftest_json,
              led_engine ? "true" : "false",
              phx_camera_chip_str(),
              cam_err == ESP_OK ? "true" : "false",
@@ -987,7 +1029,7 @@ static void make_selftest_fields(char *buf, size_t cap) {
 }
 
 static void make_selftest_result(char *buf, size_t cap) {
-    char fields[1280];
+    char fields[3072];
     make_selftest_fields(fields, sizeof(fields));
     snprintf(buf, cap, "{%s,\"uptimeMs\":%lld}", fields, (long long)uptime_ms());
 }
@@ -2600,7 +2642,7 @@ static void handle_host_envelope(const char *line) {
         return;
     }
 
-    char result[3072];
+    char result[4096];
     if (strcmp(req.method, "phx_device_hello") == 0 ||
         strcmp(req.method, "phx_device_status") == 0 ||
         strcmp(req.method, PHX_M_DEVICE_SELECT) == 0) {
@@ -2921,7 +2963,7 @@ static void handle_host_command(char *line) {
         phx_audit_append(PHX_AUDIT_SELFTEST, PHX_AUDIT_SEVERITY_INFO, 0,
                          "ascii selftest");
         display_set_state(PHX_DISPLAY_STATE_BUSY);
-        char fields[1280];
+        char fields[3072];
         make_selftest_fields(fields, sizeof(fields));
         printf("{\"device\":\"reader\",\"event\":\"%s\",%s,\"uptime_ms\":%lld}\n",
                PHX_EVT_SELFTEST,

@@ -66,6 +66,63 @@ MEAS_CAMERA_QC_FAIL = (   # real camera but QC failed for another reason -> non-
 )
 
 
+# ---- SELFTEST JSON fixtures (structured phx_selftest form) ----
+SELFTEST_STRUCT_WARN = (   # camera ok, nfc not fitted -> overall WARN
+    '{"selftest":{"modules":{'
+    '"camera":{"present":true,"probed":true,"ok":true,"warning":"","detail":"OV9281 id 0x92/0x81"},'
+    '"nfc":{"present":false,"probed":true,"ok":true,"warning":"not_fitted","detail":"no real NFC frontend"},'
+    '"nvs":{"present":true,"probed":true,"ok":true,"warning":"","detail":"readable"},'
+    '"measurement":{"present":true,"probed":true,"ok":true,"warning":"","detail":"ok"}},'
+    '"verdict":"WARN"},"profile":{"model":"Polaris One"}}'
+)
+SELFTEST_STRUCT_CAMFAIL = (   # wrong camera chip -> FAIL
+    '{"selftest":{"modules":{'
+    '"camera":{"present":true,"probed":true,"ok":false,"warning":"wrong_chip_id","detail":"unexpected id"},'
+    '"measurement":{"present":true,"probed":true,"ok":true,"warning":"","detail":"ok"}},'
+    '"verdict":"FAIL"},"profile":{"model":"Polaris One"}}'
+)
+SELFTEST_STRUCT_ALLPASS = (
+    '{"selftest":{"modules":{'
+    '"camera":{"present":true,"probed":true,"ok":true,"warning":"","detail":"OV9281 id 0x92/0x81"},'
+    '"nvs":{"present":true,"probed":true,"ok":true,"warning":"","detail":"readable"}},'
+    '"verdict":"PASS"},"profile":{"model":"Polaris One"}}'
+)
+
+
+def test_selftest_structured_warn():
+    r = bu.validate_selftest(SELFTEST_STRUCT_WARN)
+    check(r.status == bu.WARN, "structured selftest: nfc not_fitted -> WARN")
+    check("nfc=WARN" in r.message, "structured selftest message lists nfc=WARN")
+
+
+def test_selftest_structured_camera_fail():
+    r = bu.validate_selftest(SELFTEST_STRUCT_CAMFAIL)
+    check(r.status == bu.FAIL, "structured selftest: wrong_chip_id -> FAIL")
+
+
+def test_selftest_strict_camera():
+    # all-pass camera: strict ok
+    r = bu.validate_selftest(SELFTEST_STRUCT_ALLPASS, strict_camera=True)
+    check(r.status == bu.PASS, "strict-camera + clean camera -> PASS")
+    # camera not fitted (warning present) under strict -> FAIL
+    r = bu.validate_selftest(SELFTEST_STRUCT_WARN, strict_camera=True)
+    # camera here is a clean PASS, so strict passes; force a not-fitted camera:
+    not_fitted = SELFTEST_STRUCT_WARN.replace(
+        '"camera":{"present":true,"probed":true,"ok":true,"warning":"","detail":"OV9281 id 0x92/0x81"}',
+        '"camera":{"present":false,"probed":false,"ok":false,"warning":"not_fitted","detail":"OV9281 not detected"}')
+    r = bu.validate_selftest(not_fitted, strict_camera=True)
+    check(r.status == bu.FAIL, "strict-camera + camera not fitted -> FAIL")
+
+
+def test_selftest_legacy_still_supported():
+    r = bu.validate_selftest('{"camera":{"chip":"OV9281","probed":true}}')
+    check(r.status == bu.PASS, "legacy selftest camera probed -> PASS")
+    r = bu.validate_selftest('{"camera":{"probed":false}}')
+    check(r.status == bu.WARN, "legacy selftest camera not probed -> WARN")
+    r = bu.validate_selftest('{"camera":{"probed":false}}', strict_camera=True)
+    check(r.status == bu.FAIL, "legacy + strict-camera + not probed -> FAIL")
+
+
 def test_camera_reportable_passes():
     r = bu.validate_measure(MEAS_CAMERA_OK)
     check(r.status == bu.PASS, "camera reportable -> PASS")
@@ -144,6 +201,10 @@ def test_full_sequence_synthetic_blocks_overall():
 
 
 def main():
+    test_selftest_structured_warn()
+    test_selftest_structured_camera_fail()
+    test_selftest_strict_camera()
+    test_selftest_legacy_still_supported()
     test_camera_reportable_passes()
     test_synthetic_default_fail_allow_warn()
     test_none_source_fail()
