@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Dry-run tests for the Phoenix serial bring-up CLI."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+CLI = ROOT / "host_tools" / "phoenix_host.py"
+
+
+def run_cli(*args: str, ok: bool = True) -> subprocess.CompletedProcess[str]:
+    proc = subprocess.run(
+        [sys.executable, str(CLI), *args],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if ok and proc.returncode != 0:
+        raise AssertionError(f"CLI failed: {proc.stderr}")
+    if not ok and proc.returncode == 0:
+        raise AssertionError("CLI unexpectedly succeeded")
+    return proc
+
+
+def expect(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def test_run_context_set() -> None:
+    proc = run_cli(
+        "--dry-run",
+        "--req-id",
+        "test-1",
+        "run-context-set",
+        "--patient-number",
+        "PT-001",
+        "--sex",
+        "f",
+        "--age",
+        "42",
+    )
+    wire = json.loads(proc.stdout)
+    expect(wire["reqId"] == "test-1", "req id preserved")
+    expect(wire["method"] == "phx_run_context_set", "method mapped")
+    expect(wire["params"]["patientNumber"] == "PT-001", "patient number mapped")
+    expect(wire["params"]["sex"] == "F", "sex normalized")
+    expect(wire["params"]["age"] == 42, "age mapped")
+
+
+def test_timer_start() -> None:
+    proc = run_cli(
+        "--dry-run",
+        "--req-id",
+        "timer-1",
+        "timer-start",
+        "--incubation-seconds",
+        "900",
+    )
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_incubation_timer_start", "timer method mapped")
+    expect(wire["params"]["incubationSeconds"] == 900, "timer seconds mapped")
+
+
+def test_low_level_display_timer() -> None:
+    proc = run_cli("--dry-run", "display-ui-timer-status")
+    expect(proc.stdout.strip() == "DISPLAY_UI_TIMER_STATUS", "low-level timer status")
+
+
+def test_invalid_age_rejected() -> None:
+    proc = run_cli(
+        "--dry-run",
+        "run-context-set",
+        "--patient-number",
+        "PT-001",
+        "--age",
+        "200",
+        ok=False,
+    )
+    expect("--age must be between 0 and 150" in proc.stderr, "invalid age error")
+
+
+def main() -> int:
+    test_run_context_set()
+    test_timer_start()
+    test_low_level_display_timer()
+    test_invalid_age_rejected()
+    print("phoenix_host CLI tests passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

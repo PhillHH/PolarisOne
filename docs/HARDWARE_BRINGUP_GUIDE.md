@@ -78,6 +78,7 @@ Two equivalent forms are accepted on the reader's host channel:
 HELLO  HELP  STATUS  SELFTEST  BATTERY  CALIBRATE  CAPTURE  MEASURE
 NFC_READ  LED_TEST  PING_DISPLAY  DISPLAY_IDLE  DISPLAY_BUSY
 DISPLAY_UI_STATUS  DISPLAY_UI_SETTINGS  DISPLAY_UI_CALIBRATE  DISPLAY_UI_MEASURE
+DISPLAY_UI_TIMER_STATUS  DISPLAY_UI_TIMER_START  DISPLAY_UI_TIMER_STOP
 ```
 
 **JSON envelope** — the production wire format:
@@ -90,7 +91,8 @@ Implemented methods include: `phx_device_hello/status`, `phx_battery_read`,
 `phx_measurement_run`, `phx_cartridge_nfc_read/write`,
 `phx_cartridge_status`, `phx_led_indication`,
 `phx_firmware_status/upload/apply`, `phx_assay_list/get`,
-`phx_settings_read/write`, `phx_rtc_read/write`, `phx_wifi_*`.
+`phx_settings_read/write`, `phx_rtc_read/write`, `phx_wifi_*`,
+`phx_run_context_*`, and `phx_incubation_timer_*`.
 
 **Via the host tool:**
 ```sh
@@ -98,6 +100,10 @@ python3 host_tools/phoenix_host.py --port <READER_PORT> selftest
 python3 host_tools/phoenix_host.py --port <READER_PORT> status
 python3 host_tools/phoenix_host.py --port <READER_PORT> \
         envelope --method phx_system_selftest --params-json '{}'
+python3 host_tools/phoenix_host.py --port <READER_PORT> \
+        run-context-set --patient-number PT-001 --sex F --age 42
+python3 host_tools/phoenix_host.py --port <READER_PORT> \
+        timer-start --incubation-seconds 900
 ```
 
 **Automated reader smoke test:**

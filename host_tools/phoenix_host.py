@@ -25,6 +25,9 @@ LOW_LEVEL_COMMANDS = {
     "display-ui-settings": "DISPLAY_UI_SETTINGS",
     "display-ui-calibrate": "DISPLAY_UI_CALIBRATE",
     "display-ui-measure": "DISPLAY_UI_MEASURE",
+    "display-ui-timer-status": "DISPLAY_UI_TIMER_STATUS",
+    "display-ui-timer-start": "DISPLAY_UI_TIMER_START",
+    "display-ui-timer-stop": "DISPLAY_UI_TIMER_STOP",
 }
 
 PHX_ALIASES = {
@@ -46,9 +49,29 @@ PHX_ALIASES = {
     "phx_display_ui_settings": "DISPLAY_UI_SETTINGS",
     "phx_display_ui_calibrate": "DISPLAY_UI_CALIBRATE",
     "phx_display_ui_measure": "DISPLAY_UI_MEASURE",
+    "phx_display_ui_timer_status": "DISPLAY_UI_TIMER_STATUS",
+    "phx_display_ui_timer_start": "DISPLAY_UI_TIMER_START",
+    "phx_display_ui_timer_stop": "DISPLAY_UI_TIMER_STOP",
 }
 
 COMMANDS = {**LOW_LEVEL_COMMANDS, **PHX_ALIASES}
+
+ENVELOPE_COMMANDS = {
+    "run-context-read": "phx_run_context_read",
+    "run-context-set": "phx_run_context_set",
+    "run-context-clear": "phx_run_context_clear",
+    "timer-configure": "phx_incubation_timer_configure",
+    "timer-start": "phx_incubation_timer_start",
+    "timer-stop": "phx_incubation_timer_stop",
+    "timer-status": "phx_incubation_timer_status",
+    "phx_run_context_read": "phx_run_context_read",
+    "phx_run_context_set": "phx_run_context_set",
+    "phx_run_context_clear": "phx_run_context_clear",
+    "phx_incubation_timer_configure": "phx_incubation_timer_configure",
+    "phx_incubation_timer_start": "phx_incubation_timer_start",
+    "phx_incubation_timer_stop": "phx_incubation_timer_stop",
+    "phx_incubation_timer_status": "phx_incubation_timer_status",
+}
 
 COMMAND_METHODS = {
     "hello": "phx_device_hello",
@@ -69,6 +92,7 @@ COMMAND_METHODS = {
     "phx_measurement_run": "phx_measurement_run",
     "phx_cartridge_nfc_read": "phx_cartridge_nfc_read",
     "phx_led_indication": "phx_led_indication",
+    **ENVELOPE_COMMANDS,
 }
 
 
@@ -96,29 +120,68 @@ def parse_params(params_json: str | None) -> object:
         raise SystemExit(f"--params-json is not valid JSON: {exc}") from exc
 
 
+def build_params(args: argparse.Namespace) -> object:
+    params = parse_params(args.params_json)
+    if not isinstance(params, dict):
+        raise SystemExit("--params-json must decode to a JSON object")
+
+    if args.command in {"run-context-set", "phx_run_context_set"}:
+        if not args.patient_number and "patientNumber" not in params:
+            raise SystemExit("--patient-number is required for run-context-set")
+        if args.patient_number:
+            params["patientNumber"] = args.patient_number
+        if args.sex:
+            params["sex"] = args.sex.upper()
+        if args.age is not None:
+            if args.age < 0 or args.age > 150:
+                raise SystemExit("--age must be between 0 and 150")
+            params["age"] = args.age
+
+    if args.command in {"timer-configure", "phx_incubation_timer_configure"}:
+        if args.incubation_seconds is not None:
+            if args.incubation_seconds <= 0:
+                raise SystemExit("--incubation-seconds must be positive")
+            params["incubationSeconds"] = args.incubation_seconds
+        if args.timer_enabled is not None:
+            params["enabled"] = args.timer_enabled
+
+    if args.command in {"timer-start", "phx_incubation_timer_start"}:
+        if args.incubation_seconds is not None:
+            if args.incubation_seconds <= 0:
+                raise SystemExit("--incubation-seconds must be positive")
+            params["incubationSeconds"] = args.incubation_seconds
+
+    return params
+
+
 def send_command(
-    port: str,
+    port: str | None,
     command: str,
     baud: int,
     wait: float,
     envelope: bool,
     method: str | None,
-    params_json: str | None,
+    params: object,
     req_id: str | None,
+    dry_run: bool,
 ) -> int:
-    serial = import_serial()
-    if envelope or command == "envelope":
+    if envelope or command == "envelope" or command in ENVELOPE_COMMANDS:
         wire_method = method or COMMAND_METHODS.get(command)
         if not wire_method:
             raise SystemExit(f"Command {command!r} does not have an envelope mapping yet")
         request_id = req_id or f"cli-{int(time.time() * 1000)}"
         wire_command = json.dumps(
-            {"reqId": request_id, "method": wire_method, "params": parse_params(params_json)},
+            {"reqId": request_id, "method": wire_method, "params": params},
             separators=(",", ":"),
         )
     else:
         wire_command = COMMANDS[command]
 
+    if dry_run:
+        print(wire_command)
+        return 0
+
+    serial = import_serial()
     with serial.Serial(port, baudrate=baud, timeout=0.25) as ser:
         time.sleep(0.15)
         ser.reset_input_buffer()
@@ -142,7 +205,7 @@ def send_command(
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["ports", "envelope", *COMMANDS.keys()])
+    parser.add_argument("command", choices=["ports", "envelope", *COMMANDS.keys(), *ENVELOPE_COMMANDS.keys()])
     parser.add_argument("--port", help="Serial port, for example /dev/cu.usbserial-0001")
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--wait", type=float, default=2.0)
@@ -150,15 +213,27 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--method", help="Envelope method, for example phx_settings_read")
     parser.add_argument("--params-json", help="Envelope params object as JSON")
     parser.add_argument("--req-id", help="Envelope request id; generated if omitted")
+    parser.add_argument("--dry-run", action="store_true", help="Print the wire command without opening serial")
+    parser.add_argument("--patient-number", help="Pseudonymous run id for run-context-set")
+    parser.add_argument("--sex", choices=["U", "M", "F", "O", "u", "m", "f", "o"], help="Run context sex code")
+    parser.add_argument("--age", type=int, help="Run context age in years")
+    parser.add_argument("--incubation-seconds", type=int, help="Timer duration for timer-configure/start")
+    timer_group = parser.add_mutually_exclusive_group()
+    timer_group.add_argument("--timer-enabled", dest="timer_enabled", action="store_true",
+                             help="Enable the incubation timer for timer-configure")
+    timer_group.add_argument("--timer-disabled", dest="timer_enabled", action="store_false",
+                             help="Disable the incubation timer for timer-configure")
+    parser.set_defaults(timer_enabled=None)
     args = parser.parse_args(argv)
 
     if args.command == "ports":
         list_ports()
         return 0
 
-    if not args.port:
+    if not args.port and not args.dry_run:
         parser.error("--port is required unless command is 'ports'")
 
+    params = build_params(args)
     return send_command(
         args.port,
         args.command,
@@ -166,8 +241,9 @@ def main(argv: list[str]) -> int:
         args.wait,
         args.envelope,
         args.method,
-        args.params_json,
+        params,
         args.req_id,
+        args.dry_run,
     )
 
 

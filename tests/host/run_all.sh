@@ -130,6 +130,10 @@ run_c stores_and_sig -I"$RM/store" -I"$RM/ota" -I"$RM" -I"$H" \
     "$RM/store/phx_calibration_store.c" \
     "$RM/ota/phx_sig_verify.c"
 
+run_c results_store -I"$RM/store" -I"$RM" \
+    "$H/test_results_store.c" \
+    "$RM/store/phx_results_store.c" -lm
+
 # ---- display UI ----
 run_c circular_menu -I"$DM/ui" \
     "$H/test_circular_menu.c" \
@@ -191,10 +195,22 @@ if command -v python3 >/dev/null 2>&1; then
         FAIL=$((FAIL + 1))
         FAILED_NAMES="$FAILED_NAMES report_tool.py"
     fi
+
+    pylog="$TMP/phoenix_host_cli.log"
+    if python3 "$H/test_phoenix_host_cli.py" >"$pylog" 2>&1; then
+        printf '  \033[32mPASS\033[0m  phoenix_host_cli.py\n'
+        PASS=$((PASS + 1))
+    else
+        printf '  \033[31mFAIL\033[0m  phoenix_host_cli.py\n'
+        sed 's/^/        /' "$pylog"
+        FAIL=$((FAIL + 1))
+        FAILED_NAMES="$FAILED_NAMES phoenix_host_cli.py"
+    fi
 else
     printf '  \033[33mSKIP\033[0m  ota_tool.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  lims_export.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  report_tool.py (no python3)\n'
+    printf '  \033[33mSKIP\033[0m  phoenix_host_cli.py (no python3)\n'
 fi
 
 echo ""

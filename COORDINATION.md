@@ -157,6 +157,7 @@ overall status.
 | X-49 | Cartridge expiry QC wiring: validated metadata expiry helper + reader QC `cartridge_expired` feed from RTC | Codex | DONE | firmware/reader_esp32s3/main/metadata/phx_cartridge_metadata.{h,c}, reader_main.c, tests/host/test_protocol_codecs.c, docs/CARTRIDGE_METADATA_SPEC.md |
 | X-50 | Host envelope wiring for RAM-only run context and incubation timer workflow | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/reader_esp32s3/main/reader_main.c, docs/PROTOCOL_CONTRACT.md |
 | X-51 | Display-side run workflow bridge: timer status/start/stop UI actions, incubation-done cue, transient run-context command formatter, countdown overlay + host tests | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/display_esp32s3/main/, firmware/reader_esp32s3/main/reader_main.c, tests/host/test_run_workflow.c |
+| X-52 | Host bring-up CLI for run context/incubation timer plus dry-run validation | Codex | DONE | host_tools/phoenix_host.py, tests/host/test_phoenix_host_cli.py, docs/HARDWARE_BRINGUP_GUIDE.md |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -1248,6 +1249,15 @@ Verification:
   70% free.
 - Only warning observed was the upstream ESP-IDF/mbedtls CMake deprecation
   notice, not a Phoenix source warning.
+
+2026-05-29 host workflow CLI note: Codex completed X-52. `phoenix_host.py`
+now has direct commands for `run-context-set/read/clear` and
+`timer-configure/start/stop/status`, plus `--dry-run` to print the exact wire
+command without opening serial. The hardware bring-up guide documents these
+commands. The test runner now includes `test_phoenix_host_cli.py`.
+
+Verification:
+- `bash tests/host/run_all.sh` -> 25/25 passed.
 
 ## Notes from Adriano
 
