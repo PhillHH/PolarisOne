@@ -51,3 +51,4 @@ Thumbs.db
 tests/host/test_results_store
 tests/host/test_interpret
 tests/host/test_interpret
+tests/host/test_acquire

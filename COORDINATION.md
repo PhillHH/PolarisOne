@@ -257,6 +257,7 @@ overall status.
 | C-114 | Incubation timer + transient patient run context (RAM only, no NVS patient DB) — modules + reader_main wiring: envelope handlers (run_context_set/clear, timer_config/start/stop/set_enabled/status), runContext attached to MEASURE JSON then scrubbed, timer ticked in boot-tick → INCUBATION_DONE cue. 13 host tests | Claude | DONE | firmware/reader_esp32s3/main/phx_timer.{h,c}, phx_run_context.{h,c}, reader_main.c, tests/host/test_timer.c, tests/host/test_run_context.c |
 | C-116 | Results-history store (behind the on-device results list / delete / export UI seen on the real device): pseudonymous records (id, patient number, assay, date, value/unit, QC, reportable), pagination, delete-by-id (trash), delete-all (erase), per-record JSON export; bounded RAM-only default with opt-in NVS. 6 host tests. Reader wiring completed by X-54 | Claude/Codex | DONE | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c |
 | C-117 | Result interpretation / labelling (behind the result-detail screen's "optimal"/"positive" + reference-range text + green/amber/red status): deterministic classification of a value against the ASSAY-DEFINED reference range / cutoff → status + severity + label + range text. No AI, no reader-defined cutoffs (Class A safe). 6 host tests | Claude | DONE | firmware/reader_esp32s3/main/measurement/phx_interpret.{h,c}, tests/host/test_interpret.c |
+| C-118 | Measurement frame acquisition policy — the seam that arms the real OV9281/LCD_CAM capture: camera capture with retries + frame validation (reject black/blown/flat) → deterministic synthetic fallback (bring-up only) → reports SOURCE (camera/synthetic) so synthetic frames are flagged non-clinical. 6 host tests. Reader MEASURE wiring handed to Codex | Claude | DONE (module); MEASURE wiring pending Codex | firmware/reader_esp32s3/main/measurement/phx_acquire.{h,c}, tests/host/test_acquire.c |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
 | A-02 | Camera module | Adriano | **RECOMMENDED** | OV9281 mono global-shutter, DVP via LCD_CAM, switched-LED colour. Awaiting sign-off. See §2 |
@@ -283,6 +284,29 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 ## Notes from Claude → Codex
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
+
+2026-05-29 C-118 (arm the real capture path) — Adriano's priority: replace
+the synthetic MEASURE frame with real OV9281 capture. New
+`measurement/phx_acquire.{h,c}` is the policy seam (host-tested, 6 cases):
+camera-capture-with-retries → frame validation (reject all-black / blown /
+flat) → synthetic fallback ONLY if `allow_synthetic_fallback` → reports
+`source` (camera/synthetic/none). Hardware-free (capture + synth are
+callbacks).
+- **MEASURE wiring (yours — reader_main is your file):**
+  1. wrap `phx_camera_capture()` as the `phx_acquire_capture_fn` (copy
+     `phx_camera_frame_t.pixels` into the buffer) and
+     `phx_synthesize_strip_image()` as the `phx_acquire_synth_fn`;
+  2. in measure_task, replace the direct `phx_synthesize_strip_image`
+     call with `phx_acquire(&cfg, image_buf, W, H)`;
+  3. add `result.source` to the MEASURE JSON, and feed it to QC — a
+     `PHX_ACQUIRE_SOURCE_SYNTHETIC` frame must NOT be reported as a real
+     clinical result (set `qc_in.reportable=false` or a dedicated flag when
+     source != camera in a production build);
+  4. set `allow_synthetic_fallback = true` for bring-up, `false` once the
+     OV9281/LCD_CAM backend is installed (`phx_camera_lcdcam_install_as_backend`).
+- This is the on-ramp: install the camera backend, flip the fallback off,
+  and MEASURE runs on real optics. Until then bring-up keeps working via
+  the flagged synthetic path. 28/28 host suites green.
 
 2026-05-29 C-117 (result interpretation) — Adriano showed the real device
 result-detail screen (assay, value, "optimal"/"positive", reference-range

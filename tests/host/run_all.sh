@@ -85,6 +85,10 @@ run_c interpret -I"$RM/measurement" \
     "$H/test_interpret.c" \
     "$RM/measurement/phx_interpret.c" -lm
 
+run_c acquire -I"$RM/measurement" \
+    "$H/test_acquire.c" \
+    "$RM/measurement/phx_acquire.c" -lm
+
 run_c roi_detect -I"$RM/measurement" -I"$RM" \
     "$H/test_roi_detect.c" \
     "$RM/measurement/phx_roi_detect.c" -lm
