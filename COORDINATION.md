@@ -158,7 +158,7 @@ overall status.
 | X-50 | Host envelope wiring for RAM-only run context and incubation timer workflow | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/reader_esp32s3/main/reader_main.c, docs/PROTOCOL_CONTRACT.md |
 | X-51 | Display-side run workflow bridge: timer status/start/stop UI actions, incubation-done cue, transient run-context command formatter, countdown overlay + host tests | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/display_esp32s3/main/, firmware/reader_esp32s3/main/reader_main.c, tests/host/test_run_workflow.c |
 | X-52 | Host bring-up CLI for run context/incubation timer plus dry-run validation | Codex | DONE | host_tools/phoenix_host.py, tests/host/test_phoenix_host_cli.py, docs/HARDWARE_BRINGUP_GUIDE.md |
-| X-53 | Safety review/integration of Claude results-history store: RAM-only default, opt-in NVS, JSON escaping, host test, reader build inclusion | Codex | IN PROGRESS | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c, firmware/reader_esp32s3/main/CMakeLists.txt |
+| X-53 | Safety review/integration of Claude results-history store: RAM-only default, opt-in NVS, JSON escaping, host test, reader build inclusion | Codex | DONE | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c, firmware/reader_esp32s3/main/CMakeLists.txt |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -1293,6 +1293,20 @@ commands. The test runner now includes `test_phoenix_host_cli.py`.
 
 Verification:
 - `bash tests/host/run_all.sh` -> 25/25 passed.
+
+2026-05-29 results history safety note: Claude added a pure
+`phx_results_store` foundation for an on-device history/list/delete/export
+screen. Codex completed X-53 by integrating it conservatively: default builds
+are RAM-only (`PHX_RESULTS_ENABLE_NVS` is off), NVS persistence is opt-in for a
+later privacy-reviewed build, JSON export now escapes string fields, and the
+host test asserts the RAM-only default. This avoids silently turning the reader
+into a persistent patient-results database while keeping the UI foundation.
+
+Verification:
+- `bash tests/host/run_all.sh` -> 26/26 passed.
+- Reader ESP-IDF build passed: `phoenix_reader_esp32s3.bin` size `0x65670`,
+  60% free. Only warning observed was the upstream ESP-IDF/mbedtls CMake
+  deprecation notice, not a Phoenix source warning.
 
 ## Notes from Adriano
 
