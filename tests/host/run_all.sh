@@ -68,6 +68,13 @@ run_c metadata_cache -I"$RM/metadata" -I"$RM/store" -I"$H" \
     "$RM/metadata/phx_identity.c" \
     "$RM/metadata/phx_cartridge_metadata.c"
 
+run_c cartridge_onboarding -I"$RM/metadata" \
+    "$H/test_cartridge_onboarding.c" \
+    "$RM/metadata/phx_cartridge_onboarding.c" \
+    "$RM/metadata/phx_metadata_cache.c" \
+    "$RM/metadata/phx_identity.c" \
+    "$RM/metadata/phx_cartridge_metadata.c"
+
 # ---- measurement & quantification ----
 run_c concentration -I"$RM" -I"$RM/measurement" \
     "$H/test_concentration.c" \

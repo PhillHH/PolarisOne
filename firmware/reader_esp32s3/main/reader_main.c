@@ -25,6 +25,7 @@
 #include "phx_boot.h"
 #include "phx_camera.h"
 #include "phx_acquire.h"
+#include "phx_cartridge_onboarding.h"
 #include "phx_calibration_store.h"
 #include "phx_cartridge.h"
 #include "phx_cartridge_metadata.h"
@@ -2606,6 +2607,81 @@ static void metadata_date_from_request(const phx_request_t *req,
     }
 }
 
+static bool onboarding_expect_from_request(const phx_request_t *req,
+                                           phx_identity_cartridge_expect_t *out,
+                                           char *error_message,
+                                           size_t error_message_cap) {
+    if (!out) return false;
+    char value[32] = "patient";
+    request_get_string_param(req, "expected", value, sizeof(value));
+    if (strcmp(value, "patient") == 0) {
+        *out = PHX_ID_EXPECT_PATIENT;
+        return true;
+    }
+    if (strcmp(value, "qc_any") == 0 || strcmp(value, "qc") == 0) {
+        *out = PHX_ID_EXPECT_QC_ANY;
+        return true;
+    }
+    if (strcmp(value, "qc_colorimetric") == 0 || strcmp(value, "qc-c") == 0 ||
+        strcmp(value, "qcc") == 0) {
+        *out = PHX_ID_EXPECT_QC_COLORIMETRIC;
+        return true;
+    }
+    if (strcmp(value, "qc_fluorescent") == 0 || strcmp(value, "qc-f") == 0 ||
+        strcmp(value, "qcf") == 0) {
+        *out = PHX_ID_EXPECT_QC_FLUORESCENT;
+        return true;
+    }
+    if (error_message && error_message_cap) {
+        snprintf(error_message, error_message_cap, "unsupported expected cartridge type");
+    }
+    return false;
+}
+
+static bool make_cartridge_preflight_result(const phx_request_t *req,
+                                            char *buf,
+                                            size_t cap,
+                                            const char **error_code,
+                                            char *error_message,
+                                            size_t error_message_cap) {
+    if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+    phx_identity_t identity;
+    char test_name[PHX_META_TEST_MAX + 1u] = {0};
+    phx_identity_cartridge_expect_t expected = PHX_ID_EXPECT_PATIENT;
+    if (!metadata_identity_from_request(req, &identity, error_message, error_message_cap) ||
+        !metadata_test_name_from_request(req, test_name, sizeof(test_name),
+                                         error_message, error_message_cap) ||
+        !onboarding_expect_from_request(req, &expected,
+                                        error_message, error_message_cap)) {
+        return false;
+    }
+
+    uint16_t year = 0u;
+    uint8_t month = 0u;
+    uint8_t day = 0u;
+    metadata_date_from_request(req, &year, &month, &day);
+
+    phx_onboard_input_t input = {
+        .cache = &s_metadata_cache,
+        .identity = &identity,
+        .test_name = test_name,
+        .expected = expected,
+        .current_year = year,
+        .current_month = month,
+        .current_day = day,
+    };
+    phx_onboard_result_t result = phx_cartridge_onboarding_evaluate(&input);
+    int n = phx_cartridge_onboarding_to_json(&result, buf, cap);
+    if (n < 0) {
+        if (error_code) *error_code = PHX_ERR_IO_ERROR;
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "preflight json failed");
+        }
+        return false;
+    }
+    return true;
+}
+
 static uint8_t metadata_cache_used_count(const phx_meta_cache_t *cache) {
     uint8_t count = 0u;
     if (!cache) return 0u;
@@ -3224,6 +3300,17 @@ static void handle_host_envelope(const char *line) {
     } else if (strcmp(req.method, PHX_M_CARTRIDGE_STATUS) == 0) {
         int n = phx_cmd_cartridge_status(result, sizeof(result));
         envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_CARTRIDGE_PREFLIGHT) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "cartridge preflight failed";
+        if (!make_cartridge_preflight_result(&req, result, sizeof(result),
+                                             &error_code,
+                                             error_message,
+                                             sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
     } else if (strcmp(req.method, PHX_M_METADATA_CACHE_STATUS) == 0) {
         int n = make_metadata_cache_status_result(result, sizeof(result));
         envelope_put_handler_result(req.req_id, n, result);

@@ -102,6 +102,7 @@
 #define PHX_M_CARTRIDGE_NFC_WRITE           "phx_cartridge_nfc_write"
 #define PHX_M_CARTRIDGE_STORE_BINARY        "phx_cartridge_store_binary"
 #define PHX_M_CARTRIDGE_CLEAR_STORAGE       "phx_cartridge_clear_storage"
+#define PHX_M_CARTRIDGE_PREFLIGHT           "phx_cartridge_preflight"
 #define PHX_M_LED_INDICATION                "phx_led_indication"
 #define PHX_M_SYSTEM_FACTORY_RESET          "phx_system_factory_reset"
 #define PHX_M_SYSTEM_HEALTH_READ            "phx_system_health_read"

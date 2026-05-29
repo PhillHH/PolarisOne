@@ -125,6 +125,21 @@ def test_metadata_cache_commands() -> None:
     expect(wire["params"]["testName"] == "CRP", "metadata lookup params passed")
 
 
+def test_cartridge_preflight_command() -> None:
+    proc = run_cli(
+        "--dry-run",
+        "--req-id",
+        "preflight-1",
+        "cartridge-preflight",
+        "--params-json",
+        '{"identityPayload":"role=cartridge;type=patient;lot=LOT26A;ref=CRP001","testName":"CRP","expected":"patient"}',
+    )
+    wire = json.loads(proc.stdout)
+    expect(wire["reqId"] == "preflight-1", "preflight req id preserved")
+    expect(wire["method"] == "phx_cartridge_preflight", "preflight mapped")
+    expect(wire["params"]["expected"] == "patient", "preflight params passed")
+
+
 def test_invalid_age_rejected() -> None:
     proc = run_cli(
         "--dry-run",
@@ -145,6 +160,7 @@ def main() -> int:
     test_system_health()
     test_results_list_and_get()
     test_metadata_cache_commands()
+    test_cartridge_preflight_command()
     test_invalid_age_rejected()
     print("phoenix_host CLI tests passed")
     return 0

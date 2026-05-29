@@ -88,6 +88,7 @@ forms below.
 | `getConcentration` | `phx_measurement_concentration` | assay/control ordering context | concentration array and status array |
 | `writeNFCLFT` | `phx_cartridge_nfc_write` | cartridge metadata payload | write completion |
 | `readNFCLFT` | `phx_cartridge_nfc_read` | coordinate calibration | cartridge metadata payload |
+| Phoenix preflight extension | `phx_cartridge_preflight` | decoded cartridge identity, test name, expected type, date | measurement readiness decision |
 | `getPLRatio` | `phx_analysis_pl_ratio` | image/line context | ratio result |
 | `indicationRequest` | `phx_led_indication` | indication mode and enable flag | acknowledgement |
 | `sendResetToFactoryCommand` | `phx_system_factory_reset` | confirmation flag | reset completion |
@@ -117,6 +118,7 @@ forms below.
 | Phoenix workflow extension | `phx_results_get` | recordId | one result-history record |
 | Phoenix workflow extension | `phx_results_delete` | recordId | deletes one RAM-only record |
 | Phoenix workflow extension | `phx_results_clear` | none | clears RAM-only result history |
+| Phoenix cartridge extension | `phx_cartridge_preflight` | `identityPayload` or `lot`/`ref`, `testName`, optional `expected`, optional current date | `ready_offline`, `need_metadata_import`, or explicit block reason |
 | Phoenix metadata-cache extension | `phx_metadata_cache_status` | none | patient-data-free LOT/REF metadata cache summary |
 | Phoenix metadata-cache extension | `phx_metadata_cache_lookup` | `identityPayload` or `lot`/`ref`, `testName`, optional current date | cache hit / cloud-needed / block decision |
 | Phoenix metadata-cache extension | `phx_metadata_cache_import` | verified LOT/REF metadata (`binaryMetadata*` or JSON fields), identity, test name | atomically imports and persists one cache record |
@@ -139,6 +141,15 @@ the same binary cartridge metadata used by `phx_cartridge_store_binary`, or
 explicit fields such as `metadataLot`, `metadataRef`, `metadataId`,
 `expirationYear`, and `expirationMonth`. The firmware verifies LOT/REF against
 the supplied cartridge identity before saving to NVS.
+
+`phx_cartridge_preflight` is the measurement gate in front of `phx_measurement_run`.
+It consumes a decoded barcode/QR/DataMatrix payload (or explicit `lot`/`ref`),
+the selected `testName`, and an optional `expected` value (`patient`, `qc_any`,
+`qc_colorimetric`, `qc_fluorescent`). It returns one patient-data-free decision:
+`ready_offline` when the local LOT/REF metadata cache can support the run,
+`need_metadata_import` when a verified metadata import/cloud fetch is required,
+or a block reason such as expired cartridge, wrong type, unsupported metadata or
+metadata mismatch.
 
 The `phx_thermal_*` commands are **reserved** — device-configuration commands
 for the optional heated cartridge channel (C-144/C-145), not patient-result

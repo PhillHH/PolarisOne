@@ -92,6 +92,10 @@ matter for Polaris One:
   boot-time load, status/lookup/import/clear host-envelope commands, SELFTEST
   NVS probing, and secure wipe. The remaining bridge is now the real barcode
   image decoder and host/cloud polling client.
+- C-148 adds the cartridge preflight/onboarding gate: decoded identity +
+  selected test + expected cartridge type + local metadata cache now collapse
+  into one `ready_offline` / `need_metadata_import` / explicit block decision
+  before a measurement may start.
 - C-138 Factory/Periodic/Service QC workflow aligns with the IFU's one-year QC
   validity model, but the persistent QC-valid-until setting still needs to be
   wired into settings/results once the RTC policy is finalized.
@@ -100,7 +104,8 @@ matter for Polaris One:
 
 ## Remaining Clean-Room Work
 
-1. Add the real barcode/image-decoder bridge that feeds `phx_identity`.
+1. Add the real barcode/image-decoder bridge that feeds `phx_identity` and then
+   `phx_cartridge_preflight`.
 2. ~~Wire the C-146 metadata-cache blob into NVS/runtime commands.~~
    **Implemented in C-147** — remaining work is the real host/cloud polling
    client around the C-143/C-146/C-147 policy.
