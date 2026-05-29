@@ -18,6 +18,7 @@
 #include "phx_touch_router.h"
 #include "phx_circular_menu.h"
 #include "phx_a11y.h"
+#include "phx_i18n.h"
 #include "phx_display.h"
 #include "ota/phx_display_ota.h"
 #include "esp_heap_caps.h"
@@ -51,10 +52,10 @@ static void set_state(const char *state) {
 
 static const char *menu_label_for_id(uint8_t id) {
     switch (id) {
-        case 1: return "Start";
-        case 2: return "Calibrate";
-        case 3: return "Status";
-        case 4: return "Settings";
+        case 1: return phx_i18n_get(PHX_STR_MENU_START);
+        case 2: return phx_i18n_get(PHX_STR_MENU_CALIBRATE);
+        case 3: return phx_i18n_get(PHX_STR_MENU_STATUS);
+        case 4: return phx_i18n_get(PHX_STR_MENU_SETTINGS);
         default: return "Menu";
     }
 }
@@ -108,6 +109,12 @@ static void menu_announce_focus(void) {
     }
 }
 
+static void menu_refresh_labels(void) {
+    for (uint8_t i = 0; i < s_menu.count; ++i) {
+        s_menu.items[i].label = menu_label_for_id(s_menu.items[i].id);
+    }
+}
+
 static void ui_touch_event(uint16_t region_id,
                            phx_touch_evt_kind_t evt,
                            uint16_t x,
@@ -132,16 +139,16 @@ static void ui_touch_event(uint16_t region_id,
             if (idx >= 0 && phx_cmenu_focus_set(&s_menu, (uint8_t)idx)) {
                 menu_announce_focus();
                 if (!phx_cmenu_activate_index(&s_menu, (uint8_t)idx)) {
-                    phx_a11y_warn(&s_a11y, "Unavailable");
+                    phx_a11y_warn(&s_a11y, phx_i18n_get(PHX_STR_UNAVAILABLE));
                 }
             } else if (!phx_cmenu_activate(&s_menu)) {
-                phx_a11y_warn(&s_a11y, "No action");
+                phx_a11y_warn(&s_a11y, phx_i18n_get(PHX_STR_NO_ACTION));
             }
             break;
         }
         case PHX_TOUCH_EVT_LONG_PRESS:
             if (!phx_cmenu_activate(&s_menu)) {
-                phx_a11y_warn(&s_a11y, "No action");
+                phx_a11y_warn(&s_a11y, phx_i18n_get(PHX_STR_NO_ACTION));
             }
             break;
         default:
@@ -154,19 +161,19 @@ static void ui_interaction_init(void) {
 
     phx_cmenu_init(&s_menu, 240, 240, 170);
     phx_cmenu_item_t start = {
-        .id = 1, .label = "Start", .icon = -1, .enabled = true,
+        .id = 1, .label = phx_i18n_get(PHX_STR_MENU_START), .icon = -1, .enabled = true,
         .on_select = menu_action, .user = NULL,
     };
     phx_cmenu_item_t calibrate = {
-        .id = 2, .label = "Calibrate", .icon = -1, .enabled = true,
+        .id = 2, .label = phx_i18n_get(PHX_STR_MENU_CALIBRATE), .icon = -1, .enabled = true,
         .on_select = menu_action, .user = NULL,
     };
     phx_cmenu_item_t status = {
-        .id = 3, .label = "Status", .icon = -1, .enabled = true,
+        .id = 3, .label = phx_i18n_get(PHX_STR_MENU_STATUS), .icon = -1, .enabled = true,
         .on_select = menu_action, .user = NULL,
     };
     phx_cmenu_item_t settings = {
-        .id = 4, .label = "Settings", .icon = -1, .enabled = true,
+        .id = 4, .label = phx_i18n_get(PHX_STR_MENU_SETTINGS), .icon = -1, .enabled = true,
         .on_select = menu_action, .user = NULL,
     };
     phx_cmenu_add(&s_menu, &start);
@@ -191,6 +198,25 @@ static void emit_ota_status_event(const char *event) {
            (int)st.last_error,
            (long long)uptime_ms());
     fflush(stdout);
+}
+
+static bool json_get_short_string(const char *line, const char *key,
+                                  char *dst, size_t dst_cap) {
+    if (!line || !key || !dst || dst_cap == 0) return false;
+    char pattern[32];
+    int n = snprintf(pattern, sizeof(pattern), "\"%s\":\"", key);
+    if (n <= 0 || n >= (int)sizeof(pattern)) return false;
+
+    const char *p = strstr(line, pattern);
+    if (!p) return false;
+    p += (size_t)n;
+
+    size_t o = 0;
+    while (*p && *p != '"' && o + 1 < dst_cap) {
+        dst[o++] = *p++;
+    }
+    dst[o] = 0;
+    return o > 0 && *p == '"';
 }
 
 static void configure_reader_uart(void) {
@@ -293,6 +319,20 @@ static void handle_reader_line(char *line) {
 
     if (strstr(line, "\"op\":\"" PHX_DISPLAY_OP_UI_ACK "\"") != NULL) {
         json_event("UI_ACK", line);
+        return;
+    }
+
+    if (strstr(line, "\"op\":\"set_locale\"") != NULL) {
+        char locale[12];
+        if (json_get_short_string(line, "locale", locale, sizeof(locale))) {
+            phx_locale_t l = phx_i18n_locale_from_code(locale);
+            phx_i18n_set_locale(l);
+            menu_refresh_labels();
+            menu_announce_focus();
+            json_event("LOCALE", phx_i18n_locale_str(l));
+        } else {
+            json_event("LOCALE", "invalid");
+        }
         return;
     }
 

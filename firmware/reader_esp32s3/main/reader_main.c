@@ -14,6 +14,7 @@
 #include "nvs_flash.h"
 #include "phx_board_config.h"
 #include "phoenix_envelope.h"
+#include "phoenix_locales.h"
 #include "phoenix_model.h"
 #include "phoenix_protocol.h"
 #include "phx_audit_log.h"
@@ -82,6 +83,16 @@ static void json_event(const char *event, const char *detail) {
 static void display_send_line(const char *line) {
     uart_write_bytes(PHX_READER_DISPLAY_UART, line, strlen(line));
     uart_write_bytes(PHX_READER_DISPLAY_UART, "\n", 1);
+}
+
+static void display_send_locale(const char *locale) {
+    if (!locale || !locale[0]) return;
+    char line[64];
+    int n = snprintf(line, sizeof(line),
+                     "{\"op\":\"set_locale\",\"locale\":\"%s\"}", locale);
+    if (n > 0 && n < (int)sizeof(line)) {
+        display_send_line(line);
+    }
 }
 
 static void led_state_for_display_state(const char *state) {
@@ -1113,24 +1124,83 @@ static void json_escape_value(const char *src, char *dst, size_t dst_cap) {
     dst[o] = 0;
 }
 
+static char ascii_lower(char c) {
+    return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+}
+
+static bool locale_token_matches(const char *code, const char *token, size_t token_len) {
+    if (!code || !token || token_len == 0) return false;
+    for (size_t i = 0; i < token_len; ++i) {
+        if (ascii_lower(code[i]) != token[i]) return false;
+    }
+    return code[token_len] == 0 || code[token_len] == '-' || code[token_len] == '_';
+}
+
+static bool settings_locale_supported(const char *code) {
+    const char *p = PHX_SUPPORTED_LOCALES_CSV;
+    while (*p) {
+        const char *start = p;
+        while (*p && *p != ',') ++p;
+        if (locale_token_matches(code, start, (size_t)(p - start))) return true;
+        if (*p == ',') ++p;
+    }
+    return false;
+}
+
+static bool settings_value_allowed(const char *value,
+                                   const char *const *allowed,
+                                   size_t allowed_count) {
+    if (!value || !allowed) return false;
+    for (size_t i = 0; i < allowed_count; ++i) {
+        if (strcmp(value, allowed[i]) == 0) return true;
+    }
+    return false;
+}
+
+static void settings_mark_invalid(esp_err_t *first_err, bool *invalid_config) {
+    if (invalid_config) *invalid_config = true;
+    if (first_err && *first_err == ESP_OK) *first_err = ESP_ERR_INVALID_ARG;
+}
+
 static void make_settings_result(char *buf, size_t cap) {
-    char locale[PHX_SETTINGS_MAX_VALUE_LEN] = "en-US";
+    char locale[PHX_SETTINGS_MAX_VALUE_LEN] = PHX_DEFAULT_LOCALE;
     char timezone[PHX_SETTINGS_MAX_VALUE_LEN] = "UTC";
+    char date_format[PHX_SETTINGS_MAX_VALUE_LEN] = "yyyy-MM-dd";
+    char time_format[PHX_SETTINGS_MAX_VALUE_LEN] = "24h";
+    char number_format[PHX_SETTINGS_MAX_VALUE_LEN] = "dot";
+    char units[PHX_SETTINGS_MAX_VALUE_LEN] = "metric";
     char qc_date[PHX_SETTINGS_MAX_VALUE_LEN] = {0};
     size_t len = 0;
     uint8_t wifi_enabled = 0;
+    uint8_t sound_enabled = 1;
+    uint8_t display_brightness = 80;
 
     phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "locale", locale, sizeof(locale), &len);
     phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "timezone", timezone, sizeof(timezone), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "dateFormat", date_format, sizeof(date_format), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "timeFormat", time_format, sizeof(time_format), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "numberFormat", number_format, sizeof(number_format), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "units", units, sizeof(units), &len);
     phx_settings_get_str(PHX_SETTINGS_GROUP_QC, "qcDate", qc_date, sizeof(qc_date), &len);
     phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "wifiEnabled", &wifi_enabled);
+    phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "soundEnabled", &sound_enabled);
+    phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "displayBrightness", &display_brightness);
+    if (display_brightness > 100) display_brightness = 100;
 
     char locale_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
     char timezone_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char date_format_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char time_format_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char number_format_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char units_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
     char qc_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
     char qc_field[PHX_SETTINGS_MAX_VALUE_LEN * 2 + 4];
     json_escape_value(locale, locale_json, sizeof(locale_json));
     json_escape_value(timezone, timezone_json, sizeof(timezone_json));
+    json_escape_value(date_format, date_format_json, sizeof(date_format_json));
+    json_escape_value(time_format, time_format_json, sizeof(time_format_json));
+    json_escape_value(number_format, number_format_json, sizeof(number_format_json));
+    json_escape_value(units, units_json, sizeof(units_json));
     json_escape_value(qc_date, qc_json, sizeof(qc_json));
     if (qc_date[0]) {
         snprintf(qc_field, sizeof(qc_field), "\"%s\"", qc_json);
@@ -1140,28 +1210,94 @@ static void make_settings_result(char *buf, size_t cap) {
 
     snprintf(buf, cap,
              "{\"settings\":{\"locale\":\"%s\",\"timezone\":\"%s\","
-             "\"qcDate\":%s,\"wifiEnabled\":%s},\"source\":\"nvs_with_defaults\"}",
+             "\"dateFormat\":\"%s\",\"timeFormat\":\"%s\","
+             "\"numberFormat\":\"%s\",\"units\":\"%s\","
+             "\"qcDate\":%s,\"wifiEnabled\":%s,\"soundEnabled\":%s,"
+             "\"displayBrightness\":%u},"
+             "\"capabilities\":{\"supportedLocales\":" PHX_SUPPORTED_LOCALES_JSON ","
+             "\"rtlLocales\":" PHX_RTL_LOCALES_JSON ","
+             "\"dateFormats\":[\"yyyy-MM-dd\",\"dd.MM.yyyy\",\"dd/MM/yyyy\",\"MM/dd/yyyy\"],"
+             "\"timeFormats\":[\"24h\",\"12h\"],"
+             "\"numberFormats\":[\"dot\",\"comma\"],"
+             "\"units\":[\"metric\",\"si\"]},"
+             "\"source\":\"nvs_with_defaults\"}",
              locale_json,
              timezone_json,
+             date_format_json,
+             time_format_json,
+             number_format_json,
+             units_json,
              qc_field,
-             wifi_enabled ? "true" : "false");
+             wifi_enabled ? "true" : "false",
+             sound_enabled ? "true" : "false",
+             (unsigned)display_brightness);
 }
 
 static void make_settings_write_result(const phx_request_t *req, char *buf, size_t cap) {
     char value[PHX_SETTINGS_MAX_VALUE_LEN];
     bool bool_value = false;
     uint8_t written = 0;
+    bool invalid_locale = false;
+    bool invalid_config = false;
     esp_err_t first_err = ESP_OK;
 
     if (request_get_string_param(req, "locale", value, sizeof(value))) {
-        esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "locale", value);
-        if (e != ESP_OK && first_err == ESP_OK) first_err = e;
-        if (e == ESP_OK) written++;
+        if (!settings_locale_supported(value)) {
+            invalid_locale = true;
+            settings_mark_invalid(&first_err, &invalid_config);
+        } else {
+            esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "locale", value);
+            if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+            if (e == ESP_OK) {
+                written++;
+                display_send_locale(value);
+            }
+        }
     }
     if (request_get_string_param(req, "timezone", value, sizeof(value))) {
         esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "timezone", value);
         if (e != ESP_OK && first_err == ESP_OK) first_err = e;
         if (e == ESP_OK) written++;
+    }
+    if (request_get_string_param(req, "dateFormat", value, sizeof(value))) {
+        const char *const allowed[] = {"yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy"};
+        if (!settings_value_allowed(value, allowed, sizeof(allowed) / sizeof(allowed[0]))) {
+            settings_mark_invalid(&first_err, &invalid_config);
+        } else {
+            esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "dateFormat", value);
+            if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+            if (e == ESP_OK) written++;
+        }
+    }
+    if (request_get_string_param(req, "timeFormat", value, sizeof(value))) {
+        const char *const allowed[] = {"24h", "12h"};
+        if (!settings_value_allowed(value, allowed, sizeof(allowed) / sizeof(allowed[0]))) {
+            settings_mark_invalid(&first_err, &invalid_config);
+        } else {
+            esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "timeFormat", value);
+            if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+            if (e == ESP_OK) written++;
+        }
+    }
+    if (request_get_string_param(req, "numberFormat", value, sizeof(value))) {
+        const char *const allowed[] = {"dot", "comma"};
+        if (!settings_value_allowed(value, allowed, sizeof(allowed) / sizeof(allowed[0]))) {
+            settings_mark_invalid(&first_err, &invalid_config);
+        } else {
+            esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "numberFormat", value);
+            if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+            if (e == ESP_OK) written++;
+        }
+    }
+    if (request_get_string_param(req, "units", value, sizeof(value))) {
+        const char *const allowed[] = {"metric", "si"};
+        if (!settings_value_allowed(value, allowed, sizeof(allowed) / sizeof(allowed[0]))) {
+            settings_mark_invalid(&first_err, &invalid_config);
+        } else {
+            esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "units", value);
+            if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+            if (e == ESP_OK) written++;
+        }
     }
     if (request_get_string_param(req, "qcDate", value, sizeof(value))) {
         esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_QC, "qcDate", value);
@@ -1174,13 +1310,33 @@ static void make_settings_write_result(const phx_request_t *req, char *buf, size
         if (e != ESP_OK && first_err == ESP_OK) first_err = e;
         if (e == ESP_OK) written++;
     }
+    if (request_get_bool_param(req, "soundEnabled", &bool_value)) {
+        esp_err_t e = phx_settings_set_u8(PHX_SETTINGS_GROUP_USER, "soundEnabled",
+                                          bool_value ? 1u : 0u);
+        if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+        if (e == ESP_OK) written++;
+    }
+    uint32_t u32_value = 0;
+    if (request_get_u32_param(req, "displayBrightness", &u32_value)) {
+        if (u32_value > 100u) {
+            settings_mark_invalid(&first_err, &invalid_config);
+        } else {
+            esp_err_t e = phx_settings_set_u8(PHX_SETTINGS_GROUP_USER,
+                                              "displayBrightness", (uint8_t)u32_value);
+            if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+            if (e == ESP_OK) written++;
+        }
+    }
 
     bool accepted = written > 0 && first_err == ESP_OK;
     snprintf(buf, cap,
-             "{\"accepted\":%s,\"persisted\":%s,\"written\":%u,\"lastError\":%d}",
+             "{\"accepted\":%s,\"persisted\":%s,\"written\":%u,"
+             "\"invalidLocale\":%s,\"invalidConfig\":%s,\"lastError\":%d}",
              accepted ? "true" : "false",
              first_err == ESP_OK && written > 0 ? "true" : "false",
              written,
+             invalid_locale ? "true" : "false",
+             invalid_config ? "true" : "false",
              written > 0 ? (int)first_err : (int)ESP_ERR_INVALID_ARG);
 }
 
