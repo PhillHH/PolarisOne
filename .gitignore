@@ -1,0 +1,46 @@
+# ---- ESP-IDF / C build artifacts ----
+build/
+**/build/
+*.o
+*.obj
+*.elf
+*.map
+*.bin
+*.a
+sdkconfig.old
+**/managed_components/
+**/dependencies.lock
+
+# ---- Local host-test compile outputs (run_all.sh uses a temp dir; these
+#      only appear if a suite was built manually inside tests/host/) ----
+tests/host/*.o
+tests/host/test_protocol_codecs
+tests/host/test_concentration
+tests/host/test_cal_correct
+tests/host/test_deconv
+tests/host/test_signal_filters
+tests/host/test_image_quality
+tests/host/test_roi_detect
+tests/host/test_color_chart
+tests/host/test_measurement_multipeak
+tests/host/test_measurement_extensions
+tests/host/test_power
+tests/host/test_ota
+tests/host/test_ota_state
+tests/host/test_stores_and_sig
+tests/host/test_circular_menu
+tests/host/test_a11y
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/

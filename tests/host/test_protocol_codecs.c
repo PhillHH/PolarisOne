@@ -1,0 +1,107 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "phoenix_envelope.h"
+#include "phx_cartridge_metadata.h"
+
+static int failures;
+
+static void expect_true(int condition, const char *name) {
+    if (!condition) {
+        fprintf(stderr, "FAIL: %s\n", name);
+        failures++;
+    }
+}
+
+static void test_envelope(void) {
+    const char *json = "{\"reqId\":\"r1\",\"method\":\"phx_device_status\",\"params\":{\"x\":1}}";
+    phx_request_t req;
+    phx_env_status_t st = phx_envelope_parse_request(json, strlen(json), &req);
+    expect_true(st == PHX_ENV_OK, "envelope parse status");
+    expect_true(strcmp(req.req_id, "r1") == 0, "envelope req id");
+    expect_true(strcmp(req.method, "phx_device_status") == 0, "envelope method");
+    expect_true(req.has_params && req.params_len == strlen("{\"x\":1}"), "envelope params");
+
+    char out[512];
+    int n = phx_envelope_emit_error(out, sizeof(out),
+                                    "r\"2", "BAD\\CODE", "bad\nmessage",
+                                    "dev\"1", "reader");
+    expect_true(n > 0, "envelope emit error return");
+    expect_true(strstr(out, "\"reqId\":\"r\\\"2\"") != NULL, "envelope escape req id");
+    expect_true(strstr(out, "BAD\\\\CODE") != NULL, "envelope escape code");
+    expect_true(strstr(out, "bad\\nmessage") != NULL, "envelope escape message");
+}
+
+static void test_cartridge_metadata(void) {
+    const uint8_t crc_input[] = "123456789";
+    expect_true(phx_cart_crc16_xmodem(crc_input, 9) == 0x31C3,
+                "crc16/xmodem known vector");
+
+    phx_cart_metadata_t meta;
+    phx_cart_metadata_init(&meta);
+    strncpy(meta.name, "PHX", sizeof(meta.name) - 1);
+    strncpy(meta.lot, "L1", sizeof(meta.lot) - 1);
+    strncpy(meta.ref_number, "R1", sizeof(meta.ref_number) - 1);
+    meta.expiration_year = 26;
+    meta.expiration_month = 12;
+    meta.strip_count = 1;
+    meta.strips[0].control_marker_count = 1;
+    meta.strips[0].controls[0] = (phx_cart_marker_t){ .left = 180, .deviation = 12, .size = 20 };
+    meta.strips[0].roi_w_mm100 = 6000;
+    meta.strips[0].roi_h_mm100 = 800;
+    meta.strips[0].assay_count = 1;
+    phx_cart_assay_t *assay = &meta.strips[0].assays[0];
+    strncpy(assay->code, "T", sizeof(assay->code) - 1);
+    assay->coefficients[0] = 1.0f;
+    assay->test_marker_count = 1;
+    assay->test_markers[0] = (phx_cart_marker_t){ .left = 70, .deviation = 12, .size = 20 };
+    assay->range_count = 1;
+    assay->ranges[0] = (phx_cart_range_t){
+        .high_boundary = 1.0f,
+        .result_code = 2,
+        .hide_concentration = true,
+        .is_normal = true
+    };
+
+    uint8_t encoded[256];
+    size_t written = 0;
+    phx_cart_status_t st = phx_cart_metadata_encode(&meta, encoded, sizeof(encoded), &written);
+    expect_true(st == PHX_CART_OK, "cartridge encode");
+    expect_true(written > 20, "cartridge encoded length");
+
+    size_t header_len = 0;
+    st = phx_cart_metadata_total_length_from_header(encoded, written, &header_len);
+    expect_true(st == PHX_CART_OK && header_len == written, "cartridge header length exact");
+
+    uint8_t padded[260];
+    memcpy(padded, encoded, written);
+    memset(padded + written, 0, sizeof(padded) - written);
+    st = phx_cart_metadata_total_length_from_header(padded, written + 4, &header_len);
+    expect_true(st == PHX_CART_OK && header_len == written, "cartridge header length trims padding");
+
+    phx_cart_metadata_t decoded;
+    st = phx_cart_metadata_decode(encoded, written, &decoded);
+    expect_true(st == PHX_CART_OK, "cartridge decode");
+    expect_true(strcmp(decoded.name, "PHX") == 0, "cartridge name roundtrip");
+    expect_true(decoded.strip_count == 1, "cartridge strip count");
+    expect_true(decoded.strips[0].assays[0].ranges[0].is_normal, "cartridge result flag");
+    expect_true(decoded.strips[0].assays[0].ranges[0].hide_concentration,
+                "cartridge hide concentration flag");
+    expect_true(encoded[written - 3] == (uint8_t)(2u | 0x40u | 0x80u),
+                "cartridge result flag bit layout");
+
+    encoded[written - 1] ^= 0x55;
+    st = phx_cart_metadata_decode(encoded, written, &decoded);
+    expect_true(st == PHX_CART_ERR_CRC, "cartridge crc failure");
+}
+
+int main(void) {
+    test_envelope();
+    test_cartridge_metadata();
+    if (failures) {
+        fprintf(stderr, "%d host codec test(s) failed\n", failures);
+        return 1;
+    }
+    puts("host codec tests passed");
+    return 0;
+}

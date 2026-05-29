@@ -1,0 +1,834 @@
+{
+  "summary": {
+    "root": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/07_IGLOO_IVDR_CERTIFICATION/ce_mark_releases",
+    "total_files": 112,
+    "unique_sha256": 110,
+    "duplicate_groups": 2,
+    "extension_counts": {
+      ".zip": 2,
+      ".pdf": 87,
+      ".xlsx": 4,
+      ".png": 1,
+      ".docx": 7,
+      "[no_ext]": 1,
+      ".mp4": 1,
+      ".mht": 3,
+      ".xls": 1,
+      ".jpg": 1,
+      ".doc": 4
+    },
+    "top_level_counts": {
+      "Release 1 v 1 - 1.0.0. Documents.zip": 1,
+      "Certificate_J134787_GMDN_Agency.pdf": 1,
+      "User requirements.xlsx": 1,
+      "GMDN Igloo reader code.png": 1,
+      "DIMDI активация компетентным органом.docx": 1,
+      "Release 1 v 3 - 1.1.0 Documents": 9,
+      "Reader Validation": 39,
+      "Release 1 v 1 - 1.0.0. Documents": 15,
+      "IVDR": 3,
+      "Risk Management": 5,
+      "Release 1 v 4 - 1.1.1 AB Documents": 8,
+      "Release 1 v 5 - 1.2.0 AC Documents": 7,
+      "Release 1 v 2 - 1.0.1 Documents": 1,
+      "Documents shared": 20
+    },
+    "keyword_hit_files": 88
+  },
+  "records": [
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents.zip",
+      "name": "Release 1 v 1 - 1.0.0. Documents.zip",
+      "extension": ".zip",
+      "size_bytes": 3993993,
+      "sha256": "51052ad37a1c7139f1b302fde43b37f8a91b90ad77819c0b81e03a24c75b307c"
+    },
+    {
+      "relpath": "Certificate_J134787_GMDN_Agency.pdf",
+      "name": "Certificate_J134787_GMDN_Agency.pdf",
+      "extension": ".pdf",
+      "size_bytes": 48657,
+      "sha256": "91df959d7b3b4dfc0e898437f194b672709f653b077b9549229b192ae1c891f1"
+    },
+    {
+      "relpath": "User requirements.xlsx",
+      "name": "User requirements.xlsx",
+      "extension": ".xlsx",
+      "size_bytes": 35222,
+      "sha256": "ac197a2d00ceb0bbe75a32e65aaaef78b44b6c5007a3f8f7e671ae12adee411b"
+    },
+    {
+      "relpath": "GMDN Igloo reader code.png",
+      "name": "GMDN Igloo reader code.png",
+      "extension": ".png",
+      "size_bytes": 89677,
+      "sha256": "28c50b365fe1c28c55a8f0d4f26a71dc002579c11ac7162cc1e8a5b1eccdce39"
+    },
+    {
+      "relpath": "DIMDI активация компетентным органом.docx",
+      "name": "DIMDI активация компетентным органом.docx",
+      "extension": ".docx",
+      "size_bytes": 66255,
+      "sha256": "23bf74a2440e20e9562c6e93550044b5dfaa5680f068416ecd30273690ea0180"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Igloo™+++Dx+Care+1.1.0(de).pdf",
+      "name": "Igloo™+++Dx+Care+1.1.0(de).pdf",
+      "extension": ".pdf",
+      "size_bytes": 445295,
+      "sha256": "7404ffba2164b42fe7957103f5cfedec2b749fc47d7ebdcfe2165eeac2ed9d1b"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Risk Management Report R1.0.-v2-20200825_143306.pdf",
+      "name": "Risk Management Report R1.0.-v2-20200825_143306.pdf",
+      "extension": ".pdf",
+      "size_bytes": 182379,
+      "sha256": "61ae7e2568e5599f002d218e50857cba02408efb04f3bbaffc34139a335b2d39"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Software Requirements Specification v2-v13-20201006_163719.pdf",
+      "name": "Software Requirements Specification v2-v13-20201006_163719.pdf",
+      "extension": ".pdf",
+      "size_bytes": 476604,
+      "sha256": "a57822c6f1a8c9dd720479e520936eb7e6b09e2617bdb71a359b0aa267667482"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Igloo™+++Dx+Studio+1.1.0. (eng).pdf",
+      "name": "Igloo™+++Dx+Studio+1.1.0. (eng).pdf",
+      "extension": ".pdf",
+      "size_bytes": 357982,
+      "sha256": "7eea1e8ff9c2f3cbf552a79273310b237db6afa1d62c16da9502b8daf97aaefc"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Igloo™+++Dx+Care+1.1.0. (eng).pdf",
+      "name": "Igloo™+++Dx+Care+1.1.0. (eng).pdf",
+      "extension": ".pdf",
+      "size_bytes": 435119,
+      "sha256": "ed2aa76e456def1426a7ea3cb14e82dbcbc559136b0a357ada0789908496e8e7"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Igloo Software R1 V3 - Software Validation Plan_Report v3-v11-20201006_164545.pdf",
+      "name": "Igloo Software R1 V3 - Software Validation Plan_Report v3-v11-20201006_164545.pdf",
+      "extension": ".pdf",
+      "size_bytes": 243095,
+      "sha256": "b9668c910806d3e1d25a9b8500aab916f9947903643ee6c410b874e02a37e4fa"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Igloo™+++Dx+Studio+1.1.0(de).pdf",
+      "name": "Igloo™+++Dx+Studio+1.1.0(de).pdf",
+      "extension": ".pdf",
+      "size_bytes": 376676,
+      "sha256": "3d52895dfe59072e65ef963fe92a8878ed8a0f3c273a760cebc37ead1ed94b17"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/Igloo Packaging R1.0-v2.0-20200825_142402.pdf",
+      "name": "Igloo Packaging R1.0-v2.0-20200825_142402.pdf",
+      "extension": ".pdf",
+      "size_bytes": 725095,
+      "sha256": "2854fd864508e05c8dd8b865fb971c10eaebde78e2d7392da6e511db9a35ba04"
+    },
+    {
+      "relpath": "Release 1 v 3 - 1.1.0 Documents/ExperimentX - Igloo R1.0 - RED Declaration of Conformity - v1.0 - 17 Sep 2020.pdf",
+      "name": "ExperimentX - Igloo R1.0 - RED Declaration of Conformity - v1.0 - 17 Sep 2020.pdf",
+      "extension": ".pdf",
+      "size_bytes": 26960,
+      "sha256": "054cf26b208226bb18dc406954ccf8fad1ea9677580aec02acbf418f025025b1"
+    },
+    {
+      "relpath": "Reader Validation/.DS_Store",
+      "name": ".DS_Store",
+      "extension": "[no_ext]",
+      "size_bytes": 6148,
+      "sha256": "c6210adaa1615a36fe11c5d71847a0fb60fb3c711d8d8f004fe813e86584b2ae"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Release Notes for the Igloo Software applications-v9-20200630_151459.pdf",
+      "name": "Release Notes for the Igloo Software applications-v9-20200630_151459.pdf",
+      "extension": ".pdf",
+      "size_bytes": 37803,
+      "sha256": "de821d95907792b70978aa998c1ac642d3db20186ed75bf5df27baa71ab18f56"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Software Development Plan-v19-20200630_152330.pdf",
+      "name": "Software Development Plan-v19-20200630_152330.pdf",
+      "extension": ".pdf",
+      "size_bytes": 153177,
+      "sha256": "399c3aacd5627474ef324b475f2efc25c252199db6ca686fd0d79f0a85520a29"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Igloo + Dx Studio-v66-20200630_152655.pdf",
+      "name": "Igloo + Dx Studio-v66-20200630_152655.pdf",
+      "extension": ".pdf",
+      "size_bytes": 631261,
+      "sha256": "4a7493e183065b04be9ef78e755d6befa90318de03a5c1b0ca4e6b678fc81c36"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Risk Management Plan-v23-20201102_115219.pdf",
+      "name": "Risk Management Plan-v23-20201102_115219.pdf",
+      "extension": ".pdf",
+      "size_bytes": 124152,
+      "sha256": "a8f7af2348b8062bad5794b38c337e5c7761972d1fc6be0d72bd3123143cf25e"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/ExperimentX - Igloo R1.0 - Declaration of Conformity - v1.0 - 2 July 2020 (2).pdf",
+      "name": "ExperimentX - Igloo R1.0 - Declaration of Conformity - v1.0 - 2 July 2020 (2).pdf",
+      "extension": ".pdf",
+      "size_bytes": 116198,
+      "sha256": "9c8409a7550a6a37918cf192ec1d0a54653ecd323d21fe58bbb59d5559e99f9f"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Igloo Packaging-v11-20201102_121855.pdf",
+      "name": "Igloo Packaging-v11-20201102_121855.pdf",
+      "extension": ".pdf",
+      "size_bytes": 725328,
+      "sha256": "611cfdf4603a88c31c4ec95b9c7e2e3986f63fbb518b35836dc2a50bd44495a5"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Risk Management Report-v54-20201102_114233.pdf",
+      "name": "Risk Management Report-v54-20201102_114233.pdf",
+      "extension": ".pdf",
+      "size_bytes": 179035,
+      "sha256": "bd7268d543bd032a0108e87621fc3d70f1455ba2adf4603f22e191c4ae257ac3"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Product Requirements Specification-v45-20200630_144546.pdf",
+      "name": "Product Requirements Specification-v45-20200630_144546.pdf",
+      "extension": ".pdf",
+      "size_bytes": 292769,
+      "sha256": "92f478418a584688a789af7f8b38215e3138d0f8d1ca64da4af4a5eb24f69c6a"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Software Requirements Specification-v159-20200630_145444.pdf",
+      "name": "Software Requirements Specification-v159-20200630_145444.pdf",
+      "extension": ".pdf",
+      "size_bytes": 469717,
+      "sha256": "fdc98ac3af8416fdadf0d3f22072296ac5dcb19ae6c03b5bf7e8e427b63848e6"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Igloo Statement of Intended Use-v50-20200630_154535.pdf",
+      "name": "Igloo Statement of Intended Use-v50-20200630_154535.pdf",
+      "extension": ".pdf",
+      "size_bytes": 152508,
+      "sha256": "6c91e995f251efaca1d5b9edd4a8dc8aa5a46e5e9353ccecad28defb3fbe0d0e"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Igloo - Intended Use Statement-v27-20200702_145336.pdf",
+      "name": "Igloo - Intended Use Statement-v27-20200702_145336.pdf",
+      "extension": ".pdf",
+      "size_bytes": 50295,
+      "sha256": "dc06ed71efc76df883b5f91472b263ff461e9a6591f306d5bcd1073efbb26fe3"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Igloo Labelling-v38-20201102_094207.pdf",
+      "name": "Igloo Labelling-v38-20201102_094207.pdf",
+      "extension": ".pdf",
+      "size_bytes": 991130,
+      "sha256": "0b36177f164c74b3b44c09129cf10f34ed6dc0cf1a6ccc077476347e186b4743"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Igloo + Dx Care-v36-20200630_153237.pdf",
+      "name": "Igloo + Dx Care-v36-20200630_153237.pdf",
+      "extension": ".pdf",
+      "size_bytes": 710069,
+      "sha256": "c08a150b6e3f48732ec530a977b1886767d33b4872950fa10a20260a4547a4a3"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Risk Log-v12-20200713_124022.pdf",
+      "name": "Risk Log-v12-20200713_124022.pdf",
+      "extension": ".pdf",
+      "size_bytes": 114485,
+      "sha256": "f2f74d9be85f091e2a09d1a147e7ccfa49e87370f8bad459b2422477ad06a2c8"
+    },
+    {
+      "relpath": "Release 1 v 1 - 1.0.0. Documents/Software Validation Plan_Report-v36-20200630_150154.pdf",
+      "name": "Software Validation Plan_Report-v36-20200630_150154.pdf",
+      "extension": ".pdf",
+      "size_bytes": 229100,
+      "sha256": "b2d007a2f3312e90e9f68c0060ea5f4924e5e1feb6cafec5916a1426688d4de6"
+    },
+    {
+      "relpath": "IVDR/List of doc for different products .xlsx",
+      "name": "List of doc for different products .xlsx",
+      "extension": ".xlsx",
+      "size_bytes": 25146,
+      "sha256": "e8c2e2d73f16e28199196f3cf0c844fb5d3f19e6044d55b6b70916da7222d3fe"
+    },
+    {
+      "relpath": "IVDR/List of doc for different products (matrix).xlsx",
+      "name": "List of doc for different products (matrix).xlsx",
+      "extension": ".xlsx",
+      "size_bytes": 19090,
+      "sha256": "df0301985924f23fc6b82a64a586e78ab2ebc3021c899a973f19bdc85e370e81"
+    },
+    {
+      "relpath": "IVDR/zoom_0.mp4",
+      "name": "zoom_0.mp4",
+      "extension": ".mp4",
+      "size_bytes": 50363296,
+      "sha256": "bb9d7234384faacfd2e6a69345047855ba65b38359de35483d749aa131c4bc2a"
+    },
+    {
+      "relpath": "Risk Management/20190513-1810_Risk-Analysis-ExpX_X07.docx",
+      "name": "20190513-1810_Risk-Analysis-ExpX_X07.docx",
+      "extension": ".docx",
+      "size_bytes": 176296,
+      "sha256": "23a51e5ddb3787f2f6e30c9a01262ac8e43e0116082e825c35b99af3ad8ed291"
+    },
+    {
+      "relpath": "Risk Management/Risk+Log_23122019.doc.mht",
+      "name": "Risk+Log_23122019.doc.mht",
+      "extension": ".mht",
+      "size_bytes": 410154,
+      "sha256": "f3a5a6ee12002f9204d199e70fcfdc0128281b930b2935f4689a881695b731c3"
+    },
+    {
+      "relpath": "Risk Management/Risk+Management+Plan_23122019.doc.mht",
+      "name": "Risk+Management+Plan_23122019.doc.mht",
+      "extension": ".mht",
+      "size_bytes": 588177,
+      "sha256": "163b6fb8d5edc959a169352a310765e30989dbc8208dbe0eb9f6ba634e07258f"
+    },
+    {
+      "relpath": "Risk Management/Risk Evaluation.xlsx",
+      "name": "Risk Evaluation.xlsx",
+      "extension": ".xlsx",
+      "size_bytes": 60810,
+      "sha256": "6d5c4b97b9185dda97340a96b9daf54f17134b7aa6ee85a0d85820fdc1a5b3c4"
+    },
+    {
+      "relpath": "Risk Management/Risk+Management+Report_23122019.doc.mht",
+      "name": "Risk+Management+Report_23122019.doc.mht",
+      "extension": ".mht",
+      "size_bytes": 1278610,
+      "sha256": "83e76d93cb60a09d82329aac2a6eaae9414b2fa00f2202fa032f2f61a8008ab3"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/Igloo™+++Dx+Studio+1.1.1 (eng).doc.pdf",
+      "name": "Igloo™+++Dx+Studio+1.1.1 (eng).doc.pdf",
+      "extension": ".pdf",
+      "size_bytes": 389793,
+      "sha256": "4c60cff7560a53a0f083a8f5995ed3e92573297117d1f55533ee954e15fc9964"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/Igloo™+++Dx+Care+1.1.1.(eng).doc.pdf",
+      "name": "Igloo™+++Dx+Care+1.1.1.(eng).doc.pdf",
+      "extension": ".pdf",
+      "size_bytes": 526688,
+      "sha256": "de7a423321c18ae23b9f348ddf2235d5a21cb458e8a19f6806a8d480fd5ab716"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/List of all components AB-v2-20201006_062703.pdf",
+      "name": "List of all components AB-v2-20201006_062703.pdf",
+      "extension": ".pdf",
+      "size_bytes": 84160,
+      "sha256": "fef7761f8c08e9998e1bcf58f47bae8c9f83f955ba995349ef35981d07430427"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/Igloo™+++Dx+Care+1.1.1(de).pdf",
+      "name": "Igloo™+++Dx+Care+1.1.1(de).pdf",
+      "extension": ".pdf",
+      "size_bytes": 446451,
+      "sha256": "f3407a27d30e40b86c73d393189263c95ddf1474312eff71e16e058ffbd376b0"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/Software Validation Plan_Report v4-v6-20201106_113816.pdf",
+      "name": "Software Validation Plan_Report v4-v6-20201106_113816.pdf",
+      "extension": ".pdf",
+      "size_bytes": 253739,
+      "sha256": "006e458c05764bec2cc0925fd76b19b78dac0f43e6a96d33c4df3ef9ccccade9"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/Igloo™+++Dx+Studio+1.1.1(de).pdf",
+      "name": "Igloo™+++Dx+Studio+1.1.1(de).pdf",
+      "extension": ".pdf",
+      "size_bytes": 377703,
+      "sha256": "0e58c130bcc969e868650fc6533674fa1aa0149729f3c350bf33c4aabca715b7"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/Product Requirements Specification (Hardware AB)-v10-20201006_055231.pdf",
+      "name": "Product Requirements Specification (Hardware AB)-v10-20201006_055231.pdf",
+      "extension": ".pdf",
+      "size_bytes": 298198,
+      "sha256": "0d3a5c62ba6c97e1b096921d071acffc9e26bd94cf76f398dda2f8aca40e4a0a"
+    },
+    {
+      "relpath": "Release 1 v 4 - 1.1.1 AB Documents/Software Requirements Specification v3-v5-20201006_155855.pdf",
+      "name": "Software Requirements Specification v3-v5-20201006_155855.pdf",
+      "extension": ".pdf",
+      "size_bytes": 480844,
+      "sha256": "79faee6209a0ad583b3ab9a8cebaa7186d5fb9f45f32f16b3fe6b251b9610740"
+    },
+    {
+      "relpath": "Release 1 v 5 - 1.2.0 AC Documents/Product Requirements Specification (Hardware AC)-v2-20201215_142803.pdf",
+      "name": "Product Requirements Specification (Hardware AC)-v2-20201215_142803.pdf",
+      "extension": ".pdf",
+      "size_bytes": 303874,
+      "sha256": "03005ddd3a55c623e8d1c013d1e40b023fc3d2a4551485a08aed640a7081f6af"
+    },
+    {
+      "relpath": "Release 1 v 5 - 1.2.0 AC Documents/Igloo™+++Dx+Care+1.2.0 (de).pdf",
+      "name": "Igloo™+++Dx+Care+1.2.0 (de).pdf",
+      "extension": ".pdf",
+      "size_bytes": 476988,
+      "sha256": "c1f6f017e4382dd154e4ff152c36d5a2811b67c221f9caf777e8c39097ea35ff"
+    },
+    {
+      "relpath": "Release 1 v 5 - 1.2.0 AC Documents/Igloo™+++Dx+Studio+1.2.0 (eng).doc.pdf",
+      "name": "Igloo™+++Dx+Studio+1.2.0 (eng).doc.pdf",
+      "extension": ".pdf",
+      "size_bytes": 400416,
+      "sha256": "68eb853bbf9b827c90fdf11cf93bee39f8ccfc5809291b0f2252fae21754ec3b"
+    },
+    {
+      "relpath": "Release 1 v 5 - 1.2.0 AC Documents/Igloo™+++Dx+Studio+1.2.0 (de).pdf",
+      "name": "Igloo™+++Dx+Studio+1.2.0 (de).pdf",
+      "extension": ".pdf",
+      "size_bytes": 407647,
+      "sha256": "3e871ef24f5c074d95f1670e49e57d8b336b9c08f9db9544b98b7d53e035b2fa"
+    },
+    {
+      "relpath": "Release 1 v 5 - 1.2.0 AC Documents/Software Requirements Specification v4-v8-20201215_141847.pdf",
+      "name": "Software Requirements Specification v4-v8-20201215_141847.pdf",
+      "extension": ".pdf",
+      "size_bytes": 497724,
+      "sha256": "97b14130f43de5f49ffc681f9a3bf4f3264a504bf166bddad8bdd89775ab6ebc"
+    },
+    {
+      "relpath": "Release 1 v 5 - 1.2.0 AC Documents/Software Validation Plan_Report v5-v11-20201215_142617.pdf",
+      "name": "Software Validation Plan_Report v5-v11-20201215_142617.pdf",
+      "extension": ".pdf",
+      "size_bytes": 275755,
+      "sha256": "99f810412b6eba347865b491a0dab502d0b63da0f65853557b440dfc9999f89a"
+    },
+    {
+      "relpath": "Release 1 v 5 - 1.2.0 AC Documents/Igloo™+++Dx+Care+1.2.0 (eng).doc.pdf",
+      "name": "Igloo™+++Dx+Care+1.2.0 (eng).doc.pdf",
+      "extension": ".pdf",
+      "size_bytes": 457297,
+      "sha256": "6a23f555b4cc5e1cb499b06ff45eb035088e64818a9b64588297eeb9b58b73bf"
+    },
+    {
+      "relpath": "Release 1 v 2 - 1.0.1 Documents/Igloo Software R1 V2 - Software Validation Plan_Report v2-v8-20201027_122441.pdf",
+      "name": "Igloo Software R1 V2 - Software Validation Plan_Report v2-v8-20201027_122441.pdf",
+      "extension": ".pdf",
+      "size_bytes": 228581,
+      "sha256": "926b3cf59909c39c0ebe244374992c3d6a2ed7da059340b16fffa05b9bdf8876"
+    },
+    {
+      "relpath": "Documents shared/LAGeSo/IGLOO™ + Dx Studio  - Instructions for Use-v31-20200506_171309.pdf",
+      "name": "IGLOO™ + Dx Studio  - Instructions for Use-v31-20200506_171309.pdf",
+      "extension": ".pdf",
+      "size_bytes": 606596,
+      "sha256": "85ec27c55ce4eb41e5377740290d307bd2431884aadb719ee45ee75895b00233"
+    },
+    {
+      "relpath": "Documents shared/LAGeSo/IGLOO Labelling-v31-20200506_171737.pdf",
+      "name": "IGLOO Labelling-v31-20200506_171737.pdf",
+      "extension": ".pdf",
+      "size_bytes": 845612,
+      "sha256": "a2c62fe8c62d16a4865090c2027d8f952ed4fc91c09c760c7fb795457e2b3363"
+    },
+    {
+      "relpath": "Documents shared/fzmb/IGLOO Labelling-v30-20200428_135631.pdf",
+      "name": "IGLOO Labelling-v30-20200428_135631.pdf",
+      "extension": ".pdf",
+      "size_bytes": 845612,
+      "sha256": "0307349551268392fdf64b7d15a54875ff12e203a280cf8c912224b7b69de73f"
+    },
+    {
+      "relpath": "Documents shared/fzmb/Igloo Statement of Intended Use-v39-20200424_152716.pdf",
+      "name": "Igloo Statement of Intended Use-v39-20200424_152716.pdf",
+      "extension": ".pdf",
+      "size_bytes": 103907,
+      "sha256": "d3c6ed5b6a17c761dcbe1bfdd3dcc6717cfa874d3f6acfcd77f7e40e5ea47e52"
+    },
+    {
+      "relpath": "Documents shared/fzmb/IGLOO Packaging-v8-20200424_152832.pdf",
+      "name": "IGLOO Packaging-v8-20200424_152832.pdf",
+      "extension": ".pdf",
+      "size_bytes": 381070,
+      "sha256": "6b6d7795c943a54932eac0ab1dedab31a06a67fd90ff60ac0fe2bbdba8251000"
+    },
+    {
+      "relpath": "Documents shared/fzmb/IGLOO GTIN and Unique Device Identifier-v3-20200424_152911.pdf",
+      "name": "IGLOO GTIN and Unique Device Identifier-v3-20200424_152911.pdf",
+      "extension": ".pdf",
+      "size_bytes": 42555,
+      "sha256": "2d3e0c5ae4596ea4f9f85408ee6c2c78ec5cf4c343aad4446e5b4a22e72adb4f"
+    },
+    {
+      "relpath": "Documents shared/fzmb/Product Requirements Specification-v40-20200424_152003.pdf",
+      "name": "Product Requirements Specification-v40-20200424_152003.pdf",
+      "extension": ".pdf",
+      "size_bytes": 253142,
+      "sha256": "0e842cb2ad6cf74bcc9c79160b5a9e34accecc97ea10a9bfd99e77e81e50e3a1"
+    },
+    {
+      "relpath": "Documents shared/fzmb/Software Requirements Specification-v133-20200424_153430.pdf",
+      "name": "Software Requirements Specification-v133-20200424_153430.pdf",
+      "extension": ".pdf",
+      "size_bytes": 213618,
+      "sha256": "e6f4d31c62cd5d268561bfce01d024861eaf30b468ce63bc189493e410a8111c"
+    },
+    {
+      "relpath": "Documents shared/fzmb/Instruction for Use -191692900-240420-1529.pdf",
+      "name": "Instruction for Use -191692900-240420-1529.pdf",
+      "extension": ".pdf",
+      "size_bytes": 405580,
+      "sha256": "19dc32f68c9d9c900c0c0813ddfc8a9fa63e448db22da1c8d289195254905565"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001.zip",
+      "name": "drive-download-20200507T125304Z-001.zip",
+      "extension": ".zip",
+      "size_bytes": 2350462,
+      "sha256": "f3cc8bb5d3b964dc756c28d4b52e357732c7b9645b1bcfb845cee7aeceb32a6e"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/DXR-000-00-BOM-F_.PDF",
+      "name": "DXR-000-00-BOM-F_.PDF",
+      "extension": ".pdf",
+      "size_bytes": 257792,
+      "sha256": "ee03df0df70653e3bf70b2845aa90e5cd395a12ce95362a1776048aecf9af7de"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/RiskLog-100120-1105_draft.pdf",
+      "name": "RiskLog-100120-1105_draft.pdf",
+      "extension": ".pdf",
+      "size_bytes": 37590,
+      "sha256": "52862311f288b48c8755b054b75a582c9d8b136ff605dd0e57c3aae881093b5f"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/DXR-BE-010_B_Supple_101219.xls",
+      "name": "DXR-BE-010_B_Supple_101219.xls",
+      "extension": ".xls",
+      "size_bytes": 81920,
+      "sha256": "6198588632dc631a5264cdf58ab4f61f3b9000c2aad22e504c4c10297fbe2186"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/IR1-IGLOO-IntendedUseStatement-200220-1028.pdf",
+      "name": "IR1-IGLOO-IntendedUseStatement-200220-1028.pdf",
+      "extension": ".pdf",
+      "size_bytes": 4635,
+      "sha256": "d998ab7fd0b9e65c6652555561164032d4e0ce774760d861f37a11183bd9124e"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/IGLOOLabelling-220120-1048.pdf",
+      "name": "IGLOOLabelling-220120-1048.pdf",
+      "extension": ".pdf",
+      "size_bytes": 196954,
+      "sha256": "f6c3c6372cffd2c11ebc978add4fd419e711ac2ee005976fb9fc4d5fd5842bcf"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/IR1-RiskManagementPlan-200220-0754.pdf",
+      "name": "IR1-RiskManagementPlan-200220-0754.pdf",
+      "extension": ".pdf",
+      "size_bytes": 89845,
+      "sha256": "8e9db8ba0e70b939d457b55890ff58152fb2a5cafc4584f4a417acc97bf1d652"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/Igloo-reader_block diagram_.pdf",
+      "name": "Igloo-reader_block diagram_.pdf",
+      "extension": ".pdf",
+      "size_bytes": 262228,
+      "sha256": "2cb190a92fafc9fa16d8faee3e47d34aff07e4d29995e6e4d469635223c1dc0c"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/Igloo_Package_Layout 10.01.20.pdf",
+      "name": "Igloo_Package_Layout 10.01.20.pdf",
+      "extension": ".pdf",
+      "size_bytes": 1356040,
+      "sha256": "c07c3fa58c294facbf415ac194403890e9c1f94e89c475ae22f2b40a904fb32a"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/IR1-RiskManagementReport-200220-0755.pdf",
+      "name": "IR1-RiskManagementReport-200220-0755.pdf",
+      "extension": ".pdf",
+      "size_bytes": 206338,
+      "sha256": "525f3b6e58aa43637f9d67524043d5e6fb1fd961956f4cec7124893916ec5bf0"
+    },
+    {
+      "relpath": "Documents shared/TUV/drive-download-20200507T125304Z-001/Instructions for Use_draft.pdf",
+      "name": "Instructions for Use_draft.pdf",
+      "extension": ".pdf",
+      "size_bytes": 129476,
+      "sha256": "12f10fd36ac2543fb1a89c208b97e35ab340ac47e7b625c67dcaa6e86af3cca6"
+    },
+    {
+      "relpath": "Reader Validation/Stability test/Igloo stability testing requirements_v1.docx",
+      "name": "Igloo stability testing requirements_v1.docx",
+      "extension": ".docx",
+      "size_bytes": 35877,
+      "sha256": "9213c4e1fbe8ce8b02667a9158e2146468746b0c55164ef617895ee8f9341264"
+    },
+    {
+      "relpath": "Reader Validation/RED/KIWA 190200160 002 ver 1.00.pdf",
+      "name": "KIWA 190200160 002 ver 1.00.pdf",
+      "extension": ".pdf",
+      "size_bytes": 12423275,
+      "sha256": "35aaf078ff5e3b99536d9eec8b00314a0bc2faa9ca9e67df90e3ddaca4cdeb9f"
+    },
+    {
+      "relpath": "Reader Validation/RED/ManualREDCertificationfile.pdf",
+      "name": "ManualREDCertificationfile.pdf",
+      "extension": ".pdf",
+      "size_bytes": 492138,
+      "sha256": "71a43f4d78b6b7a409e87341a7506ab4ed191060422b098d80930152e96032f3"
+    },
+    {
+      "relpath": "Reader Validation/RED/Kiwa General terms and conditions 2014.pdf",
+      "name": "Kiwa General terms and conditions 2014.pdf",
+      "extension": ".pdf",
+      "size_bytes": 124249,
+      "sha256": "fbe7cb7876f605074b254e0a493fc8b38e6c4f18f8fc53bca1ea49388c52fe0d"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDTeleficationsETSIreport.pdf",
+      "name": "REDTeleficationsETSIreport.pdf",
+      "extension": ".pdf",
+      "size_bytes": 1690132,
+      "sha256": "e9834879ee8cf7b54d05c57fffabc325d2ea3e9f6b3d0746137133bd29be3b11"
+    },
+    {
+      "relpath": "Reader Validation/RED/KIWA 190200160 001 Ver 2.00.pdf",
+      "name": "KIWA 190200160 001 Ver 2.00.pdf",
+      "extension": ".pdf",
+      "size_bytes": 12422908,
+      "sha256": "f76a8c4f3c156cedd351741dcbc1d4811eb5881247377e5ecdb867b61787eaf0"
+    },
+    {
+      "relpath": "Reader Validation/RED/KIWA 190200160 002 Ver 2.00.pdf",
+      "name": "KIWA 190200160 002 Ver 2.00.pdf",
+      "extension": ".pdf",
+      "size_bytes": 3223976,
+      "sha256": "e1c75e022dfbe37705bc5ae4235a99acafd43e36890e8a0a89dfa329bad63de7"
+    },
+    {
+      "relpath": "Reader Validation/RED/KIWA 190200160 001 Ver 3.00.pdf",
+      "name": "KIWA 190200160 001 Ver 3.00.pdf",
+      "extension": ".pdf",
+      "size_bytes": 12423275,
+      "sha256": "35aaf078ff5e3b99536d9eec8b00314a0bc2faa9ca9e67df90e3ddaca4cdeb9f"
+    },
+    {
+      "relpath": "Reader Validation/EMC/DareEMcReport2.pdf",
+      "name": "DareEMcReport2.pdf",
+      "extension": ".pdf",
+      "size_bytes": 1330627,
+      "sha256": "2d0a609aabad35448a455914c8d854e8ceb37a7050ce7f210d5df96535c782dc"
+    },
+    {
+      "relpath": "Reader Validation/EMC/DareEMCreport1.pdf",
+      "name": "DareEMCreport1.pdf",
+      "extension": ".pdf",
+      "size_bytes": 1162371,
+      "sha256": "9a822139640a7f034d3e16d5e21c8ff63130a38fca16d53413d074dca1bcf089"
+    },
+    {
+      "relpath": "Reader Validation/EMC/photo_2019-01-28_18-38-56.jpg",
+      "name": "photo_2019-01-28_18-38-56.jpg",
+      "extension": ".jpg",
+      "size_bytes": 136780,
+      "sha256": "69bed22b7d0fa284a419b6415898bd85ea94c06ff05cd3ad6312c2a4f8785dae"
+    },
+    {
+      "relpath": "Reader Validation/EMC/Протоколы испытаний IGLOO_reader.pdf",
+      "name": "Протоколы испытаний IGLOO_reader.pdf",
+      "extension": ".pdf",
+      "size_bytes": 331151,
+      "sha256": "348765077f57853dcc2a2980d2fd66bf8e8bb2502e0cf24d3c950e34d9fc0ac1"
+    },
+    {
+      "relpath": "Reader Validation/EMC/DareQuickScanfailed.pdf",
+      "name": "DareQuickScanfailed.pdf",
+      "extension": ".pdf",
+      "size_bytes": 674844,
+      "sha256": "af3700e51fbc79701696f931283716a375e0f74275ce419380e0ecaa080221bb"
+    },
+    {
+      "relpath": "Reader Validation/Performance Evaluation/20200617_Performance-Evaluation-ExpX.pdf",
+      "name": "20200617_Performance-Evaluation-ExpX.pdf",
+      "extension": ".pdf",
+      "size_bytes": 1809396,
+      "sha256": "fde94e5f4ef81a6550426462f053eb132c07b993850df010f884e1941b4927b4"
+    },
+    {
+      "relpath": "Reader Validation/Performance Evaluation/20190329-1354_Performance-Evaluation-ExpX_X051.docx",
+      "name": "20190329-1354_Performance-Evaluation-ExpX_X051.docx",
+      "extension": ".docx",
+      "size_bytes": 2823858,
+      "sha256": "ba9f69efcbd35df1c741802749ca3b5afa6ad278aa0f11f62c14f1e08a8e96da"
+    },
+    {
+      "relpath": "Reader Validation/Performance Evaluation/20190329-1354_Performance-Evaluation-ExpX_X05.docx",
+      "name": "20190329-1354_Performance-Evaluation-ExpX_X05.docx",
+      "extension": ".docx",
+      "size_bytes": 2821434,
+      "sha256": "20aeefadcf9640d1133e2907f5245bf971142430a0296d96542052da8555e347"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/Letter to customer AK 60147962.pdf",
+      "name": "Letter to customer AK 60147962.pdf",
+      "extension": ".pdf",
+      "size_bytes": 408569,
+      "sha256": "48571505b025191f6b85a93f8e628f8785685d806b336c7c4afeccf86d76ae6b"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/DE_2027136.pdf",
+      "name": "DE_2027136.pdf",
+      "extension": ".pdf",
+      "size_bytes": 632223,
+      "sha256": "062178593f92da1bc7445ccd1d685caacdd85c383905d0f782db53217b622865"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/DE_2027085.pdf",
+      "name": "DE_2027085.pdf",
+      "extension": ".pdf",
+      "size_bytes": 644115,
+      "sha256": "69881502dbcedff0fb1f90d469f0040d835d90ac9f42abecabe913e1de49c1a2"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/60335470-001_Iglo Reader_Attachment 1_Photo.pdf",
+      "name": "60335470-001_Iglo Reader_Attachment 1_Photo.pdf",
+      "extension": ".pdf",
+      "size_bytes": 1467431,
+      "sha256": "f5899e4e81e38a355968a0ab11eb9ceb1cfbac35a1ed777885bf624c755b8106"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/Letter to customer AK 60148191.pdf",
+      "name": "Letter to customer AK 60148191.pdf",
+      "extension": ".pdf",
+      "size_bytes": 221489,
+      "sha256": "5d9c073a21b339715749032f2918e42b01c99907a7ea0a1e98da1b212c0bdf42"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/Letter to customer DE_2027085.pdf",
+      "name": "Letter to customer DE_2027085.pdf",
+      "extension": ".pdf",
+      "size_bytes": 392612,
+      "sha256": "6e4840b04fd2c8c1b9e1ed6116ed281bd04c5664944a14b0fde9494cdf7d22ff"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/60335470-001_Iglo Reader_Attachment 2_MD.pdf",
+      "name": "60335470-001_Iglo Reader_Attachment 2_MD.pdf",
+      "extension": ".pdf",
+      "size_bytes": 19545,
+      "sha256": "5212d3dc95d6a05cb1d38475541c02c4c9dfc65ef8ae4e8438a0277e0634d973"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/AK 60148191._0001.pdf",
+      "name": "AK 60148191._0001.pdf",
+      "extension": ".pdf",
+      "size_bytes": 572333,
+      "sha256": "366c5f6a60f4c19be3dd1019a790f80ef9b53bcb0c72b83cc6a857789f6f29a0"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/60335470-001_Igloo Reader_iec61010_1.pdf",
+      "name": "60335470-001_Igloo Reader_iec61010_1.pdf",
+      "extension": ".pdf",
+      "size_bytes": 1603341,
+      "sha256": "e727dee4cfcd72978ad196dca19a8651d92d63f473a102b989d9ea96deb916e2"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/60335470-001_Iglo Reader_Attachment 3_iec61010_2_101c_2018-08-30.pdf",
+      "name": "60335470-001_Iglo Reader_Attachment 3_iec61010_2_101c_2018-08-30.pdf",
+      "extension": ".pdf",
+      "size_bytes": 752717,
+      "sha256": "2e7fc9fdc2d329b2d54d4934d9299e244fa095c2897ce5ce2b85c00c11b4794d"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/AK 60147962.pdf",
+      "name": "AK 60147962.pdf",
+      "extension": ".pdf",
+      "size_bytes": 568243,
+      "sha256": "9f1cc1c24160d1afce3f095f492979410dfe2b8b5cbdd7ac2b11107b291db4bb"
+    },
+    {
+      "relpath": "Reader Validation/Safety test/Letter to customer DE_2027136 .pdf",
+      "name": "Letter to customer DE_2027136 .pdf",
+      "extension": ".pdf",
+      "size_bytes": 398356,
+      "sha256": "a199a7765f9c62a7f85319c2ec44081b8d98750e9fafa82a6d6b17c6309b86e1"
+    },
+    {
+      "relpath": "Reader Validation/RED/RF EU type Examination/192140407AA00_final.pdf",
+      "name": "192140407AA00_final.pdf",
+      "extension": ".pdf",
+      "size_bytes": 199018,
+      "sha256": "ab4aa681830cd765ece72da96e055e08ea451fce51dfc47723ec7543936f06ec"
+    },
+    {
+      "relpath": "Reader Validation/RED/RF EU type Examination/RD_103_06, The CE marking.pdf",
+      "name": "RD_103_06, The CE marking.pdf",
+      "extension": ".pdf",
+      "size_bytes": 177412,
+      "sha256": "936a204bd740ba9673a099e7e176f292c638560dc865494ec8fa71082e485215"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/RF_067_02, EC Declaration of Conformity (RED).doc",
+      "name": "RF_067_02, EC Declaration of Conformity (RED).doc",
+      "extension": ".doc",
+      "size_bytes": 60928,
+      "sha256": "3a042ca89c4726f0f54120c4cfd4b5c6cc97ea5e4162f7b57848ded8050fecc4"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/RF_160_04, Declaration of authorization.doc.docx",
+      "name": "RF_160_04, Declaration of authorization.doc.docx",
+      "extension": ".docx",
+      "size_bytes": 28202,
+      "sha256": "9477250d0e74fd08157fdbeae31c89582de68b22d551668acd375947a2ffc8b6"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/RX_061_05, Quick reference guide RED.pdf",
+      "name": "RX_061_05, Quick reference guide RED.pdf",
+      "extension": ".pdf",
+      "size_bytes": 148570,
+      "sha256": "97194b6792bba564b21b3d1b279476d9483a4b5dd26812c02c8a943afc1d1b87"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/RF_062_04, Declaration of Identity.doc",
+      "name": "RF_062_04, Declaration of Identity.doc",
+      "extension": ".doc",
+      "size_bytes": 53248,
+      "sha256": "6b37be95f73a041c4237e49eb9400c8efab04cc04b380928f3f46977cfe5ee89"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/RF_100_33, General application form.doc",
+      "name": "RF_100_33, General application form.doc",
+      "extension": ".doc",
+      "size_bytes": 201216,
+      "sha256": "f62437d8075ccee07cdb0594ebde7f6d4e5b20df2dfb7b56bc1e114c8142c4c7"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/Manual-new-CP-customer-1-0-290915_1567682841.pdf",
+      "name": "Manual-new-CP-customer-1-0-290915_1567682841.pdf",
+      "extension": ".pdf",
+      "size_bytes": 492138,
+      "sha256": "71a43f4d78b6b7a409e87341a7506ab4ed191060422b098d80930152e96032f3"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/RF_163_02 Risk assessment guidelines.docx",
+      "name": "RF_163_02 Risk assessment guidelines.docx",
+      "extension": ".docx",
+      "size_bytes": 34507,
+      "sha256": "65fe41c130b37cd82530c23803151960f15f6518836e130782b9b5edbf527ce6"
+    },
+    {
+      "relpath": "Reader Validation/RED/REDapplicationpackageV1/RF_063_07 Europe RF Exposure Declaration.doc",
+      "name": "RF_063_07 Europe RF Exposure Declaration.doc",
+      "extension": ".doc",
+      "size_bytes": 198656,
+      "sha256": "e3456c5633f8f8daa6fa5570b92ba144ef27aed69c55fb354122e2d803bb774d"
+    }
+  ],
+  "duplicates": {
+    "35aaf078ff5e3b99536d9eec8b00314a0bc2faa9ca9e67df90e3ddaca4cdeb9f": [
+      "Reader Validation/RED/KIWA 190200160 002 ver 1.00.pdf",
+      "Reader Validation/RED/KIWA 190200160 001 Ver 3.00.pdf"
+    ],
+    "71a43f4d78b6b7a409e87341a7506ab4ed191060422b098d80930152e96032f3": [
+      "Reader Validation/RED/ManualREDCertificationfile.pdf",
+      "Reader Validation/RED/REDapplicationpackageV1/Manual-new-CP-customer-1-0-290915_1567682841.pdf"
+    ]
+  }
+}

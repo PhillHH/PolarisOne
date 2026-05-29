@@ -1,0 +1,149 @@
+/*
+ * Phoenix UI render module — clean-room minimal renderer.
+ *
+ * Each state has a distinctive background color and a small animated
+ * ring of bars near the screen center, so it's obvious during bring-up
+ * which state the firmware thinks it is in.
+ */
+
+#include "phx_ui.h"
+
+/* No math.h needed: Codex replaced the per-frame cosf/sinf calls with a
+ * precomputed position table. Bring-up panels don't need sub-pixel
+ * accuracy on the spinner. */
+#include <string.h>
+
+uint16_t phx_ui_rgb565(uint8_t r, uint8_t g, uint8_t b) {
+    return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+}
+
+void phx_ui_fill_rect(uint16_t *fb, uint16_t x, uint16_t y,
+                      uint16_t w, uint16_t h, uint16_t color) {
+    if (!fb) return;
+    if (x >= PHX_UI_FB_WIDTH || y >= PHX_UI_FB_HEIGHT) return;
+    if (x + w > PHX_UI_FB_WIDTH)  w = PHX_UI_FB_WIDTH  - x;
+    if (y + h > PHX_UI_FB_HEIGHT) h = PHX_UI_FB_HEIGHT - y;
+    for (uint16_t row = 0; row < h; ++row) {
+        uint16_t *line = &fb[(size_t)(y + row) * PHX_UI_FB_WIDTH + x];
+        for (uint16_t col = 0; col < w; ++col) line[col] = color;
+    }
+}
+
+void phx_ui_clear(uint16_t *fb, uint16_t color) {
+    if (!fb) return;
+    /* Fast clear for known color value. */
+    for (size_t i = 0; i < PHX_UI_FB_PIXELS; ++i) fb[i] = color;
+}
+
+phx_ui_state_t phx_ui_state_from_str(const char *s) {
+    if (!s) return PHX_UI_IDLE;
+    if (strcmp(s, PHX_DISPLAY_STATE_BOOT)        == 0) return PHX_UI_BOOT;
+    if (strcmp(s, PHX_DISPLAY_STATE_IDLE)        == 0) return PHX_UI_IDLE;
+    if (strcmp(s, PHX_DISPLAY_STATE_BUSY)        == 0) return PHX_UI_BUSY;
+    if (strcmp(s, PHX_DISPLAY_STATE_CALIBRATING) == 0) return PHX_UI_CALIBRATING;
+    if (strcmp(s, PHX_DISPLAY_STATE_CAPTURING)   == 0) return PHX_UI_CAPTURING;
+    if (strcmp(s, PHX_DISPLAY_STATE_MEASURING)   == 0) return PHX_UI_MEASURING;
+    if (strcmp(s, PHX_DISPLAY_STATE_DONE)        == 0) return PHX_UI_DONE;
+    if (strcmp(s, PHX_DISPLAY_STATE_ERROR)       == 0) return PHX_UI_ERROR;
+    if (strcmp(s, PHX_DISPLAY_STATE_LED_TEST)    == 0) return PHX_UI_LED_TEST;
+    return PHX_UI_IDLE;
+}
+
+const char *phx_ui_state_str(phx_ui_state_t s) {
+    switch (s) {
+        case PHX_UI_BOOT:        return "boot";
+        case PHX_UI_IDLE:        return "idle";
+        case PHX_UI_BUSY:        return "busy";
+        case PHX_UI_CALIBRATING: return "calibrating";
+        case PHX_UI_CAPTURING:   return "capturing";
+        case PHX_UI_MEASURING:   return "measuring";
+        case PHX_UI_DONE:        return "done";
+        case PHX_UI_ERROR:       return "error";
+        case PHX_UI_LED_TEST:    return "led_test";
+        default:                 return "unknown";
+    }
+}
+
+typedef struct {
+    uint8_t bg_r, bg_g, bg_b;
+    uint8_t fg_r, fg_g, fg_b;
+    bool    animated;
+} phx_ui_palette_t;
+
+static phx_ui_palette_t palette_for(phx_ui_state_t s) {
+    phx_ui_palette_t p = {0, 0, 0, 200, 200, 200, false};
+    switch (s) {
+        case PHX_UI_BOOT:        p = (phx_ui_palette_t){  8,  8, 24,  80,  80, 200, true};  break;
+        case PHX_UI_IDLE:        p = (phx_ui_palette_t){  4,  4, 16,  40,  60, 110, false}; break;
+        case PHX_UI_BUSY:        p = (phx_ui_palette_t){  6, 16, 32,  60, 140, 240, true};  break;
+        case PHX_UI_CALIBRATING: p = (phx_ui_palette_t){ 12, 12,  6, 220, 200,  60, true};  break;
+        case PHX_UI_CAPTURING:   p = (phx_ui_palette_t){  6, 18,  6,  60, 220, 120, true};  break;
+        case PHX_UI_MEASURING:   p = (phx_ui_palette_t){  6, 24, 10,  80, 240, 160, true};  break;
+        case PHX_UI_DONE:        p = (phx_ui_palette_t){  4, 18,  4,  60, 220,  80, false}; break;
+        case PHX_UI_ERROR:       p = (phx_ui_palette_t){ 24,  4,  4, 240,  60,  60, true};  break;
+        case PHX_UI_LED_TEST:    p = (phx_ui_palette_t){255,255,255, 255, 255, 255, false}; break;
+        default:                                                                              break;
+    }
+    return p;
+}
+
+void phx_ui_render(phx_ui_state_t state, uint16_t *fb, uint32_t tick_ms) {
+    if (!fb) return;
+    phx_ui_palette_t pal = palette_for(state);
+    uint16_t bg = phx_ui_rgb565(pal.bg_r, pal.bg_g, pal.bg_b);
+    uint16_t fg = phx_ui_rgb565(pal.fg_r, pal.fg_g, pal.fg_b);
+    phx_ui_clear(fb, bg);
+
+    /* Central state name as a simple block (no font yet — bring-up). */
+    phx_ui_fill_rect(fb, 60, 220, 360, 40, fg);
+
+    /* Rotating segment around the center for animated states.
+     * Render as 12 colored boxes around a circle; the active box gets
+     * the foreground color, the rest get a slightly brighter background. */
+    if (pal.animated) {
+        const uint16_t segments = 12u;
+        uint16_t active = (uint16_t)((tick_ms / 80u) % segments);
+        static const uint16_t pos[12][2] = {
+            {232,  32}, {332,  59}, {405, 132}, {432, 232},
+            {405, 332}, {332, 405}, {232, 432}, {132, 405},
+            { 59, 332}, { 32, 232}, { 59, 132}, {132,  59},
+        };
+        uint16_t dim = phx_ui_rgb565((uint8_t)(pal.bg_r + 20),
+                                     (uint8_t)(pal.bg_g + 20),
+                                     (uint8_t)(pal.bg_b + 20));
+        for (uint16_t i = 0; i < segments; ++i) {
+            phx_ui_fill_rect(fb, pos[i][0], pos[i][1], 16, 16,
+                             i == active ? fg : dim);
+        }
+    }
+}
+
+void phx_ui_render_circular_menu(const phx_cmenu_t *menu, uint16_t *fb) {
+    if (!menu || !fb || menu->count == 0) {
+        return;
+    }
+
+    uint16_t rail = phx_ui_rgb565(36, 42, 54);
+    uint16_t enabled = phx_ui_rgb565(74, 170, 220);
+    uint16_t focus = phx_ui_rgb565(245, 210, 84);
+    uint16_t disabled = phx_ui_rgb565(70, 70, 78);
+    uint16_t center = phx_ui_rgb565(18, 22, 30);
+
+    phx_ui_fill_rect(fb, (uint16_t)(menu->cx - 18), (uint16_t)(menu->cy - 18),
+                     36, 36, center);
+
+    for (uint8_t i = 0; i < menu->count; ++i) {
+        phx_cmenu_point_t p = phx_cmenu_item_position(menu, i);
+        bool is_focus = (i == menu->focus);
+        uint16_t size = is_focus ? 36u : 24u;
+        uint16_t color = menu->items[i].enabled ? (is_focus ? focus : enabled) : disabled;
+
+        uint16_t x = (p.x > (int16_t)(size / 2u)) ? (uint16_t)(p.x - (int16_t)(size / 2u)) : 0;
+        uint16_t y = (p.y > (int16_t)(size / 2u)) ? (uint16_t)(p.y - (int16_t)(size / 2u)) : 0;
+        phx_ui_fill_rect(fb, x, y, size, size, rail);
+        if (size > 8u) {
+            phx_ui_fill_rect(fb, (uint16_t)(x + 4u), (uint16_t)(y + 4u),
+                             (uint16_t)(size - 8u), (uint16_t)(size - 8u), color);
+        }
+    }
+}

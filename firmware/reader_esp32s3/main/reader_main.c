@@ -1,0 +1,2120 @@
+#include <stdio.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "driver/gpio.h"
+#include "driver/uart.h"
+#include "esp_err.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "nvs_flash.h"
+#include "phx_board_config.h"
+#include "phoenix_envelope.h"
+#include "phoenix_model.h"
+#include "phoenix_protocol.h"
+#include "phx_audit_log.h"
+#include "phx_battery.h"
+#include "phx_boot.h"
+#include "phx_camera.h"
+#include "phx_calibration_store.h"
+#include "phx_cartridge.h"
+#include "phx_cartridge_metadata.h"
+#include "phx_cmd_handlers.h"
+#include "phx_factory.h"
+#include "phx_image_quality.h"
+#include "phx_led.h"
+#include "phx_measurement.h"
+#include "phx_nfc.h"
+#include "phx_ota.h"
+#include "phx_power.h"
+#include "phx_roi_detect.h"
+#include "phx_settings_store.h"
+#include "network/phx_wifi.h"
+
+#define PHX_SYNTH_IMAGE_WIDTH  400
+#define PHX_SYNTH_IMAGE_HEIGHT 40
+#define PHX_SYNTH_STRIP_X      20
+#define PHX_SYNTH_STRIP_Y      8
+#define PHX_SYNTH_STRIP_WIDTH  360
+#define PHX_SYNTH_STRIP_HEIGHT 24
+#define PHX_SYNTH_CONTROL_POS  300
+#define PHX_SYNTH_TEST_POS     120
+#define PHX_FW_UPLOAD_CHUNK_MAX 512
+#define PHX_FW_UPLOAD_B64_MAX (((PHX_FW_UPLOAD_CHUNK_MAX + 2) / 3) * 4)
+#define PHX_FW_SIGNATURE_LEN   64
+#define PHX_NFC_B64_MAX (((PHX_NFC_MAX_PAYLOAD_BYTES + 2) / 3) * 4 + 1)
+#define PHX_HOST_LINE_MAX 8192
+
+static const char *TAG = "phoenix_reader";
+static bool measurement_busy = false;
+static bool calibration_busy = false;
+static phx_calibration_t calibration;
+static phx_led_engine_t *led_engine;
+static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
+
+static void power_apply_backend(phx_power_mode_t mode, void *user) {
+    (void)user;
+    ESP_LOGI(TAG, "power mode -> %s", phx_power_mode_str(mode));
+}
+
+static void led_dummy_backend(const phx_rgbw_t *pixels, uint16_t count, void *user) {
+    /* No hardware yet; backend hook lives here for the WS2812 RMT driver. */
+    (void)pixels; (void)count; (void)user;
+}
+
+static int64_t uptime_ms(void) {
+    return esp_timer_get_time() / 1000;
+}
+
+static void json_event(const char *event, const char *detail) {
+    printf("{\"device\":\"reader\",\"event\":\"%s\",\"detail\":\"%s\",\"uptime_ms\":%lld}\n",
+           event,
+           detail ? detail : "",
+           (long long)uptime_ms());
+    fflush(stdout);
+}
+
+static void display_send_line(const char *line) {
+    uart_write_bytes(PHX_READER_DISPLAY_UART, line, strlen(line));
+    uart_write_bytes(PHX_READER_DISPLAY_UART, "\n", 1);
+}
+
+static void led_state_for_display_state(const char *state) {
+    if (!led_engine || !state) return;
+    if (strcmp(state, PHX_DISPLAY_STATE_BOOT) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_BUSY);
+    else if (strcmp(state, PHX_DISPLAY_STATE_IDLE) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_IDLE);
+    else if (strcmp(state, PHX_DISPLAY_STATE_BUSY) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_BUSY);
+    else if (strcmp(state, PHX_DISPLAY_STATE_CALIBRATING) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_BUSY);
+    else if (strcmp(state, PHX_DISPLAY_STATE_CAPTURING) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_MEASURING);
+    else if (strcmp(state, PHX_DISPLAY_STATE_MEASURING) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_MEASURING);
+    else if (strcmp(state, PHX_DISPLAY_STATE_DONE) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_ASSAY_COMPLETE);
+    else if (strcmp(state, PHX_DISPLAY_STATE_ERROR) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_ERROR);
+    else if (strcmp(state, PHX_DISPLAY_STATE_LED_TEST) == 0)
+        phx_led_engine_set_state(led_engine, PHX_LED_FACTORY_TEST);
+}
+
+static void display_set_state(const char *state) {
+    char line[96];
+    snprintf(line, sizeof(line), "{\"op\":\"set_state\",\"value\":\"%s\"}", state);
+    display_send_line(line);
+    led_state_for_display_state(state);
+}
+
+static void display_send_ui_ack(const char *action, bool accepted, const char *reason) {
+    char line[160];
+    snprintf(line, sizeof(line),
+             "{\"op\":\"" PHX_DISPLAY_OP_UI_ACK "\",\"action\":\"%s\","
+             "\"accepted\":%s,\"reason\":\"%s\"}",
+             action ? action : "",
+             accepted ? "true" : "false",
+             reason ? reason : "");
+    display_send_line(line);
+}
+
+static void handle_display_ui_action(const char *line);
+
+static void print_color_chart(void) {
+    printf("\"color_chart\":[");
+    for (size_t i = 0; i < PHX_COLOR_CHART_STRIP_COUNT; ++i) {
+        const phx_color_strip_t *strip = &PHX_COLOR_CHART[i];
+        printf("%s{\"index\":%u,\"hex\":\"%s\",\"rgb\":[%u,%u,%u]}",
+               i == 0 ? "" : ",",
+               strip->index,
+               strip->hex,
+               strip->r,
+               strip->g,
+               strip->b);
+    }
+    printf("]");
+}
+
+static void print_calibration_json(void) {
+    printf("\"calibration\":{\"valid\":%s,\"x_bias\":%.3f,\"y_bias\":%.3f,\"scale_factor\":%.6f,"
+           "\"stored\":%s,\"color_matrix\":[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]}",
+           calibration.valid ? "true" : "false",
+           calibration.x_bias,
+           calibration.y_bias,
+           calibration.scale_factor,
+           phx_calibration_store_present() ? "true" : "false",
+           calibration.color_matrix[0],
+           calibration.color_matrix[1],
+           calibration.color_matrix[2],
+           calibration.color_matrix[3],
+           calibration.color_matrix[4],
+           calibration.color_matrix[5],
+           calibration.color_matrix[6],
+           calibration.color_matrix[7],
+           calibration.color_matrix[8]);
+}
+
+static void print_device_profile_json(void) {
+    printf("\"profile\":{\"model\":\"%s\",\"reader_mcu\":\"%s\",\"display_mcu\":\"%s\","
+           "\"display\":\"%s\",\"camera_primary\":\"%s\",\"camera_alternate\":\"%s\","
+           "\"charger\":\"%s\",\"source\":\"clean_room_document_scan\"}",
+           PHX_MODEL_NAME,
+           PHX_READER_MCU,
+           PHX_DISPLAY_MCU,
+           PHX_DISPLAY_PANEL,
+           PHX_CAMERA_PRIMARY,
+           PHX_CAMERA_ALTERNATE,
+           PHX_CHARGER_CANDIDATE);
+}
+
+static bool cartridge_codec_selftest(size_t *encoded_len_out,
+                                     uint16_t *crc_out,
+                                     const char **status_out) {
+    phx_cart_metadata_t meta;
+    phx_cart_metadata_init(&meta);
+    meta.metadata_id = 0;
+    strncpy(meta.name, "PHX-LFT", sizeof(meta.name) - 1);
+    meta.manufacturer_ref = 1;
+    strncpy(meta.lot, "LOT26A", sizeof(meta.lot) - 1);
+    strncpy(meta.ref_number, "REF001", sizeof(meta.ref_number) - 1);
+    meta.expiration_year = 26;
+    meta.expiration_month = 12;
+    meta.cartridge_family = PHX_CART_FAMILY_CASSETTE;
+    meta.detection_family = PHX_DETECTION_COLORIMETRIC;
+    meta.strip_count = 1;
+
+    phx_cart_strip_t *strip = &meta.strips[0];
+    strip->control_marker_count = 1;
+    strip->controls[0] = (phx_cart_marker_t){ .left = 190, .deviation = 16, .size = 24 };
+    strip->roi_x_mm100 = 0;
+    strip->roi_y_mm100 = 0;
+    strip->roi_w_mm100 = 6000;
+    strip->roi_h_mm100 = 800;
+    strip->threshold = 100;
+    strip->assay_count = 1;
+
+    phx_cart_assay_t *assay = &strip->assays[0];
+    strncpy(assay->code, "TEST", sizeof(assay->code) - 1);
+    assay->coefficients[0] = 1.0f;
+    assay->coefficients[1] = 0.0f;
+    assay->coefficients[2] = 0.0f;
+    assay->coefficients[3] = 0.0f;
+    assay->coefficients[4] = 0.0f;
+    assay->test_marker_count = 1;
+    assay->test_markers[0] = (phx_cart_marker_t){ .left = 80, .deviation = 16, .size = 24 };
+    assay->low_boundary = 0.0f;
+    assay->measure_unit = 1;
+    assay->range_count = 1;
+    assay->ranges[0] = (phx_cart_range_t){
+        .high_boundary = 1.0f,
+        .result_code = 1,
+        .is_normal = true,
+        .hide_concentration = false,
+    };
+
+    uint8_t encoded[256];
+    size_t written = 0;
+    phx_cart_status_t status =
+        phx_cart_metadata_encode(&meta, encoded, sizeof(encoded), &written);
+    if (status != PHX_CART_OK) {
+        if (status_out) *status_out = phx_cart_status_str(status);
+        return false;
+    }
+    phx_cart_metadata_t decoded;
+    status = phx_cart_metadata_decode(encoded, written, &decoded);
+    if (status != PHX_CART_OK) {
+        if (status_out) *status_out = phx_cart_status_str(status);
+        return false;
+    }
+    bool ok = decoded.strip_count == meta.strip_count &&
+              decoded.strips[0].assay_count == meta.strips[0].assay_count &&
+              strcmp(decoded.name, meta.name) == 0;
+    if (encoded_len_out) *encoded_len_out = written;
+    if (crc_out) *crc_out = phx_cart_crc16_xmodem(encoded, written - 2);
+    if (status_out) *status_out = ok ? "OK" : "ROUNDTRIP_MISMATCH";
+    return ok;
+}
+
+static void json_escape_value(const char *src, char *dst, size_t dst_cap);
+
+static const char *cart_family_str(phx_cart_family_t family) {
+    switch (family) {
+        case PHX_CART_FAMILY_CASSETTE:      return "cassette";
+        case PHX_CART_FAMILY_DIPSTICK:      return "dipstick";
+        case PHX_CART_FAMILY_DRY_CHEMISTRY: return "dry_chemistry";
+        case PHX_CART_FAMILY_MICROFLUIDIC:  return "microfluidic";
+        default:                            return "unknown";
+    }
+}
+
+static const char *detection_family_str(phx_detection_family_t family) {
+    switch (family) {
+        case PHX_DETECTION_COLORIMETRIC:                 return "colorimetric";
+        case PHX_DETECTION_FLUORESCENCE:                 return "fluorescence";
+        case PHX_DETECTION_TIME_RESOLVED_FLUORESCENCE:   return "time_resolved_fluorescence";
+        default:                                         return "unknown";
+    }
+}
+
+static const char *nfc_tag_kind_str(phx_nfc_tag_kind_t kind) {
+    switch (kind) {
+        case PHX_NFC_TAG_NTAG21X:            return "ntag21x";
+        case PHX_NFC_TAG_MIFARE_ULTRALIGHT:  return "mifare_ultralight";
+        case PHX_NFC_TAG_ISO14443A_4:        return "iso14443a_4";
+        default:                             return "unknown";
+    }
+}
+
+static void tag_uid_hex(const phx_nfc_tag_t *tag, char *dst, size_t dst_cap) {
+    if (!dst || dst_cap == 0) return;
+    dst[0] = 0;
+    if (!tag) return;
+    size_t pos = 0;
+    for (uint8_t i = 0; i < tag->uid_len && i < sizeof(tag->uid); ++i) {
+        int n = snprintf(dst + pos, dst_cap - pos, "%02X", tag->uid[i]);
+        if (n < 0 || (size_t)n >= dst_cap - pos) {
+            dst[dst_cap - 1] = 0;
+            return;
+        }
+        pos += (size_t)n;
+    }
+}
+
+static void make_cart_metadata_summary_json(const phx_cart_metadata_t *meta,
+                                            char *buf,
+                                            size_t cap) {
+    if (!meta || !buf || cap == 0) return;
+    char name[PHX_CART_NAME_LEN * 2 + 2];
+    char lot[PHX_CART_LOT_LEN * 2 + 2];
+    char ref[PHX_CART_REF_LEN * 2 + 2];
+    json_escape_value(meta->name, name, sizeof(name));
+    json_escape_value(meta->lot, lot, sizeof(lot));
+    json_escape_value(meta->ref_number, ref, sizeof(ref));
+
+    uint16_t control_count = 0;
+    uint16_t assay_count = 0;
+    uint16_t test_marker_count = 0;
+    for (uint8_t si = 0; si < meta->strip_count; ++si) {
+        const phx_cart_strip_t *strip = &meta->strips[si];
+        control_count += strip->control_marker_count;
+        assay_count += strip->assay_count;
+        for (uint8_t ai = 0; ai < strip->assay_count; ++ai) {
+            test_marker_count += strip->assays[ai].test_marker_count;
+        }
+    }
+
+    snprintf(buf, cap,
+             "{\"metadataId\":%u,\"name\":\"%s\",\"lot\":\"%s\","
+             "\"ref\":\"%s\",\"manufacturerRef\":%u,"
+             "\"expirationYear\":%u,\"expirationMonth\":%u,"
+             "\"cartridgeFamily\":\"%s\",\"detectionFamily\":\"%s\","
+             "\"stripCount\":%u,\"assayCount\":%u,"
+             "\"controlMarkerCount\":%u,\"testMarkerCount\":%u}",
+             (unsigned)meta->metadata_id,
+             name,
+             lot,
+             ref,
+             (unsigned)meta->manufacturer_ref,
+             (unsigned)meta->expiration_year,
+             (unsigned)meta->expiration_month,
+             cart_family_str(meta->cartridge_family),
+             detection_family_str(meta->detection_family),
+             (unsigned)meta->strip_count,
+             (unsigned)assay_count,
+             (unsigned)control_count,
+             (unsigned)test_marker_count);
+}
+
+static void print_status_json(void) {
+    printf("{\"device\":\"reader\",\"event\":\"%s\",\"busy\":%s,\"calibration_busy\":%s,"
+           "\"proto\":\"%s\",\"uptime_ms\":%lld,\"power_mode\":\"%s\",",
+           PHX_EVT_STATUS,
+           measurement_busy ? "true" : "false",
+           calibration_busy ? "true" : "false",
+           PHX_PROTO_VERSION,
+           (long long)uptime_ms(),
+           phx_power_mode_str(phx_power_current()));
+    print_calibration_json();
+    printf(",");
+    print_device_profile_json();
+    printf("}\n");
+    fflush(stdout);
+}
+
+static void configure_display_uart(void) {
+    const uart_config_t uart_config = {
+        .baud_rate = 115200,
+        .data_bits = UART_DATA_8_BITS,
+        .parity = UART_PARITY_DISABLE,
+        .stop_bits = UART_STOP_BITS_1,
+        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
+        .source_clk = UART_SCLK_DEFAULT,
+    };
+
+    ESP_ERROR_CHECK(uart_driver_install(PHX_READER_DISPLAY_UART, PHX_READER_UART_BUF_SIZE,
+                                        PHX_READER_UART_BUF_SIZE, 0, NULL, 0));
+    ESP_ERROR_CHECK(uart_param_config(PHX_READER_DISPLAY_UART, &uart_config));
+    ESP_ERROR_CHECK(uart_set_pin(PHX_READER_DISPLAY_UART,
+                                 PHX_READER_DISPLAY_UART_TX_GPIO,
+                                 PHX_READER_DISPLAY_UART_RX_GPIO,
+                                 UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
+}
+
+static void configure_status_led(void) {
+    gpio_config_t io_conf = {
+        .pin_bit_mask = 1ULL << PHX_READER_STATUS_LED_GPIO,
+        .mode = GPIO_MODE_OUTPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    ESP_ERROR_CHECK(gpio_config(&io_conf));
+}
+
+static void heartbeat_task(void *arg) {
+    (void)arg;
+    while (true) {
+        gpio_set_level(PHX_READER_STATUS_LED_GPIO, measurement_busy ? 1 : 0);
+        vTaskDelay(pdMS_TO_TICKS(measurement_busy ? 100 : 500));
+        gpio_set_level(PHX_READER_STATUS_LED_GPIO, 0);
+        vTaskDelay(pdMS_TO_TICKS(measurement_busy ? 100 : 500));
+    }
+}
+
+static void led_tick_task(void *arg) {
+    (void)arg;
+    while (true) {
+        if (led_engine) {
+            phx_led_engine_tick(led_engine, (uint32_t)uptime_ms());
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+}
+
+static void boot_tick_task(void *arg) {
+    (void)arg;
+    while (true) {
+        uint32_t now = (uint32_t)uptime_ms();
+        phx_boot_periodic_tick(now);
+        phx_factory_tick(now);
+        phx_power_set_measurement_active(measurement_busy || calibration_busy);
+        phx_power_tick(now, false, 100, false);
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+}
+
+static void run_measurement_task(void *arg) {
+    (void)arg;
+    measurement_busy = true;
+    phx_power_set_measurement_active(true);
+    phx_audit_append(PHX_AUDIT_MEASUREMENT_START, PHX_AUDIT_SEVERITY_INFO, 0,
+                     "synthetic measurement started");
+    display_set_state(PHX_DISPLAY_STATE_MEASURING);
+    json_event(PHX_EVT_MEASURE_STARTED, "synth_image_pipeline");
+
+    static uint8_t image_buf[PHX_SYNTH_IMAGE_WIDTH * PHX_SYNTH_IMAGE_HEIGHT];
+    vTaskDelay(pdMS_TO_TICKS(200));
+    json_event("ILLUMINATION", "stub_white_channel_active");
+
+    vTaskDelay(pdMS_TO_TICKS(200));
+    memset(image_buf, 40, sizeof(image_buf));
+    static uint8_t strip_buf[PHX_SYNTH_STRIP_WIDTH * PHX_SYNTH_STRIP_HEIGHT];
+    phx_synthesize_strip_image(
+        strip_buf,
+        PHX_SYNTH_STRIP_WIDTH,
+        PHX_SYNTH_STRIP_HEIGHT,
+        (uint16_t)(PHX_SYNTH_CONTROL_POS - PHX_SYNTH_STRIP_X),
+        (uint16_t)(PHX_SYNTH_TEST_POS - PHX_SYNTH_STRIP_X),
+        90.0f,
+        45.0f,
+        220,
+        4);
+    for (uint16_t y = 0; y < PHX_SYNTH_STRIP_HEIGHT; ++y) {
+        memcpy(&image_buf[(uint32_t)(PHX_SYNTH_STRIP_Y + y) * PHX_SYNTH_IMAGE_WIDTH +
+                          PHX_SYNTH_STRIP_X],
+               &strip_buf[(uint32_t)y * PHX_SYNTH_STRIP_WIDTH],
+               PHX_SYNTH_STRIP_WIDTH);
+    }
+    json_event("CAPTURE", "synthesized_grayscale_frame");
+
+    const phx_image_t image = {
+        .pixels = image_buf,
+        .width = PHX_SYNTH_IMAGE_WIDTH,
+        .height = PHX_SYNTH_IMAGE_HEIGHT,
+    };
+    phx_img_quality_result_t image_quality = phx_img_quality_eval(&image, NULL);
+    phx_roi_config_t roi_cfg = phx_roi_config_default();
+    roi_cfg.roi_center_fraction = 1.0f;
+    phx_roi_result_t roi_auto = phx_roi_detect(&image, &roi_cfg);
+    phx_strip_roi_t roi = roi_auto.detected ? roi_auto.line_roi : (phx_strip_roi_t){
+        .x = PHX_SYNTH_STRIP_X,
+        .y = PHX_SYNTH_STRIP_Y,
+        .width = PHX_SYNTH_STRIP_WIDTH,
+        .height = PHX_SYNTH_STRIP_HEIGHT,
+        .axis = PHX_AXIS_HORIZONTAL,
+    };
+    phx_measurement_params_t params = phx_measurement_params_default();
+    params.expected_control_pos = PHX_SYNTH_CONTROL_POS > roi.x
+                                      ? (uint16_t)(PHX_SYNTH_CONTROL_POS - roi.x)
+                                      : 0;
+    params.expected_test_pos = PHX_SYNTH_TEST_POS > roi.x
+                                   ? (uint16_t)(PHX_SYNTH_TEST_POS - roi.x)
+                                   : 0;
+    params.search_window = 40;
+    params.snr_threshold = 3.0f;
+
+    vTaskDelay(pdMS_TO_TICKS(200));
+    json_event("ANALYSIS", "profile_smooth_baseline_peaks");
+
+    phx_strip_result_t result = {0};
+    if (image_quality.passed) {
+        result = phx_run_measurement(&image, &roi, &params, &calibration);
+    } else {
+        result.error_code = PHX_MEAS_ERR_BAD_IMAGE;
+        result.quality = 0;
+    }
+
+    measurement_busy = false;
+    phx_power_set_measurement_active(false);
+    phx_audit_append(PHX_AUDIT_MEASUREMENT_DONE,
+                     result.error_code == PHX_MEAS_OK ? PHX_AUDIT_SEVERITY_INFO :
+                     PHX_AUDIT_SEVERITY_WARNING,
+                     (uint32_t)result.error_code,
+                     phx_measurement_error_str(result.error_code));
+    display_set_state(PHX_DISPLAY_STATE_DONE);
+    printf("{\"device\":\"reader\",\"event\":\"%s\","
+           "\"imageQuality\":{\"passed\":%s,\"score\":%.3f,\"brightness\":%.3f,"
+           "\"contrast\":%.3f,\"saturatedFraction\":%.5f,\"flags\":%u,"
+           "\"recommendation\":\"%s\"},"
+           "\"roi\":{\"autoDetected\":%s,\"x\":%u,\"y\":%u,\"w\":%u,\"h\":%u,"
+           "\"confidence\":%.3f},"
+           "\"control\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
+           "\"test\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
+           "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\","
+           "\"calibrated\":%s,\"uptime_ms\":%lld}\n",
+           PHX_EVT_MEASURE_DONE,
+           image_quality.passed ? "true" : "false",
+           image_quality.quality_score,
+           image_quality.brightness,
+           image_quality.contrast,
+           image_quality.saturated_fraction,
+           (unsigned)image_quality.flags,
+           phx_img_recommendation_str(image_quality.recommendation),
+           roi_auto.detected ? "true" : "false",
+           (unsigned)roi.x,
+           (unsigned)roi.y,
+           (unsigned)roi.width,
+           (unsigned)roi.height,
+           roi_auto.confidence,
+           result.control.detected ? "true" : "false",
+           result.control.position,
+           result.control.depth,
+           result.control.area,
+           result.control.snr,
+           result.control.fwhm,
+           result.test.detected ? "true" : "false",
+           result.test.position,
+           result.test.depth,
+           result.test.area,
+           result.test.snr,
+           result.test.fwhm,
+           result.ratio,
+           result.concentration,
+           result.quality,
+           phx_measurement_error_str(result.error_code),
+           calibration.valid ? "true" : "false",
+           (long long)uptime_ms());
+    fflush(stdout);
+    display_set_state(PHX_DISPLAY_STATE_IDLE);
+    vTaskDelete(NULL);
+}
+
+static void calibration_task(void *arg) {
+    (void)arg;
+    calibration_busy = true;
+    phx_power_set_measurement_active(true);
+    phx_audit_append(PHX_AUDIT_CALIBRATION_START, PHX_AUDIT_SEVERITY_INFO, 0,
+                     "calibration started");
+    display_set_state(PHX_DISPLAY_STATE_CALIBRATING);
+    json_event(PHX_EVT_CALIBRATE_STARTED, "white_colorimetric_fluorescent_adapter_sequence");
+
+    vTaskDelay(pdMS_TO_TICKS(500));
+    json_event("CAL_STEP", "white_reference_stub");
+    vTaskDelay(pdMS_TO_TICKS(500));
+    json_event("CAL_STEP", "color_chart_stub");
+    vTaskDelay(pdMS_TO_TICKS(500));
+    json_event("CAL_STEP", "fluorescent_reference_stub");
+    vTaskDelay(pdMS_TO_TICKS(500));
+
+    phx_calibration_set_factory_default(&calibration);
+    esp_err_t store_err = phx_calibration_store_save(&calibration);
+    phx_audit_append(PHX_AUDIT_CALIBRATION_DONE,
+                     store_err == ESP_OK ? PHX_AUDIT_SEVERITY_INFO :
+                     PHX_AUDIT_SEVERITY_ERROR,
+                     (uint32_t)store_err,
+                     store_err == ESP_OK ? "calibration stored" : "calibration store failed");
+    calibration_busy = false;
+    phx_power_set_measurement_active(false);
+    display_set_state(PHX_DISPLAY_STATE_DONE);
+
+    printf("{\"device\":\"reader\",\"event\":\"%s\",\"stored\":%s,\"store_error\":%d,",
+           PHX_EVT_CALIBRATE_DONE,
+           store_err == ESP_OK ? "true" : "false",
+           (int)store_err);
+    print_calibration_json();
+    printf(",");
+    print_color_chart();
+    printf(",\"uptime_ms\":%lld}\n", (long long)uptime_ms());
+    fflush(stdout);
+    display_set_state(PHX_DISPLAY_STATE_IDLE);
+    vTaskDelete(NULL);
+}
+
+static void envelope_put_response(const char *req_id, const char *result_json) {
+    char out[4096];
+    int n = phx_envelope_emit_response(out, sizeof(out), req_id, result_json,
+                                       PHX_READER_DEVICE_ID, "reader");
+    if (n > 0 && n < (int)sizeof(out)) {
+        puts(out);
+        fflush(stdout);
+    }
+}
+
+static void envelope_put_error(const char *req_id, const char *code, const char *message) {
+    char out[1024];
+    int n = phx_envelope_emit_error(out, sizeof(out), req_id, code, message,
+                                    PHX_READER_DEVICE_ID, "reader");
+    if (n > 0 && n < (int)sizeof(out)) {
+        puts(out);
+        fflush(stdout);
+    }
+}
+
+static void make_status_result(char *buf, size_t cap) {
+    snprintf(buf, cap,
+             "{\"deviceId\":\"%s\",\"protocol\":\"%s\",\"busy\":%s,"
+             "\"calibrationBusy\":%s,\"uptimeMs\":%lld,"
+             "\"powerMode\":\"%s\","
+             "\"profile\":{\"model\":\"%s\",\"readerMcu\":\"%s\","
+             "\"displayMcu\":\"%s\",\"display\":\"%s\",\"cameraPrimary\":\"%s\","
+             "\"cameraAlternate\":\"%s\",\"charger\":\"%s\"}}",
+             PHX_READER_DEVICE_ID,
+             PHX_PROTO_VERSION,
+             measurement_busy ? "true" : "false",
+             calibration_busy ? "true" : "false",
+             (long long)uptime_ms(),
+             phx_power_mode_str(phx_power_current()),
+             PHX_MODEL_NAME,
+             PHX_READER_MCU,
+             PHX_DISPLAY_MCU,
+             PHX_DISPLAY_PANEL,
+             PHX_CAMERA_PRIMARY,
+             PHX_CAMERA_ALTERNATE,
+             PHX_CHARGER_CANDIDATE);
+}
+
+static void make_battery_result(char *buf, size_t cap) {
+    snprintf(buf, cap,
+             "{\"percent\":74,\"voltageMv\":3820,\"charging\":false,"
+             "\"ntcPresent\":true,\"charger\":\"%s\",\"stub\":true}",
+             PHX_CHARGER_CANDIDATE);
+}
+
+static void make_selftest_fields(char *buf, size_t cap) {
+    uint8_t cam_hi = 0, cam_lo = 0;
+    esp_err_t cam_err = phx_camera_probe_id(&cam_hi, &cam_lo);
+    uint8_t bat_rev = 0;
+    esp_err_t bat_err = phx_battery_probe(&bat_rev);
+    phx_nfc_tag_t nfc_tag = {0};
+    bool nfc_present = false;
+    esp_err_t nfc_err = phx_nfc_detect_tag(&nfc_tag, &nfc_present);
+    size_t codec_len = 0;
+    uint16_t codec_crc = 0;
+    const char *codec_status = "NOT_RUN";
+    bool codec_ok = cartridge_codec_selftest(&codec_len, &codec_crc, &codec_status);
+
+    snprintf(buf, cap,
+             "\"checks\":{\"readerMcu\":true,\"displayUart\":true,"
+             "\"ledEngine\":%s,\"measurement\":true,"
+             "\"camera\":{\"built\":true,\"chip\":\"%s\",\"probed\":%s,"
+             "\"idHi\":\"0x%02X\",\"idLo\":\"0x%02X\",\"error\":%d},"
+             "\"battery\":{\"built\":true,\"chip\":\"BQ24296\",\"probed\":%s,"
+             "\"partRev\":\"0x%02X\",\"error\":%d},"
+             "\"nfc\":{\"built\":true,\"frontend\":\"%s\",\"probed\":%s,"
+             "\"tagPresent\":%s,\"error\":%d},"
+             "\"cartridgeCodec\":{\"selftest\":%s,\"binaryVersion\":%u,"
+             "\"encodedBytes\":%u,\"crc16Xmodem\":\"0x%04X\",\"status\":\"%s\"}},"
+             "\"profile\":{\"model\":\"%s\",\"readerMcu\":\"%s\",\"displayMcu\":\"%s\"}",
+             led_engine ? "true" : "false",
+             phx_camera_chip_str(),
+             cam_err == ESP_OK ? "true" : "false",
+             cam_hi,
+             cam_lo,
+             (int)cam_err,
+             bat_err == ESP_OK ? "true" : "false",
+             bat_rev,
+             (int)bat_err,
+             phx_nfc_frontend_str(phx_nfc_active_frontend()),
+             nfc_err == ESP_OK ? "true" : "false",
+             nfc_present ? "true" : "false",
+             (int)nfc_err,
+             codec_ok ? "true" : "false",
+             PHX_CART_BINARY_VERSION,
+             (unsigned)codec_len,
+             codec_crc,
+             codec_status,
+             PHX_MODEL_NAME,
+             PHX_READER_MCU,
+             PHX_DISPLAY_MCU);
+}
+
+static void make_selftest_result(char *buf, size_t cap) {
+    char fields[1280];
+    make_selftest_fields(fields, sizeof(fields));
+    snprintf(buf, cap, "{%s,\"uptimeMs\":%lld}", fields, (long long)uptime_ms());
+}
+
+static void make_calibration_result(char *buf, size_t cap) {
+    snprintf(buf, cap,
+             "{\"valid\":%s,\"stored\":%s,\"xBias\":%.3f,\"yBias\":%.3f,\"scaleFactor\":%.6f,"
+             "\"colorMatrix\":[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]}",
+             calibration.valid ? "true" : "false",
+             phx_calibration_store_present() ? "true" : "false",
+             calibration.x_bias,
+             calibration.y_bias,
+             calibration.scale_factor,
+             calibration.color_matrix[0],
+             calibration.color_matrix[1],
+             calibration.color_matrix[2],
+             calibration.color_matrix[3],
+             calibration.color_matrix[4],
+             calibration.color_matrix[5],
+             calibration.color_matrix[6],
+             calibration.color_matrix[7],
+             calibration.color_matrix[8]);
+}
+
+static void make_nfc_result(char *buf, size_t cap) {
+    size_t codec_len = 0;
+    uint16_t codec_crc = 0;
+    const char *codec_status = "NOT_RUN";
+    bool codec_ok = cartridge_codec_selftest(&codec_len, &codec_crc, &codec_status);
+
+    phx_nfc_tag_t tag = {0};
+    bool present = false;
+    esp_err_t detect_err = phx_nfc_detect_tag(&tag, &present);
+    esp_err_t read_err = ESP_OK;
+    size_t bytes_read = 0;
+    size_t metadata_len = 0;
+    phx_cart_status_t decode_status = PHX_CART_ERR_LENGTH;
+    bool metadata_present = false;
+    char uid_hex[sizeof(tag.uid) * 2 + 1];
+    char metadata_json[768] = "null";
+    tag_uid_hex(&tag, uid_hex, sizeof(uid_hex));
+
+    if (detect_err == ESP_OK && present) {
+        read_err = phx_nfc_read_cartridge_metadata(s_binary_metadata_buffer,
+                                                   sizeof(s_binary_metadata_buffer),
+                                                   &bytes_read);
+        if (read_err == ESP_OK && bytes_read > 0) {
+            decode_status = phx_cart_metadata_total_length_from_header(
+                s_binary_metadata_buffer, bytes_read, &metadata_len);
+            if (decode_status == PHX_CART_OK) {
+                phx_cart_metadata_t meta;
+                decode_status = phx_cart_metadata_decode(s_binary_metadata_buffer,
+                                                         metadata_len,
+                                                         &meta);
+                if (decode_status == PHX_CART_OK) {
+                    metadata_present = true;
+                    make_cart_metadata_summary_json(&meta, metadata_json, sizeof(metadata_json));
+                }
+            }
+        }
+    }
+
+    const char *decode_status_str =
+        bytes_read > 0 ? phx_cart_status_str(decode_status) : "NO_METADATA";
+
+    snprintf(buf, cap,
+             "{\"present\":%s,\"frontend\":\"%s\","
+             "\"tag\":{\"kind\":\"%s\",\"uid\":\"%s\"},"
+             "\"bytesRead\":%u,\"decodedBytes\":%u,"
+             "\"metadataPresent\":%s,\"decodeStatus\":\"%s\","
+             "\"metadata\":%s,\"nfcError\":%d,\"readError\":%d,"
+             "\"transport\":\"nfc_or_mock\","
+             "\"metadataCodec\":{\"ready\":true,\"binaryVersion\":%u,"
+             "\"selftest\":%s,\"encodedBytes\":%u,\"crc16Xmodem\":\"0x%04X\","
+             "\"status\":\"%s\"}}",
+             present ? "true" : "false",
+             phx_nfc_frontend_str(phx_nfc_active_frontend()),
+             nfc_tag_kind_str(tag.kind),
+             uid_hex,
+             (unsigned)bytes_read,
+             (unsigned)metadata_len,
+             metadata_present ? "true" : "false",
+             decode_status_str,
+             metadata_json,
+             (int)detect_err,
+             (int)read_err,
+             PHX_CART_BINARY_VERSION,
+             codec_ok ? "true" : "false",
+             (unsigned)codec_len,
+             codec_crc,
+             codec_status);
+}
+
+static const char *json_find_key(const char *json, size_t len, const char *key) {
+    size_t key_len = strlen(key);
+    for (size_t i = 0; i + key_len + 2 < len; ++i) {
+        if (json[i] != '"') continue;
+        if (memcmp(&json[i + 1], key, key_len) != 0) continue;
+        if (json[i + 1 + key_len] != '"') continue;
+        size_t j = i + 2 + key_len;
+        while (j < len && (json[j] == ' ' || json[j] == '\t')) j++;
+        if (j >= len || json[j] != ':') continue;
+        j++;
+        while (j < len && (json[j] == ' ' || json[j] == '\t')) j++;
+        return &json[j];
+    }
+    return NULL;
+}
+
+static bool json_copy_string_value(const char *start, size_t remaining,
+                                   char *dst, size_t dst_cap) {
+    if (!start || !dst || dst_cap == 0 || remaining == 0 || start[0] != '"') {
+        return false;
+    }
+    size_t i = 1;
+    size_t o = 0;
+    while (i < remaining && o + 1 < dst_cap) {
+        char c = start[i];
+        if (c == '"') {
+            dst[o] = 0;
+            return true;
+        }
+        if (c == '\\' && i + 1 < remaining) {
+            char n = start[i + 1];
+            switch (n) {
+                case 'n': c = '\n'; break;
+                case 't': c = '\t'; break;
+                case 'r': c = '\r'; break;
+                case '"': c = '"'; break;
+                case '\\': c = '\\'; break;
+                default: c = n; break;
+            }
+            i += 2;
+        } else {
+            i++;
+        }
+        dst[o++] = c;
+    }
+    dst[o] = 0;
+    return false;
+}
+
+static bool request_get_string_param(const phx_request_t *req, const char *key,
+                                     char *dst, size_t dst_cap) {
+    if (!req || !req->has_params) return false;
+    const char *value = json_find_key(req->params_ptr, req->params_len, key);
+    if (!value) return false;
+    size_t remaining = req->params_len - (size_t)(value - req->params_ptr);
+    return json_copy_string_value(value, remaining, dst, dst_cap);
+}
+
+static bool request_get_bool_param(const phx_request_t *req, const char *key, bool *out) {
+    if (!req || !req->has_params || !out) return false;
+    const char *value = json_find_key(req->params_ptr, req->params_len, key);
+    if (!value) return false;
+    size_t remaining = req->params_len - (size_t)(value - req->params_ptr);
+    if (remaining >= 4 && memcmp(value, "true", 4) == 0) {
+        *out = true;
+        return true;
+    }
+    if (remaining >= 5 && memcmp(value, "false", 5) == 0) {
+        *out = false;
+        return true;
+    }
+    return false;
+}
+
+static bool request_copy_scalar_param(const phx_request_t *req, const char *key,
+                                      char *dst, size_t dst_cap) {
+    if (!req || !req->has_params || !dst || dst_cap == 0) return false;
+    const char *value = json_find_key(req->params_ptr, req->params_len, key);
+    if (!value) return false;
+    size_t remaining = req->params_len - (size_t)(value - req->params_ptr);
+    if (remaining == 0) return false;
+    if (value[0] == '"') {
+        return json_copy_string_value(value, remaining, dst, dst_cap);
+    }
+
+    size_t o = 0;
+    while (o + 1 < dst_cap && o < remaining) {
+        char c = value[o];
+        if (c == ',' || c == '}' || c == ']' ||
+            c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+            break;
+        }
+        dst[o] = c;
+        o++;
+    }
+    dst[o] = 0;
+    return o > 0;
+}
+
+static bool request_get_u32_param(const phx_request_t *req, const char *key,
+                                  uint32_t *out) {
+    char tmp[24];
+    if (!out || !request_copy_scalar_param(req, key, tmp, sizeof(tmp))) return false;
+    char *end = NULL;
+    unsigned long value = strtoul(tmp, &end, 0);
+    if (!end || *end != 0 || value > UINT32_MAX) return false;
+    *out = (uint32_t)value;
+    return true;
+}
+
+static bool request_get_i64_param(const phx_request_t *req, const char *key,
+                                  int64_t *out) {
+    char tmp[32];
+    if (!out || !request_copy_scalar_param(req, key, tmp, sizeof(tmp))) return false;
+    char *end = NULL;
+    long long value = strtoll(tmp, &end, 0);
+    if (!end || *end != 0) return false;
+    *out = (int64_t)value;
+    return true;
+}
+
+static int hex_value(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+    if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+    return -1;
+}
+
+static bool decode_hex_fixed(const char *hex, uint8_t *out, size_t out_len) {
+    if (!hex || !out || strlen(hex) != out_len * 2u) return false;
+    for (size_t i = 0; i < out_len; ++i) {
+        int hi = hex_value(hex[i * 2u]);
+        int lo = hex_value(hex[i * 2u + 1u]);
+        if (hi < 0 || lo < 0) return false;
+        out[i] = (uint8_t)((hi << 4) | lo);
+    }
+    return true;
+}
+
+static bool request_get_hex_param(const phx_request_t *req, const char *key,
+                                  uint8_t *out, size_t out_len) {
+    char tmp[PHX_FW_SIGNATURE_LEN * 2 + 1];
+    if (out_len > PHX_FW_SIGNATURE_LEN) return false;
+    if (!request_get_string_param(req, key, tmp, sizeof(tmp))) return false;
+    return decode_hex_fixed(tmp, out, out_len);
+}
+
+static int base64_value(char c) {
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return 26 + (c - 'a');
+    if (c >= '0' && c <= '9') return 52 + (c - '0');
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    if (c == '=') return -2;
+    return -1;
+}
+
+static bool decode_base64(const char *src, uint8_t *out, size_t out_cap,
+                          size_t *out_len) {
+    if (!src || !out || !out_len) return false;
+    size_t written = 0;
+    int quad[4];
+    int q = 0;
+    bool saw_pad = false;
+
+    for (size_t i = 0; src[i]; ++i) {
+        int v = base64_value(src[i]);
+        if (v < -1) {
+            saw_pad = true;
+        } else if (v < 0) {
+            return false;
+        } else if (saw_pad) {
+            return false;
+        }
+        quad[q++] = v;
+        if (q != 4) continue;
+
+        if (quad[0] < 0 || quad[1] < 0 || (quad[2] == -2 && quad[3] != -2)) {
+            return false;
+        }
+        if (written + 3u > out_cap && quad[2] != -2 && quad[3] != -2) return false;
+        if (written + 2u > out_cap && quad[2] != -2 && quad[3] == -2) return false;
+        if (written + 1u > out_cap) return false;
+
+        uint32_t a = (uint32_t)quad[0];
+        uint32_t b = (uint32_t)quad[1];
+        uint32_t c = quad[2] == -2 ? 0u : (uint32_t)quad[2];
+        uint32_t d = quad[3] == -2 ? 0u : (uint32_t)quad[3];
+        uint32_t triple = (a << 18) | (b << 12) | (c << 6) | d;
+        out[written++] = (uint8_t)((triple >> 16) & 0xFFu);
+        if (quad[2] != -2) out[written++] = (uint8_t)((triple >> 8) & 0xFFu);
+        if (quad[3] != -2) out[written++] = (uint8_t)(triple & 0xFFu);
+        q = 0;
+    }
+
+    if (q != 0) return false;
+    *out_len = written;
+    return true;
+}
+
+static bool json_is_ws(char c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+static bool request_get_u8_array_param(const phx_request_t *req, const char *key,
+                                       uint8_t *out, size_t out_cap,
+                                       size_t *out_len) {
+    if (!req || !req->has_params || !out || !out_len) return false;
+    const char *value = json_find_key(req->params_ptr, req->params_len, key);
+    if (!value) return false;
+    size_t remaining = req->params_len - (size_t)(value - req->params_ptr);
+    size_t pos = 0;
+    size_t count = 0;
+    bool expect_value = true;
+
+    while (pos < remaining && json_is_ws(value[pos])) pos++;
+    if (pos >= remaining || value[pos] != '[') return false;
+    pos++;
+
+    while (pos < remaining) {
+        while (pos < remaining && json_is_ws(value[pos])) pos++;
+        if (pos >= remaining) return false;
+        if (value[pos] == ']') {
+            if (expect_value && count > 0) return false;
+            *out_len = count;
+            return true;
+        }
+        if (!expect_value) return false;
+        if (value[pos] < '0' || value[pos] > '9') return false;
+
+        unsigned value_u = 0;
+        while (pos < remaining && value[pos] >= '0' && value[pos] <= '9') {
+            value_u = value_u * 10u + (unsigned)(value[pos] - '0');
+            if (value_u > 255u) return false;
+            pos++;
+        }
+        if (count >= out_cap) return false;
+        out[count++] = (uint8_t)value_u;
+        expect_value = false;
+
+        while (pos < remaining && json_is_ws(value[pos])) pos++;
+        if (pos >= remaining) return false;
+        if (value[pos] == ',') {
+            expect_value = true;
+            pos++;
+        } else if (value[pos] == ']') {
+            *out_len = count;
+            return true;
+        } else {
+            return false;
+        }
+    }
+    return false;
+}
+
+static bool request_get_binary_metadata_param(const phx_request_t *req,
+                                              uint8_t *out,
+                                              size_t out_cap,
+                                              size_t *out_len,
+                                              const char **source_out) {
+    if (request_get_u8_array_param(req, "binaryMetadata", out, out_cap, out_len)) {
+        if (source_out) *source_out = "binaryMetadata";
+        return true;
+    }
+
+    char b64[PHX_NFC_B64_MAX];
+    if (request_get_string_param(req, "binaryMetadataBase64", b64, sizeof(b64)) ||
+        request_get_string_param(req, "metadataBase64", b64, sizeof(b64))) {
+        if (!decode_base64(b64, out, out_cap, out_len)) return false;
+        if (source_out) *source_out = "base64";
+        return true;
+    }
+    return false;
+}
+
+static void json_escape_value(const char *src, char *dst, size_t dst_cap) {
+    if (!dst || dst_cap == 0) return;
+    if (!src) src = "";
+    size_t o = 0;
+    for (size_t i = 0; src[i] && o + 1 < dst_cap; ++i) {
+        unsigned char c = (unsigned char)src[i];
+        const char *esc = NULL;
+        switch (c) {
+            case '"': esc = "\\\""; break;
+            case '\\': esc = "\\\\"; break;
+            case '\n': esc = "\\n"; break;
+            case '\r': esc = "\\r"; break;
+            case '\t': esc = "\\t"; break;
+            default: break;
+        }
+        if (esc) {
+            for (size_t k = 0; esc[k] && o + 1 < dst_cap; ++k) {
+                dst[o++] = esc[k];
+            }
+        } else if (c >= 0x20) {
+            dst[o++] = (char)c;
+        }
+    }
+    dst[o] = 0;
+}
+
+static void make_settings_result(char *buf, size_t cap) {
+    char locale[PHX_SETTINGS_MAX_VALUE_LEN] = "en-US";
+    char timezone[PHX_SETTINGS_MAX_VALUE_LEN] = "UTC";
+    char qc_date[PHX_SETTINGS_MAX_VALUE_LEN] = {0};
+    size_t len = 0;
+    uint8_t wifi_enabled = 0;
+
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "locale", locale, sizeof(locale), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "timezone", timezone, sizeof(timezone), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_QC, "qcDate", qc_date, sizeof(qc_date), &len);
+    phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "wifiEnabled", &wifi_enabled);
+
+    char locale_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char timezone_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char qc_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char qc_field[PHX_SETTINGS_MAX_VALUE_LEN * 2 + 4];
+    json_escape_value(locale, locale_json, sizeof(locale_json));
+    json_escape_value(timezone, timezone_json, sizeof(timezone_json));
+    json_escape_value(qc_date, qc_json, sizeof(qc_json));
+    if (qc_date[0]) {
+        snprintf(qc_field, sizeof(qc_field), "\"%s\"", qc_json);
+    } else {
+        snprintf(qc_field, sizeof(qc_field), "null");
+    }
+
+    snprintf(buf, cap,
+             "{\"settings\":{\"locale\":\"%s\",\"timezone\":\"%s\","
+             "\"qcDate\":%s,\"wifiEnabled\":%s},\"source\":\"nvs_with_defaults\"}",
+             locale_json,
+             timezone_json,
+             qc_field,
+             wifi_enabled ? "true" : "false");
+}
+
+static void make_settings_write_result(const phx_request_t *req, char *buf, size_t cap) {
+    char value[PHX_SETTINGS_MAX_VALUE_LEN];
+    bool bool_value = false;
+    uint8_t written = 0;
+    esp_err_t first_err = ESP_OK;
+
+    if (request_get_string_param(req, "locale", value, sizeof(value))) {
+        esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "locale", value);
+        if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+        if (e == ESP_OK) written++;
+    }
+    if (request_get_string_param(req, "timezone", value, sizeof(value))) {
+        esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "timezone", value);
+        if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+        if (e == ESP_OK) written++;
+    }
+    if (request_get_string_param(req, "qcDate", value, sizeof(value))) {
+        esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_QC, "qcDate", value);
+        if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+        if (e == ESP_OK) written++;
+    }
+    if (request_get_bool_param(req, "wifiEnabled", &bool_value)) {
+        esp_err_t e = phx_settings_set_u8(PHX_SETTINGS_GROUP_USER, "wifiEnabled",
+                                          bool_value ? 1u : 0u);
+        if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+        if (e == ESP_OK) written++;
+    }
+
+    bool accepted = written > 0 && first_err == ESP_OK;
+    snprintf(buf, cap,
+             "{\"accepted\":%s,\"persisted\":%s,\"written\":%u,\"lastError\":%d}",
+             accepted ? "true" : "false",
+             first_err == ESP_OK && written > 0 ? "true" : "false",
+             written,
+             written > 0 ? (int)first_err : (int)ESP_ERR_INVALID_ARG);
+}
+
+static void make_wifi_status_result(char *buf, size_t cap) {
+    phx_wifi_status_t st = phx_wifi_get_status();
+    char ssid_json[PHX_WIFI_SSID_MAX_LEN * 2 + 2];
+    char ip_json[sizeof(st.ip_address) * 2 + 2];
+    char ssid_field[PHX_WIFI_SSID_MAX_LEN * 2 + 4];
+    char ip_field[sizeof(st.ip_address) * 2 + 4];
+    json_escape_value(st.ssid, ssid_json, sizeof(ssid_json));
+    json_escape_value(st.ip_address, ip_json, sizeof(ip_json));
+    if (st.ssid[0]) snprintf(ssid_field, sizeof(ssid_field), "\"%s\"", ssid_json);
+    else snprintf(ssid_field, sizeof(ssid_field), "null");
+    if (st.ip_address[0]) snprintf(ip_field, sizeof(ip_field), "\"%s\"", ip_json);
+    else snprintf(ip_field, sizeof(ip_field), "null");
+    snprintf(buf, cap,
+             "{\"enabled\":true,\"state\":\"%s\",\"connected\":%s,"
+             "\"ssid\":%s,\"ip\":%s,\"rssi\":%d,\"channel\":%u,"
+             "\"haveCredentials\":%s,\"lastError\":%d}",
+             phx_wifi_state_str(st.state),
+             st.state == PHX_WIFI_STATE_CONNECTED ? "true" : "false",
+             ssid_field,
+             ip_field,
+             (int)st.rssi,
+             (unsigned)st.channel,
+             st.have_credentials ? "true" : "false",
+             (int)st.last_error);
+}
+
+static void make_wifi_action_result(esp_err_t err, char *buf, size_t cap) {
+    snprintf(buf, cap, "{\"accepted\":%s,\"error\":%d}", err == ESP_OK ? "true" : "false", (int)err);
+}
+
+static void make_logs_result(char *buf, size_t cap) {
+    uint32_t head = phx_audit_head_seq();
+    uint32_t count = phx_audit_count();
+    uint32_t take = count > 6 ? 6 : count;
+    uint32_t first = head >= take ? head - take : 0;
+    size_t pos = 0;
+    int n = snprintf(buf + pos, cap - pos,
+                     "{\"head\":%u,\"count\":%u,\"events\":[",
+                     (unsigned)head,
+                     (unsigned)count);
+    if (n < 0 || (size_t)n >= cap - pos) {
+        if (cap) buf[0] = 0;
+        return;
+    }
+    pos += (size_t)n;
+
+    for (uint32_t seq = first; seq < head && pos + 2 < cap; ++seq) {
+        phx_audit_event_t ev;
+        if (phx_audit_read(seq, &ev) != ESP_OK) continue;
+        char detail[PHX_AUDIT_DETAIL_LEN * 2];
+        json_escape_value(ev.detail, detail, sizeof(detail));
+        n = snprintf(buf + pos, cap - pos,
+                     "%s{\"seq\":%u,\"kind\":\"%s\",\"severity\":\"%s\","
+                     "\"code\":%u,\"uptimeMs\":%u,\"detail\":\"%s\"}",
+                     seq == first ? "" : ",",
+                     (unsigned)ev.seq,
+                     phx_audit_kind_str(ev.kind),
+                     phx_audit_severity_str(ev.severity),
+                     (unsigned)ev.code,
+                     (unsigned)ev.uptime_ms,
+                     detail);
+        if (n < 0 || (size_t)n >= cap - pos) break;
+        pos += (size_t)n;
+    }
+    snprintf(buf + pos, cap - pos, "],\"complete\":true}");
+}
+
+static bool make_cartridge_store_result(const phx_request_t *req,
+                                        char *buf,
+                                        size_t cap,
+                                        const char **error_code,
+                                        char *error_message,
+                                        size_t error_message_cap) {
+    if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+    if (error_message && error_message_cap) {
+        snprintf(error_message, error_message_cap, "missing binaryMetadata");
+    }
+
+    size_t byte_count = 0;
+    const char *source = "unknown";
+    if (!request_get_binary_metadata_param(req,
+                                           s_binary_metadata_buffer,
+                                           sizeof(s_binary_metadata_buffer),
+                                           &byte_count,
+                                           &source)) {
+        return false;
+    }
+    if (byte_count == 0) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "empty cartridge metadata");
+        }
+        return false;
+    }
+
+    size_t metadata_len = 0;
+    phx_cart_status_t status = phx_cart_metadata_total_length_from_header(
+        s_binary_metadata_buffer, byte_count, &metadata_len);
+    if (status != PHX_CART_OK) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "metadata header %s",
+                     phx_cart_status_str(status));
+        }
+        return false;
+    }
+
+    phx_cart_metadata_t meta;
+    status = phx_cart_metadata_decode(s_binary_metadata_buffer, metadata_len, &meta);
+    if (status != PHX_CART_OK) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "metadata decode %s",
+                     phx_cart_status_str(status));
+        }
+        return false;
+    }
+
+    esp_err_t e = phx_nfc_write_cartridge_metadata(s_binary_metadata_buffer, metadata_len);
+    if (e != ESP_OK) {
+        if (error_code) {
+            *error_code = (e == ESP_ERR_NOT_SUPPORTED) ? PHX_ERR_NOT_SUPPORTED : PHX_ERR_IO_ERROR;
+        }
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "metadata storage write failed");
+        }
+        return false;
+    }
+
+    phx_audit_append(PHX_AUDIT_USER_DEFINED, PHX_AUDIT_SEVERITY_INFO,
+                     (uint32_t)metadata_len, "cartridge metadata stored");
+
+    char metadata_json[768];
+    make_cart_metadata_summary_json(&meta, metadata_json, sizeof(metadata_json));
+    snprintf(buf, cap,
+             "{\"stored\":true,\"source\":\"%s\",\"bytesReceived\":%u,"
+             "\"bytesStored\":%u,\"decodeStatus\":\"OK\",\"metadata\":%s}",
+             source,
+             (unsigned)byte_count,
+             (unsigned)metadata_len,
+             metadata_json);
+    return true;
+}
+
+static bool make_cartridge_clear_result(char *buf,
+                                        size_t cap,
+                                        const char **error_code,
+                                        char *error_message,
+                                        size_t error_message_cap) {
+    esp_err_t e = phx_nfc_clear_cartridge_metadata();
+    if (e != ESP_OK) {
+        if (error_code) {
+            *error_code = (e == ESP_ERR_NOT_SUPPORTED) ? PHX_ERR_NOT_SUPPORTED : PHX_ERR_IO_ERROR;
+        }
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "cartridge metadata clear failed");
+        }
+        return false;
+    }
+    phx_cart_mount_eject();
+    phx_audit_append(PHX_AUDIT_USER_DEFINED, PHX_AUDIT_SEVERITY_INFO,
+                     0, "cartridge metadata cleared");
+    snprintf(buf, cap, "{\"cleared\":true,\"frontend\":\"%s\"}",
+             phx_nfc_frontend_str(phx_nfc_active_frontend()));
+    return true;
+}
+
+static void envelope_put_handler_result(const char *req_id, int n,
+                                        const char *result) {
+    if (n < 0) {
+        envelope_put_error(req_id, PHX_ERR_IO_ERROR, "handler failed");
+        return;
+    }
+    envelope_put_response(req_id, result ? result : "{}");
+}
+
+static bool ota_component_from_string(const char *value, phx_ota_component_t *out) {
+    if (!value || !out) return false;
+    if (strcmp(value, "reader") == 0) {
+        *out = PHX_OTA_COMP_READER;
+        return true;
+    }
+    if (strcmp(value, "display") == 0) {
+        *out = PHX_OTA_COMP_DISPLAY;
+        return true;
+    }
+    if (strcmp(value, "bootloader") == 0) {
+        *out = PHX_OTA_COMP_BOOTLOADER;
+        return true;
+    }
+    if (strcmp(value, "partition_table") == 0 || strcmp(value, "partitionTable") == 0) {
+        *out = PHX_OTA_COMP_PARTITION_TABLE;
+        return true;
+    }
+    return false;
+}
+
+static bool get_string_param_alias(const phx_request_t *req,
+                                   const char *a, const char *b,
+                                   char *dst, size_t dst_cap) {
+    if (request_get_string_param(req, a, dst, dst_cap)) return true;
+    return b && request_get_string_param(req, b, dst, dst_cap);
+}
+
+static bool get_u32_param_alias(const phx_request_t *req,
+                                const char *a, const char *b,
+                                uint32_t *out) {
+    if (request_get_u32_param(req, a, out)) return true;
+    return b && request_get_u32_param(req, b, out);
+}
+
+static bool get_i64_param_alias(const phx_request_t *req,
+                                const char *a, const char *b,
+                                int64_t *out) {
+    if (request_get_i64_param(req, a, out)) return true;
+    return b && request_get_i64_param(req, b, out);
+}
+
+static bool ota_manifest_fill_image_from_request(const phx_request_t *req,
+                                                 const char *prefix,
+                                                 phx_ota_component_t component,
+                                                 phx_ota_image_meta_t *img) {
+    char key[48];
+    uint32_t value = 0;
+
+    snprintf(key, sizeof(key), "%sSize", prefix);
+    if (!request_get_u32_param(req, key, &value)) {
+        return true;
+    }
+    if (!img || value == 0) return false;
+    memset(img, 0, sizeof(*img));
+    img->component = component;
+    img->image_size = value;
+    img->present = true;
+
+    snprintf(key, sizeof(key), "%sSha256", prefix);
+    if (!request_get_hex_param(req, key, img->sha256, sizeof(img->sha256))) {
+        snprintf(key, sizeof(key), "%sSHA256", prefix);
+        if (!request_get_hex_param(req, key, img->sha256, sizeof(img->sha256))) {
+            return false;
+        }
+    }
+
+    snprintf(key, sizeof(key), "%sFlashOffset", prefix);
+    request_get_u32_param(req, key, &img->flash_offset);
+    snprintf(key, sizeof(key), "%sSecureVersion", prefix);
+    request_get_u32_param(req, key, &img->secure_version);
+    snprintf(key, sizeof(key), "%sCompression", prefix);
+    if (request_get_u32_param(req, key, &value)) img->compression = (uint8_t)value;
+    snprintf(key, sizeof(key), "%sRollback", prefix);
+    if (request_get_u32_param(req, key, &value)) img->rollback_policy = (uint8_t)value;
+    return true;
+}
+
+static bool ota_manifest_from_request(const phx_request_t *req,
+                                      phx_ota_manifest_t *manifest) {
+    if (!req || !manifest) return false;
+    memset(manifest, 0, sizeof(*manifest));
+
+    uint32_t format_version = 1;
+    get_u32_param_alias(req, "formatVersion", "format_version", &format_version);
+    if (format_version > UINT16_MAX) return false;
+    manifest->format_version = (uint16_t)format_version;
+
+    if (!get_string_param_alias(req, "product", NULL,
+                                manifest->product, sizeof(manifest->product))) {
+        strncpy(manifest->product, PHX_READER_DEVICE_ID, sizeof(manifest->product) - 1);
+    }
+    if (!get_string_param_alias(req, "version", NULL,
+                                manifest->version, sizeof(manifest->version))) {
+        return false;
+    }
+    get_string_param_alias(req, "minVersion", "min_version",
+                           manifest->min_version, sizeof(manifest->min_version));
+    get_u32_param_alias(req, "hardwareMask", "hardware_mask", &manifest->hardware_mask);
+    get_i64_param_alias(req, "createdAt", "created_at", &manifest->created_at_unix);
+
+    if (!ota_manifest_fill_image_from_request(req, "reader", PHX_OTA_COMP_READER,
+                                              &manifest->images[PHX_OTA_COMP_READER])) {
+        return false;
+    }
+    if (!ota_manifest_fill_image_from_request(req, "display", PHX_OTA_COMP_DISPLAY,
+                                              &manifest->images[PHX_OTA_COMP_DISPLAY])) {
+        return false;
+    }
+    if (!ota_manifest_fill_image_from_request(req, "bootloader", PHX_OTA_COMP_BOOTLOADER,
+                                              &manifest->images[PHX_OTA_COMP_BOOTLOADER])) {
+        return false;
+    }
+    if (!ota_manifest_fill_image_from_request(req, "partitionTable",
+                                              PHX_OTA_COMP_PARTITION_TABLE,
+                                              &manifest->images[PHX_OTA_COMP_PARTITION_TABLE])) {
+        return false;
+    }
+
+    for (int i = 0; i < PHX_OTA_COMP_COUNT; ++i) {
+        if (manifest->images[i].present) return true;
+    }
+    return false;
+}
+
+static void make_firmware_status_result(char *buf, size_t cap) {
+    phx_boot_status_t boot = phx_boot_status();
+    phx_ota_t *ota = phx_boot_ota();
+    if (!ota) {
+        snprintf(buf, cap,
+                 "{\"enabled\":false,\"status\":\"FAIL\",\"phase\":\"unavailable\","
+                 "\"progress\":0.0,\"current\":\"%s\",\"lastError\":\"NO_BACKEND\","
+                 "\"otaBackendInstalled\":%s}",
+                 PHX_PROTO_VERSION,
+                 boot.ota_backend_installed ? "true" : "false");
+        return;
+    }
+
+    phx_ota_state_t state = phx_ota_state(ota);
+    phx_ota_status_value_t status = phx_ota_status(ota);
+    phx_ota_err_t err = phx_ota_last_error(ota);
+    snprintf(buf, cap,
+             "{\"enabled\":true,\"status\":\"%s\",\"phase\":\"%s\","
+             "\"progress\":%.3f,\"current\":\"%s\",\"lastError\":\"%s\","
+             "\"otaBackendInstalled\":%s}",
+             phx_ota_status_str(status),
+             phx_ota_state_str(state),
+             (double)phx_ota_progress_fraction(ota),
+             PHX_PROTO_VERSION,
+             phx_ota_err_str(err),
+             boot.ota_backend_installed ? "true" : "false");
+}
+
+static const char *ota_err_to_envelope_code(phx_ota_err_t err) {
+    switch (err) {
+        case PHX_OTA_OK:
+            return NULL;
+        case PHX_OTA_ERR_NULL:
+        case PHX_OTA_ERR_INVALID_STATE:
+        case PHX_OTA_ERR_WRONG_PRODUCT:
+        case PHX_OTA_ERR_WRONG_HARDWARE:
+        case PHX_OTA_ERR_DOWNGRADE_REFUSED:
+        case PHX_OTA_ERR_SIGNATURE_INVALID:
+        case PHX_OTA_ERR_SHA256_MISMATCH:
+        case PHX_OTA_ERR_BAD_OFFSET:
+        case PHX_OTA_ERR_TOO_LARGE:
+        case PHX_OTA_ERR_UNKNOWN_COMPONENT:
+            return PHX_ERR_UPDATE_INVALID;
+        case PHX_OTA_ERR_TIMEOUT:
+            return PHX_ERR_TIMEOUT;
+        case PHX_OTA_ERR_BATTERY_LOW:
+            return PHX_ERR_BUSY;
+        case PHX_OTA_ERR_NO_BACKEND:
+        case PHX_OTA_ERR_WRITE_FAILED:
+        case PHX_OTA_ERR_DISPLAY_FAILED:
+        default:
+            return PHX_ERR_UPDATE_FAILED;
+    }
+}
+
+static bool firmware_signature_param(const phx_request_t *req,
+                                     uint8_t signature[PHX_FW_SIGNATURE_LEN],
+                                     bool *present_out) {
+    char hex[PHX_FW_SIGNATURE_LEN * 2 + 1];
+    if (present_out) *present_out = false;
+    if (!get_string_param_alias(req, "signature", "signatureHex", hex, sizeof(hex))) {
+        return true;
+    }
+    if (present_out) *present_out = true;
+    return decode_hex_fixed(hex, signature, PHX_FW_SIGNATURE_LEN);
+}
+
+static void firmware_upload_status_response(const phx_request_t *req,
+                                            const char *action,
+                                            phx_ota_t *ota,
+                                            uint32_t bytes) {
+    char result[448];
+    snprintf(result, sizeof(result),
+             "{\"accepted\":true,\"action\":\"%s\",\"bytes\":%u,"
+             "\"status\":\"%s\",\"phase\":\"%s\",\"progress\":%.3f}",
+             action,
+             (unsigned)bytes,
+             phx_ota_status_str(phx_ota_status(ota)),
+             phx_ota_state_str(phx_ota_state(ota)),
+             (double)phx_ota_progress_fraction(ota));
+    envelope_put_response(req->req_id, result);
+}
+
+static void handle_firmware_upload_request(const phx_request_t *req) {
+    phx_ota_t *ota = phx_boot_ota();
+    if (!ota) {
+        envelope_put_error(req->req_id, PHX_ERR_UPDATE_FAILED, "OTA backend unavailable");
+        return;
+    }
+
+    char action[16];
+    if (!request_get_string_param(req, "action", action, sizeof(action))) {
+        envelope_put_error(req->req_id, PHX_ERR_INVALID_PARAM,
+                           "firmware upload action required");
+        return;
+    }
+
+    if (strcmp(action, "begin") == 0) {
+        phx_ota_manifest_t manifest;
+        if (!ota_manifest_from_request(req, &manifest)) {
+            envelope_put_error(req->req_id, PHX_ERR_INVALID_PARAM,
+                               "invalid firmware manifest fields");
+            return;
+        }
+
+        phx_ota_err_t err = phx_ota_check_started(ota);
+        if (err == PHX_OTA_OK) err = phx_ota_mark_available(ota, &manifest);
+        if (err != PHX_OTA_OK) {
+            envelope_put_error(req->req_id, ota_err_to_envelope_code(err), phx_ota_err_str(err));
+            return;
+        }
+
+        uint8_t signature[PHX_FW_SIGNATURE_LEN];
+        bool have_signature = false;
+        if (!firmware_signature_param(req, signature, &have_signature)) {
+            envelope_put_error(req->req_id, PHX_ERR_INVALID_PARAM,
+                               "invalid firmware signature hex");
+            return;
+        }
+        if (have_signature) {
+            err = phx_ota_verify_manifest_signature(ota, &manifest,
+                                                    signature, sizeof(signature));
+            if (err != PHX_OTA_OK) {
+                envelope_put_error(req->req_id, ota_err_to_envelope_code(err),
+                                   phx_ota_err_str(err));
+                return;
+            }
+        }
+
+        err = phx_ota_begin_upload(ota, req->req_id, &manifest);
+        if (err != PHX_OTA_OK) {
+            envelope_put_error(req->req_id, ota_err_to_envelope_code(err), phx_ota_err_str(err));
+            return;
+        }
+        firmware_upload_status_response(req, "begin", ota, 0);
+        return;
+    }
+
+    if (strcmp(action, "chunk") == 0) {
+        char component_name[24];
+        phx_ota_component_t component;
+        uint32_t offset = 0;
+        char b64[PHX_FW_UPLOAD_B64_MAX + 1];
+        uint8_t bytes[PHX_FW_UPLOAD_CHUNK_MAX];
+        size_t byte_count = 0;
+
+        if (!request_get_string_param(req, "component", component_name, sizeof(component_name)) ||
+            !ota_component_from_string(component_name, &component) ||
+            !request_get_u32_param(req, "offset", &offset) ||
+            !get_string_param_alias(req, "data", "dataB64", b64, sizeof(b64)) ||
+            !decode_base64(b64, bytes, sizeof(bytes), &byte_count) ||
+            byte_count == 0) {
+            envelope_put_error(req->req_id, PHX_ERR_INVALID_PARAM,
+                               "invalid firmware chunk fields");
+            return;
+        }
+
+        phx_ota_err_t err =
+            phx_ota_feed_chunk(ota, component, offset, bytes, (uint32_t)byte_count);
+        if (err != PHX_OTA_OK) {
+            envelope_put_error(req->req_id, ota_err_to_envelope_code(err), phx_ota_err_str(err));
+            return;
+        }
+        firmware_upload_status_response(req, "chunk", ota, (uint32_t)byte_count);
+        return;
+    }
+
+    if (strcmp(action, "finish") == 0) {
+        uint8_t signature[PHX_FW_SIGNATURE_LEN];
+        bool have_signature = false;
+        if (!firmware_signature_param(req, signature, &have_signature)) {
+            envelope_put_error(req->req_id, PHX_ERR_INVALID_PARAM,
+                               "invalid firmware signature hex");
+            return;
+        }
+        phx_ota_err_t err = phx_ota_finish_upload(
+            ota,
+            have_signature ? signature : NULL,
+            have_signature ? (uint32_t)sizeof(signature) : 0u);
+        if (err != PHX_OTA_OK) {
+            envelope_put_error(req->req_id, ota_err_to_envelope_code(err), phx_ota_err_str(err));
+            return;
+        }
+        firmware_upload_status_response(req, "finish", ota, 0);
+        return;
+    }
+
+    if (strcmp(action, "abort") == 0) {
+        phx_ota_abort(ota, PHX_OTA_ERR_INVALID_STATE);
+        firmware_upload_status_response(req, "abort", ota, 0);
+        return;
+    }
+
+    envelope_put_error(req->req_id, PHX_ERR_INVALID_PARAM,
+                       "unknown firmware upload action");
+}
+
+static void handle_firmware_apply_request(const phx_request_t *req) {
+    phx_ota_t *ota = phx_boot_ota();
+    if (!ota) {
+        envelope_put_error(req->req_id, PHX_ERR_UPDATE_FAILED, "OTA backend unavailable");
+        return;
+    }
+
+    char mode_value[16] = "delayed";
+    if (!request_get_string_param(req, "mode", mode_value, sizeof(mode_value))) {
+        request_get_string_param(req, "installMode", mode_value, sizeof(mode_value));
+    }
+    if (strcmp(mode_value, "delayed") != 0 && strcmp(mode_value, "now") != 0) {
+        envelope_put_error(req->req_id, PHX_ERR_INVALID_PARAM,
+                           "firmware apply mode must be now or delayed");
+        return;
+    }
+
+    phx_ota_apply_mode_t mode = strcmp(mode_value, "now") == 0
+                                    ? PHX_OTA_APPLY_NOW
+                                    : PHX_OTA_APPLY_DELAYED;
+    phx_ota_err_t err = phx_ota_apply(ota, mode);
+    if (err != PHX_OTA_OK) {
+        envelope_put_error(req->req_id, ota_err_to_envelope_code(err), phx_ota_err_str(err));
+        return;
+    }
+
+    char result[384];
+    snprintf(result, sizeof(result),
+             "{\"accepted\":true,\"mode\":\"%s\",\"status\":\"%s\","
+             "\"phase\":\"%s\",\"progress\":%.3f}",
+             mode_value,
+             phx_ota_status_str(phx_ota_status(ota)),
+             phx_ota_state_str(phx_ota_state(ota)),
+             (double)phx_ota_progress_fraction(ota));
+    envelope_put_response(req->req_id, result);
+}
+
+static void handle_host_envelope(const char *line) {
+    phx_request_t req;
+    phx_env_status_t parsed = phx_envelope_parse_request(line, strlen(line), &req);
+    if (parsed != PHX_ENV_OK) {
+        envelope_put_error("", PHX_ERR_INVALID_PARAM, "invalid envelope request");
+        return;
+    }
+
+    char result[3072];
+    if (strcmp(req.method, "phx_device_hello") == 0 ||
+        strcmp(req.method, "phx_device_status") == 0 ||
+        strcmp(req.method, PHX_M_DEVICE_SELECT) == 0) {
+        make_status_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_BATTERY_READ) == 0) {
+        make_battery_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, "phx_system_selftest") == 0) {
+        phx_audit_append(PHX_AUDIT_SELFTEST, PHX_AUDIT_SEVERITY_INFO, 0,
+                         "envelope selftest");
+        make_selftest_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_CALIBRATION_READ) == 0) {
+        make_calibration_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_CALIBRATION_RUN) == 0) {
+        if (calibration_busy || measurement_busy) {
+            envelope_put_error(req.req_id, PHX_ERR_BUSY, "device busy");
+            return;
+        }
+        xTaskCreate(calibration_task, "calibration", 4096, NULL, 5, NULL);
+        envelope_put_response(req.req_id, "{\"accepted\":true,\"state\":\"calibrating\"}");
+    } else if (strcmp(req.method, PHX_M_FACTORY_TEST_START) == 0) {
+        int n = phx_cmd_factory_test_start(result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_FACTORY_TEST_STATUS) == 0) {
+        int n = phx_cmd_factory_test_status(result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_FACTORY_TEST_ABORT) == 0) {
+        int n = phx_cmd_factory_test_abort(result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_IMAGE_CAPTURE) == 0) {
+        display_set_state(PHX_DISPLAY_STATE_CAPTURING);
+        snprintf(result, sizeof(result),
+                 "{\"image\":{\"width\":1600,\"height\":1200,"
+                 "\"format\":\"stub_grayscale_or_rgb\",\"calibrated\":%s},"
+                 "\"cameraPrimary\":\"%s\",\"cameraAlternate\":\"%s\"}",
+                 calibration.valid ? "true" : "false",
+                 PHX_CAMERA_PRIMARY,
+                 PHX_CAMERA_ALTERNATE);
+        envelope_put_response(req.req_id, result);
+        display_set_state(PHX_DISPLAY_STATE_IDLE);
+    } else if (strcmp(req.method, PHX_M_MEASUREMENT_RUN) == 0) {
+        if (measurement_busy || calibration_busy) {
+            envelope_put_error(req.req_id, PHX_ERR_BUSY, "device busy");
+            return;
+        }
+        xTaskCreate(run_measurement_task, "measurement", 6144, NULL, 5, NULL);
+        envelope_put_response(req.req_id, "{\"accepted\":true,\"state\":\"measuring\"}");
+    } else if (strcmp(req.method, PHX_M_CARTRIDGE_NFC_READ) == 0) {
+        make_nfc_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_CARTRIDGE_NFC_WRITE) == 0 ||
+               strcmp(req.method, PHX_M_CARTRIDGE_STORE_BINARY) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96];
+        if (!make_cartridge_store_result(&req, result, sizeof(result),
+                                         &error_code,
+                                         error_message,
+                                         sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_CARTRIDGE_CLEAR_STORAGE) == 0) {
+        const char *error_code = PHX_ERR_IO_ERROR;
+        char error_message[96] = "cartridge metadata clear failed";
+        if (!make_cartridge_clear_result(result, sizeof(result),
+                                         &error_code,
+                                         error_message,
+                                         sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_CARTRIDGE_STATUS) == 0) {
+        int n = phx_cmd_cartridge_status(result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_LED_INDICATION) == 0) {
+        display_set_state(PHX_DISPLAY_STATE_LED_TEST);
+        envelope_put_response(req.req_id, "{\"accepted\":true,\"state\":\"led_test\"}");
+        display_set_state(PHX_DISPLAY_STATE_IDLE);
+    } else if (strcmp(req.method, PHX_M_FIRMWARE_UPLOAD) == 0) {
+        handle_firmware_upload_request(&req);
+    } else if (strcmp(req.method, PHX_M_FIRMWARE_APPLY) == 0) {
+        handle_firmware_apply_request(&req);
+    } else if (strcmp(req.method, PHX_M_FIRMWARE_STATUS) == 0) {
+        make_firmware_status_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_FIRMWARE_AVAILABLE_VERSION) == 0) {
+        envelope_put_response(req.req_id,
+                              "{\"available\":false,\"current\":\"" PHX_PROTO_VERSION "\","
+                              "\"target\":null,\"source\":\"local_stub\"}");
+    } else if (strcmp(req.method, PHX_M_FIRMWARE_RELEASE_NOTES) == 0) {
+        envelope_put_response(req.req_id,
+                              "{\"releaseNotes\":[],\"source\":\"phoenix_build_metadata_stub\"}");
+    } else if (strcmp(req.method, PHX_M_FIRMWARE_LAST_UPDATE_TIME) == 0) {
+        envelope_put_response(req.req_id, "{\"lastUpdateTime\":null,\"source\":\"not_persisted_yet\"}");
+    } else if (strcmp(req.method, PHX_M_ASSAY_LIST) == 0) {
+        int n = phx_cmd_assay_list(result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_ASSAY_GET) == 0) {
+        char code[32] = {0};
+        if (!request_get_string_param(&req, "code", code, sizeof(code))) {
+            envelope_put_error(req.req_id, PHX_ERR_INVALID_PARAM, "missing assay code");
+            return;
+        }
+        int n = phx_cmd_assay_get(code, result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_SETTINGS_READ) == 0 ||
+               strcmp(req.method, PHX_M_SETTINGS_READ_QC) == 0) {
+        make_settings_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_SETTINGS_WRITE) == 0) {
+        make_settings_write_result(&req, result, sizeof(result));
+        phx_audit_append(PHX_AUDIT_SETTING_CHANGED, PHX_AUDIT_SEVERITY_INFO, 0,
+                         "settings write");
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RTC_WRITE) == 0) {
+        int64_t unix_seconds = 0;
+        if (!get_i64_param_alias(&req, "unix_seconds", "unixSeconds", &unix_seconds)) {
+            envelope_put_error(req.req_id, PHX_ERR_INVALID_PARAM, "missing unix_seconds");
+            return;
+        }
+        int n = phx_cmd_rtc_set(unix_seconds, result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_RTC_READ) == 0) {
+        int n = phx_cmd_rtc_get(result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_WIFI_STATUS) == 0) {
+        make_wifi_status_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_WIFI_SCAN_ENABLE) == 0) {
+        bool enabled = true;
+        request_get_bool_param(&req, "enabled", &enabled);
+        esp_err_t e = enabled ? phx_wifi_scan_start() : phx_wifi_scan_stop();
+        make_wifi_action_result(e, result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_WIFI_CREDENTIALS_SET) == 0) {
+        char ssid[PHX_WIFI_SSID_MAX_LEN + 1] = {0};
+        char pass[PHX_WIFI_PASS_MAX_LEN + 1] = {0};
+        bool have_ssid = request_get_string_param(&req, "ssid", ssid, sizeof(ssid));
+        request_get_string_param(&req, "password", pass, sizeof(pass));
+        esp_err_t e = have_ssid ? phx_wifi_credentials_set(ssid, pass[0] ? pass : NULL)
+                                : ESP_ERR_INVALID_ARG;
+        if (e == ESP_OK) {
+            phx_audit_append(PHX_AUDIT_SETTING_CHANGED, PHX_AUDIT_SEVERITY_INFO, 0,
+                             "wifi credentials set");
+        }
+        make_wifi_action_result(e, result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_WIFI_CONNECT) == 0) {
+        esp_err_t e = phx_wifi_connect();
+        make_wifi_action_result(e, result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_WIFI_DISCONNECT) == 0) {
+        esp_err_t e = phx_wifi_disconnect();
+        make_wifi_action_result(e, result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_WIFI_CREDENTIALS_CLEAR) == 0) {
+        esp_err_t e = phx_wifi_credentials_clear();
+        if (e == ESP_OK) {
+            phx_audit_append(PHX_AUDIT_SETTING_CHANGED, PHX_AUDIT_SEVERITY_INFO, 0,
+                             "wifi credentials cleared");
+        }
+        make_wifi_action_result(e, result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_LOGS_DOWNLOAD) == 0) {
+        make_logs_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_SYSTEM_FACTORY_RESET) == 0) {
+        envelope_put_response(req.req_id, "{\"accepted\":false,\"reason\":\"not_enabled_in_stub\"}");
+    } else if (strcmp(req.method, PHX_M_DEVICE_UNSELECT) == 0 ||
+               strcmp(req.method, PHX_M_PROGRESS_SUBSCRIBE) == 0 ||
+               strcmp(req.method, PHX_M_PROGRESS_UNSUBSCRIBE) == 0) {
+        envelope_put_response(req.req_id, "{\"accepted\":true}");
+    } else {
+        envelope_put_error(req.req_id, PHX_ERR_NOT_SUPPORTED, "method not supported yet");
+    }
+}
+
+static void handle_host_command(char *line) {
+    phx_power_notify_activity((uint32_t)uptime_ms());
+    line[strcspn(line, "\r\n")] = 0;
+
+    if (line[0] == '{') {
+        handle_host_envelope(line);
+        return;
+    }
+
+    if (strcmp(line, PHX_CMD_HELLO) == 0) {
+        json_event(PHX_EVT_BOOT, "phoenix_reader clean-room firmware " PHX_PROTO_VERSION);
+    } else if (strcmp(line, PHX_CMD_HELP) == 0) {
+        puts("{\"commands\":[\"HELLO\",\"HELP\",\"STATUS\",\"SELFTEST\",\"BATTERY\",\"CALIBRATE\",\"CAPTURE\",\"MEASURE\",\"NFC_READ\",\"LED_TEST\",\"PING_DISPLAY\",\"DISPLAY_IDLE\",\"DISPLAY_BUSY\",\"DISPLAY_UI_STATUS\",\"DISPLAY_UI_SETTINGS\",\"DISPLAY_UI_CALIBRATE\",\"DISPLAY_UI_MEASURE\"]}");
+    } else if (strcmp(line, PHX_CMD_STATUS) == 0) {
+        print_status_json();
+    } else if (strcmp(line, PHX_CMD_SELFTEST) == 0) {
+        phx_audit_append(PHX_AUDIT_SELFTEST, PHX_AUDIT_SEVERITY_INFO, 0,
+                         "ascii selftest");
+        display_set_state(PHX_DISPLAY_STATE_BUSY);
+        char fields[1280];
+        make_selftest_fields(fields, sizeof(fields));
+        printf("{\"device\":\"reader\",\"event\":\"%s\",%s,\"uptime_ms\":%lld}\n",
+               PHX_EVT_SELFTEST,
+               fields,
+               (long long)uptime_ms());
+        fflush(stdout);
+        display_set_state(PHX_DISPLAY_STATE_IDLE);
+    } else if (strcmp(line, PHX_CMD_BATTERY) == 0) {
+        printf("{\"device\":\"reader\",\"event\":\"%s\",\"charger\":\"%s\",\"percent\":74,"
+               "\"voltage_mv\":3820,\"charging\":false,\"ntc_present\":true,\"stub\":true,"
+               "\"uptime_ms\":%lld}\n",
+               PHX_EVT_BATTERY,
+               PHX_CHARGER_CANDIDATE,
+               (long long)uptime_ms());
+        fflush(stdout);
+    } else if (strcmp(line, PHX_CMD_CALIBRATE) == 0) {
+        if (calibration_busy || measurement_busy) {
+            json_event(PHX_EVT_ERROR, "device busy");
+            return;
+        }
+        xTaskCreate(calibration_task, "calibration", 4096, NULL, 5, NULL);
+    } else if (strcmp(line, PHX_CMD_CAPTURE) == 0) {
+        display_set_state(PHX_DISPLAY_STATE_CAPTURING);
+        printf("{\"device\":\"reader\",\"event\":\"%s\",\"camera_primary\":\"%s\","
+               "\"camera_alternate\":\"%s\",\"image\":{\"width\":1600,\"height\":1200,"
+               "\"format\":\"stub_grayscale_or_rgb\",\"calibrated\":%s},",
+               PHX_EVT_CAPTURE_DONE,
+               PHX_CAMERA_PRIMARY,
+               PHX_CAMERA_ALTERNATE,
+               calibration.valid ? "true" : "false");
+        print_calibration_json();
+        printf(",\"uptime_ms\":%lld}\n", (long long)uptime_ms());
+        fflush(stdout);
+        display_set_state(PHX_DISPLAY_STATE_IDLE);
+    } else if (strcmp(line, PHX_CMD_MEASURE) == 0) {
+        if (measurement_busy || calibration_busy) {
+            json_event(PHX_EVT_ERROR, "device busy");
+            return;
+        }
+        xTaskCreate(run_measurement_task, "measurement", 6144, NULL, 5, NULL);
+    } else if (strcmp(line, PHX_CMD_NFC_READ) == 0) {
+        size_t codec_len = 0;
+        uint16_t codec_crc = 0;
+        const char *codec_status = "NOT_RUN";
+        bool codec_ok = cartridge_codec_selftest(&codec_len, &codec_crc, &codec_status);
+        printf("{\"device\":\"reader\",\"event\":\"%s\",\"present\":false,\"transport\":\"uart_or_i2c_optional\","
+               "\"metadata_source\":\"usb_json_until_nfc_hardware_validated\","
+               "\"metadata_codec\":{\"ready\":true,\"binary_version\":%u,"
+               "\"selftest\":%s,\"encoded_bytes\":%u,\"crc16_xmodem\":\"0x%04X\","
+               "\"status\":\"%s\"},\"uptime_ms\":%lld}\n",
+               PHX_EVT_NFC_READ,
+               PHX_CART_BINARY_VERSION,
+               codec_ok ? "true" : "false",
+               (unsigned)codec_len,
+               codec_crc,
+               codec_status,
+               (long long)uptime_ms());
+        fflush(stdout);
+    } else if (strcmp(line, PHX_CMD_LED_TEST) == 0) {
+        display_set_state(PHX_DISPLAY_STATE_LED_TEST);
+        json_event(PHX_EVT_LED_TEST, "status_ring_white_then_measurement_channels_stub");
+        display_set_state(PHX_DISPLAY_STATE_IDLE);
+    } else if (strcmp(line, PHX_CMD_PING_DISPLAY) == 0) {
+        display_send_line("{\"op\":\"ping\",\"value\":\"reader\"}");
+        json_event("DISPLAY_TX", "ping");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_IDLE) == 0) {
+        display_set_state(PHX_DISPLAY_STATE_IDLE);
+        json_event("DISPLAY_TX", "idle");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_BUSY) == 0) {
+        display_set_state(PHX_DISPLAY_STATE_BUSY);
+        json_event("DISPLAY_TX", "busy");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_STATUS) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_STATUS "\"}");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_SETTINGS) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_SETTINGS "\"}");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_CALIBRATE) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_CALIBRATE "\"}");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_MEASURE) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_MEASURE "\"}");
+    } else if (line[0] != 0) {
+        json_event(PHX_EVT_ERROR, "unknown command");
+    }
+}
+
+static void host_console_task(void *arg) {
+    (void)arg;
+    static char line[PHX_HOST_LINE_MAX];
+
+    json_event(PHX_EVT_BOOT, "ready");
+    while (true) {
+        if (fgets(line, sizeof(line), stdin) != NULL) {
+            handle_host_command(line);
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(25));
+        }
+    }
+}
+
+static bool json_has_action(const char *line, const char *action) {
+    char needle[48];
+    snprintf(needle, sizeof(needle), "\"action\":\"%s\"", action);
+    return line && strstr(line, needle) != NULL;
+}
+
+static void handle_display_ui_action(const char *line) {
+    phx_power_notify_activity((uint32_t)uptime_ms());
+
+    if (json_has_action(line, PHX_UI_ACTION_STATUS)) {
+        print_status_json();
+        display_send_ui_ack(PHX_UI_ACTION_STATUS, true, "status_emitted");
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_SETTINGS)) {
+        char result[1024];
+        make_settings_result(result, sizeof(result));
+        printf("{\"device\":\"reader\",\"event\":\"DISPLAY_UI_SETTINGS\","
+               "\"result\":%s,\"uptime_ms\":%lld}\n",
+               result,
+               (long long)uptime_ms());
+        fflush(stdout);
+        display_send_ui_ack(PHX_UI_ACTION_SETTINGS, true, "settings_emitted");
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_CALIBRATE)) {
+        if (calibration_busy || measurement_busy) {
+            display_send_ui_ack(PHX_UI_ACTION_CALIBRATE, false, "busy");
+            json_event(PHX_EVT_ERROR, "display requested calibrate while busy");
+            return;
+        }
+        xTaskCreate(calibration_task, "calibration", 4096, NULL, 5, NULL);
+        display_send_ui_ack(PHX_UI_ACTION_CALIBRATE, true, "calibration_started");
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_MEASURE)) {
+        if (measurement_busy || calibration_busy) {
+            display_send_ui_ack(PHX_UI_ACTION_MEASURE, false, "busy");
+            json_event(PHX_EVT_ERROR, "display requested measure while busy");
+            return;
+        }
+        xTaskCreate(run_measurement_task, "measurement", 6144, NULL, 5, NULL);
+        display_send_ui_ack(PHX_UI_ACTION_MEASURE, true, "measurement_started");
+        return;
+    }
+
+    display_send_ui_ack("unknown", false, "unsupported_action");
+    json_event("DISPLAY_UI_UNKNOWN", line ? line : "");
+}
+
+static void handle_display_line(char *line) {
+    line[strcspn(line, "\r\n")] = 0;
+    if (line[0] == 0) {
+        return;
+    }
+    if (strstr(line, "\"op\":\"pong\"") != NULL) {
+        json_event("DISPLAY_RX", "pong");
+        return;
+    }
+    if (strstr(line, "\"op\":\"status\"") != NULL ||
+        strstr(line, "\"op\":\"ota_status\"") != NULL ||
+        strstr(line, "\"op\":\"phx_firmware_reboot\"") != NULL) {
+        json_event("DISPLAY_RX", line);
+        return;
+    }
+    if (strstr(line, "\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\"") != NULL) {
+        handle_display_ui_action(line);
+        return;
+    }
+    json_event("DISPLAY_RX_UNKNOWN", line);
+}
+
+static void display_uart_rx_task(void *arg) {
+    (void)arg;
+    uint8_t byte;
+    char line[192];
+    size_t pos = 0;
+
+    while (true) {
+        int n = uart_read_bytes(PHX_READER_DISPLAY_UART, &byte, 1, pdMS_TO_TICKS(100));
+        if (n <= 0) {
+            continue;
+        }
+        if (byte == '\n' || pos >= sizeof(line) - 1u) {
+            line[pos] = 0;
+            handle_display_line(line);
+            pos = 0;
+        } else if (byte != '\r') {
+            line[pos++] = (char)byte;
+        }
+    }
+}
+
+/* Install a default NFC mock backend so SELFTEST and NFC_READ can
+ * succeed before the real frontend is wired. Replace this with the
+ * PN5180 / ST25R3916 backend once A-03 is decided. */
+static uint8_t s_nfc_mock_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
+
+void app_main(void) {
+    ESP_ERROR_CHECK(nvs_flash_init());
+    esp_err_t boot_init_err = phx_boot_init(NULL);
+    phx_boot_status_t boot_status = phx_boot_status();
+    phx_calibration_reset(&calibration);
+    esp_err_t cal_load_err = phx_calibration_store_load(&calibration);
+    configure_status_led();
+    configure_display_uart();
+
+    led_engine = phx_led_engine_create(PHX_READER_STATUS_RING_PIXELS, led_dummy_backend, NULL);
+    phx_power_init(NULL, power_apply_backend, NULL);
+    phx_power_notify_activity((uint32_t)uptime_ms());
+    phx_nfc_install_mock_backend(s_nfc_mock_buffer, sizeof(s_nfc_mock_buffer));
+    phx_nfc_init();
+    phx_cart_mount_init(1000);
+
+    ESP_LOGI(TAG, "Phoenix Reader starting, protocol %s", PHX_PROTO_VERSION);
+    if (boot_init_err != ESP_OK) {
+        ESP_LOGW(TAG, "Boot aggregator init returned %d", (int)boot_init_err);
+    }
+    if (!boot_status.wifi_initialized) {
+        ESP_LOGW(TAG, "WiFi manager not initialized by boot aggregator");
+    }
+    if (cal_load_err == ESP_OK) {
+        ESP_LOGI(TAG, "Loaded calibration from NVS");
+    } else {
+        ESP_LOGI(TAG, "No stored calibration yet (%d)", (int)cal_load_err);
+    }
+    display_set_state(PHX_DISPLAY_STATE_BOOT);
+
+    xTaskCreate(heartbeat_task, "heartbeat", 2048, NULL, 1, NULL);
+    xTaskCreate(boot_tick_task, "boot_tick", 3072, NULL, 1, NULL);
+    xTaskCreate(led_tick_task, "led_tick", 2048, NULL, 2, NULL);
+    xTaskCreate(display_uart_rx_task, "display_rx", 4096, NULL, 3, NULL);
+    xTaskCreate(host_console_task, "host_console", 6144, NULL, 4, NULL);
+}

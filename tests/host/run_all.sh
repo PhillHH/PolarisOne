@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+#
+# Polaris One — host test runner (single source of truth).
+#
+# Compiles and runs every pure-logic host test suite under tests/host/.
+# The CI workflow calls this script, so local runs and CI never drift.
+#
+# Usage:   bash tests/host/run_all.sh
+# Exit:    0 if all suites pass, 1 otherwise.
+# Env:     CC (default: cc) — compiler to use (cc == clang on macOS, gcc on Linux).
+#
+set -u
+
+# Resolve repo root from this script's location (tests/host/ -> repo root).
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+cd "$ROOT"
+
+CC="${CC:-cc}"
+CFLAGS="-Wall -Wextra -std=c11"
+RM="firmware/reader_esp32s3/main"
+DM="firmware/display_esp32s3/main"
+SP="firmware/shared_protocol"
+H="tests/host"
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+PASS=0
+FAIL=0
+FAILED_NAMES=""
+
+# run_c <name> <compile-args...>
+# Compiles <name> from the given args, then runs it. Captures all output;
+# prints it only on failure.
+run_c() {
+    local name="$1"; shift
+    local log="$TMP/$name.log"
+    if $CC $CFLAGS "$@" -o "$TMP/$name" >"$log" 2>&1 && "$TMP/$name" >>"$log" 2>&1; then
+        printf '  \033[32mPASS\033[0m  %s\n' "$name"
+        PASS=$((PASS + 1))
+    else
+        printf '  \033[31mFAIL\033[0m  %s\n' "$name"
+        sed 's/^/        /' "$log"
+        FAIL=$((FAIL + 1))
+        FAILED_NAMES="$FAILED_NAMES $name"
+    fi
+}
+
+echo "Polaris One host test suites ($CC):"
+
+# ---- shared protocol ----
+run_c protocol_codecs -I"$SP" -I"$RM/metadata" \
+    "$H/test_protocol_codecs.c" \
+    "$SP/phoenix_envelope.c" \
+    "$RM/metadata/phx_cartridge_metadata.c"
+
+# ---- measurement & quantification ----
+run_c concentration -I"$RM" -I"$RM/measurement" \
+    "$H/test_concentration.c" \
+    "$RM/measurement/phx_concentration.c" \
+    "$RM/measurement/phx_cal_correct.c" -lm
+
+run_c cal_correct -I"$RM/measurement" \
+    "$H/test_cal_correct.c" \
+    "$RM/measurement/phx_cal_correct.c" -lm
+
+run_c deconv -I"$RM/measurement" \
+    "$H/test_deconv.c" \
+    "$RM/measurement/phx_deconv.c" -lm
+
+run_c signal_filters -I"$RM/measurement" \
+    "$H/test_signal_filters.c" \
+    "$RM/measurement/phx_signal_filters.c" -lm
+
+run_c image_quality -I"$RM/measurement" -I"$RM" \
+    "$H/test_image_quality.c" \
+    "$RM/measurement/phx_image_quality.c" -lm
+
+run_c roi_detect -I"$RM/measurement" -I"$RM" \
+    "$H/test_roi_detect.c" \
+    "$RM/measurement/phx_roi_detect.c" -lm
+
+run_c color_chart -I"$RM/measurement" -I"$RM" -I"$H" \
+    "$H/test_color_chart.c" \
+    "$RM/measurement/phx_color_chart.c" -lm
+
+run_c measurement_multipeak -I"$RM" -I"$RM/measurement" \
+    "$H/test_measurement_multipeak.c" \
+    "$RM/measurement/phx_measurement.c" \
+    "$RM/measurement/phx_deconv.c" -lm
+
+run_c measurement_extensions -I"$RM" -I"$RM/measurement" -I"$H" \
+    "$H/test_measurement_extensions.c" \
+    "$RM/measurement/phx_kinetic.c" \
+    "$RM/measurement/phx_trf.c" \
+    "$RM/measurement/phx_dry_chem.c" \
+    "$RM/measurement/phx_microarray.c" \
+    "$RM/measurement/phx_concentration.c" \
+    "$RM/measurement/phx_cal_correct.c" -lm
+
+# ---- power ----
+run_c power -I"$RM" \
+    "$H/test_power.c" \
+    "$RM/phx_power.c" -lm
+
+# ---- OTA / stores / security ----
+run_c ota -I"$RM/ota" \
+    "$H/test_ota.c" \
+    "$RM/ota/phx_ota.c"
+
+run_c ota_state -I"$RM/ota" \
+    "$H/test_ota_state.c" \
+    "$RM/ota/phx_ota.c"
+
+run_c stores_and_sig -I"$RM/store" -I"$RM/ota" -I"$RM" -I"$H" \
+    "$H/test_stores_and_sig.c" \
+    "$RM/store/phx_calibration_store.c" \
+    "$RM/ota/phx_sig_verify.c"
+
+# ---- display UI ----
+run_c circular_menu -I"$DM/ui" \
+    "$H/test_circular_menu.c" \
+    "$DM/ui/phx_circular_menu.c" -lm
+
+run_c a11y -I"$DM/ui" \
+    "$H/test_a11y.c" \
+    "$DM/ui/phx_a11y.c"
+
+# ---- python host tools (best-effort; SKIP if interpreter/deps missing) ----
+if command -v python3 >/dev/null 2>&1; then
+    pylog="$TMP/ota_tool.log"
+    if python3 "$H/test_ota_tool.py" >"$pylog" 2>&1; then
+        printf '  \033[32mPASS\033[0m  ota_tool.py\n'
+        PASS=$((PASS + 1))
+    else
+        # Distinguish a real failure from a missing-dependency skip.
+        if grep -qiE "ModuleNotFoundError|No module named|cryptography" "$pylog"; then
+            printf '  \033[33mSKIP\033[0m  ota_tool.py (missing python deps)\n'
+        else
+            printf '  \033[31mFAIL\033[0m  ota_tool.py\n'
+            sed 's/^/        /' "$pylog"
+            FAIL=$((FAIL + 1))
+            FAILED_NAMES="$FAILED_NAMES ota_tool.py"
+        fi
+    fi
+
+    pylog="$TMP/lims_export.log"
+    if python3 "$H/test_lims_export.py" >"$pylog" 2>&1; then
+        printf '  \033[32mPASS\033[0m  lims_export.py\n'
+        PASS=$((PASS + 1))
+    else
+        printf '  \033[31mFAIL\033[0m  lims_export.py\n'
+        sed 's/^/        /' "$pylog"
+        FAIL=$((FAIL + 1))
+        FAILED_NAMES="$FAILED_NAMES lims_export.py"
+    fi
+else
+    printf '  \033[33mSKIP\033[0m  ota_tool.py (no python3)\n'
+    printf '  \033[33mSKIP\033[0m  lims_export.py (no python3)\n'
+fi
+
+echo ""
+echo "Summary: $PASS passed, $FAIL failed."
+if [ "$FAIL" -ne 0 ]; then
+    echo "Failed:$FAILED_NAMES"
+    exit 1
+fi
+echo "All host test suites passed."

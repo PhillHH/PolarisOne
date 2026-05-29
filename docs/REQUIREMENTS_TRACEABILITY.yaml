@@ -1,0 +1,226 @@
+# Polaris One — Requirements Traceability Matrix
+#
+# Links each software requirement to its design (source module), its
+# verification (host test or build evidence), and its risk-control
+# reference. This is the IEC 62304 §5.1/§7 / §8 traceability artifact and
+# feeds the IVDR Annex II technical documentation.
+#
+# IEC 62304 software safety class:
+#   Polaris One is an IVDR Class A *instrument* (Annex VIII Rule 5); the
+#   device does NOT make the diagnostic decision (that lives in the
+#   cartridge/assay definition + deterministic cutoff). The on-device
+#   software is therefore classified Class A or B, NOT Class C. Items that
+#   could influence a reported quantitative value are treated as Class B;
+#   pure UX/telemetry/power items are Class A.
+#
+# Status legend: implemented | verified | partial | planned
+# Verification kinds: host-test (tests/host/*.c) | build (idf.py) | manual
+
+meta:
+  product: "Polaris One"
+  document_id: "PO-TRACE-001"
+  date: "2026-05-29"
+  ivdr_device_class: "A"
+  notes: >
+    Host tests compile the pure-logic modules with cc -Wall -Wextra and run
+    on the build host. Hardware-dependent paths (camera capture, NFC, display
+    pump, battery I2C, haptic/audio) are verified on target during bring-up.
+
+requirements:
+
+  # ---- Measurement & quantification (Class B: can influence a value) ----
+  - id: PO-REQ-001
+    text: "Extract a 1D intensity profile from a strip ROI and detect control/test lines."
+    design: firmware/reader_esp32s3/main/measurement/phx_measurement.c
+    verification: { kind: host-test, evidence: tests/host/test_measurement_extensions.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-MEAS-01
+    status: verified
+
+  - id: PO-REQ-002
+    text: "Convert a signal to concentration via a 5PL curve (forward + inverse) with cutoff classification."
+    design: firmware/reader_esp32s3/main/measurement/phx_concentration.c
+    verification: { kind: host-test, evidence: tests/host/test_concentration.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-MEAS-02
+    status: verified
+
+  - id: PO-REQ-003
+    text: "Fit a 5PL curve on-device from >=4 calibration points (Levenberg-Marquardt), report R²."
+    design: firmware/reader_esp32s3/main/measurement/phx_concentration.c
+    verification: { kind: host-test, evidence: tests/host/test_concentration.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-CAL-01
+    status: verified
+
+  - id: PO-REQ-004
+    text: "Apply multi-stage calibration correction (device + assay validation-point regression) on top of 5PL."
+    design: firmware/reader_esp32s3/main/measurement/phx_cal_correct.c
+    verification: { kind: host-test, evidence: tests/host/test_cal_correct.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-CAL-02
+    status: verified
+
+  - id: PO-REQ-005
+    text: "Provide selectable smoothing (moving-average, Gaussian) and baseline (none/median/moving-average) filters."
+    design: firmware/reader_esp32s3/main/measurement/phx_signal_filters.c
+    verification: { kind: host-test, evidence: tests/host/test_signal_filters.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-MEAS-03
+    status: verified
+
+  - id: PO-REQ-006
+    text: "Separate overlapping/weak lines by Gaussian-mixture deconvolution (deterministic, seeded)."
+    design: firmware/reader_esp32s3/main/measurement/phx_deconv.c
+    verification: { kind: host-test, evidence: tests/host/test_deconv.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-MEAS-04
+    status: verified
+
+  - id: PO-REQ-007
+    text: "Auto-detect the test strip and derive the line-analysis ROI from the captured frame."
+    design: firmware/reader_esp32s3/main/measurement/phx_roi_detect.c
+    verification: { kind: host-test, evidence: tests/host/test_roi_detect.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-MEAS-05
+    status: verified
+
+  - id: PO-REQ-008
+    text: "Calibrate the camera colour response via an 11-strip chart and gate on drift/linearity quality."
+    design: firmware/reader_esp32s3/main/measurement/phx_color_chart.c
+    verification: { kind: host-test, evidence: tests/host/test_color_chart.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-CAL-03
+    status: verified
+
+  # ---- Quality gates (Class B: rejects unreadable input) ----
+  - id: PO-REQ-009
+    text: "Reject an unreadable measurement frame (under/over-exposure, low contrast, glare) before analysis."
+    design: firmware/reader_esp32s3/main/measurement/phx_image_quality.c
+    verification: { kind: host-test, evidence: tests/host/test_image_quality.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-MEAS-06
+    status: verified
+
+  # ---- Capture / drivers (hardware-dependent) ----
+  - id: PO-REQ-010
+    text: "Capture frames from the OV9281 sensor over the LCD_CAM DVP path."
+    design: firmware/reader_esp32s3/main/drivers/phx_camera_lcdcam.c
+    verification: { kind: manual, evidence: "target bring-up (A-02 pending)" }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-HW-01
+    status: partial
+
+  # ---- Security & integrity (Class B) ----
+  - id: PO-REQ-011
+    text: "Verify OTA firmware manifests with ECDSA-P256/SHA-256 before applying an update."
+    design: firmware/reader_esp32s3/main/ota/phx_sig_verify.c
+    verification: { kind: host-test, evidence: tests/host/test_ota_state.c }
+    iec62304_class: B
+    risk_ref: H-10   # was RSK-SEC-01
+    status: verified
+
+  - id: PO-REQ-012
+    text: "Run the OTA state machine with downgrade refusal, low-battery refusal and recoverable display update."
+    design: firmware/reader_esp32s3/main/ota/phx_ota.c
+    verification: { kind: host-test, evidence: tests/host/test_ota.c }
+    iec62304_class: B
+    risk_ref: H-03   # was RSK-SEC-02
+    status: verified
+
+  - id: PO-REQ-013
+    text: "Securely wipe device data at end-of-life on token-authorised request."
+    design: firmware/reader_esp32s3/main/store/phx_secure_wipe.c
+    verification: { kind: host-test, evidence: tests/host/test_stores_and_sig.c }
+    iec62304_class: B
+    risk_ref: H-09   # was RSK-SEC-03
+    status: verified
+
+  - id: PO-REQ-014
+    text: "Persist calibration with CRC integrity and reject tampered blobs."
+    design: firmware/reader_esp32s3/main/store/phx_calibration_store.c
+    verification: { kind: host-test, evidence: tests/host/test_stores_and_sig.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-DATA-01
+    status: verified
+
+  # ---- Records / time (Class B for audit integrity) ----
+  - id: PO-REQ-015
+    text: "Maintain an append-only audit log of boot, self-test, calibration, measurement and config changes."
+    design: firmware/reader_esp32s3/main/store/phx_audit_log.c
+    verification: { kind: build, evidence: "idf.py build (reader)" }
+    iec62304_class: B
+    risk_ref: H-02   # was RSK-DATA-02
+    status: implemented
+
+  - id: PO-REQ-016
+    text: "Anchor real time from host/SNTP/hardware RTC and expose validity/age."
+    design: firmware/reader_esp32s3/main/store/phx_rtc.c
+    verification: { kind: build, evidence: "idf.py build (reader)" }
+    iec62304_class: B
+    risk_ref: H-09   # was RSK-DATA-03
+    status: implemented
+
+  # ---- Power (Class A: non-diagnostic) ----
+  - id: PO-REQ-017
+    text: "Manage power with cascading idle timeouts; never sleep mid-measurement; protect a critical battery."
+    design: firmware/reader_esp32s3/main/phx_power.c
+    verification: { kind: host-test, evidence: tests/host/test_power.c }
+    iec62304_class: A
+    risk_ref: H-07   # was RSK-PWR-01
+    status: verified
+
+  # ---- UI / UX (Class A: non-diagnostic) ----
+  - id: PO-REQ-018
+    text: "Provide a circular touch menu with focus navigation, hit-testing and owned (leak-free) action callbacks."
+    design: firmware/display_esp32s3/main/ui/phx_circular_menu.c
+    verification: { kind: host-test, evidence: tests/host/test_circular_menu.c }
+    iec62304_class: A
+    risk_ref: H-02   # was RSK-UI-01
+    status: verified
+
+  - id: PO-REQ-019
+    text: "Provide accessibility cues (haptic patterns, screen-reader announcements) with optional hardware backends."
+    design: firmware/display_esp32s3/main/ui/phx_a11y.c
+    verification: { kind: host-test, evidence: tests/host/test_a11y.c }
+    iec62304_class: A
+    risk_ref: H-02   # was RSK-UI-02
+    status: verified  # logic verified; physical haptic/audio pending hardware
+
+  - id: PO-REQ-020
+    text: "Localise operator-facing strings across supported locales."
+    design: firmware/display_esp32s3/main/ui/phx_i18n.c
+    verification: { kind: build, evidence: "idf.py build (display)" }
+    iec62304_class: A
+    risk_ref: H-02   # was RSK-UI-03
+    status: implemented
+
+  # ---- Protocol ----
+  - id: PO-REQ-021
+    text: "Encode/decode the JSON envelope protocol with correct escaping and request/response correlation."
+    design: firmware/shared_protocol/phoenix_envelope.c
+    verification: { kind: host-test, evidence: tests/host/test_protocol_codecs.c }
+    iec62304_class: B
+    risk_ref: H-09   # was RSK-COMMS-01
+    status: verified
+
+  - id: PO-REQ-022
+    text: "Scan a profile for multiple lines (multi-window / multiplex strips), not just one test/control pair."
+    design: firmware/reader_esp32s3/main/measurement/phx_measurement.c   # phx_find_peaks (Codex X-37)
+    verification: { kind: host-test, evidence: tests/host/test_measurement_multipeak.c }
+    iec62304_class: B
+    risk_ref: H-01   # was RSK-MEAS-07
+    status: verified
+    notes: >
+      Complements PO-REQ-006 (phx_deconv): phx_find_peaks gives rough count/positions
+      cheaply; phx_deconv refines overlapping/weak lines when those peaks are too close
+      to separate by thresholding (find_peaks output can seed the deconv init components).
+
+open_items:
+  - "PO-REQ-010 camera capture: verify on target once A-02 (OV9281 module) is confirmed."
+  - "PO-REQ-019 haptic/audio: physical effect pending a haptic motor / audio path on the PCB."
+  - "Risk refs reconciled to IVDR_RISK_FILE.md §4 hazard IDs (H-01..H-10); the prior
+     placeholder RSK-* tags are kept inline as '# was RSK-*' comments. Hazards H-04/05/06/08
+     (cartridge mis-detection, expiry, cross-contamination, EMC) have no direct software
+     mitigation requirement here — they are addressed by cartridge metadata checks and
+     hardware/EMC controls; confirm coverage at the next risk review."

@@ -1,0 +1,508 @@
+{
+  "rows": [
+    {
+      "version_dir": "v1.7.29",
+      "manifest_size": 532,
+      "declared_size": 532,
+      "firmware_version": "1.7.29.0",
+      "uuid": "136a1547-1885-4f31-80f9-a4563c8a99f8",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB",
+      "firmware_crc": "0xce04bdc2",
+      "display_crc": "0x9536be88",
+      "bootloader_crc": "0x1344bdde",
+      "table_crc": "0xfdf1a0a8",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1185359,
+      "factory_bin_size": 1149021,
+      "bootloader_bin_size": 13123,
+      "table_bin_size": 166,
+      "firmware_decompressed_size": 1963456,
+      "factory_decompressed_size": 3976000,
+      "bootloader_decompressed_size": 20592,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.7.32_f4",
+      "manifest_size": 729,
+      "declared_size": 729,
+      "firmware_version": "1.7.32.0",
+      "uuid": "cc6530fa-9a81-48f6-9cb6-2230b7818efd",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "2.1.7.49",
+      "bootloader_ver": null,
+      "sboot_version": "0.1.28.0",
+      "hw_versions": "AA,AB,AC",
+      "firmware_crc": "0xc9c510b2",
+      "display_crc": "0x5a37d9cd",
+      "bootloader_crc": "0xb553eb45",
+      "table_crc": "0xce584bee",
+      "table_enc_crc": "0x6440fb6e",
+      "parse_errors": "",
+      "firmware_bin_size": 461552,
+      "factory_bin_size": 1245184,
+      "bootloader_bin_size": 25216,
+      "table_bin_size": 3140,
+      "table_enc_bin_size": 3152,
+      "firmware_decompressed_size": "not_zlib",
+      "factory_decompressed_size": "not_zlib",
+      "bootloader_decompressed_size": "not_zlib",
+      "table_decompressed_size": "not_zlib"
+    },
+    {
+      "version_dir": "v1.7.43",
+      "manifest_size": 532,
+      "declared_size": 532,
+      "firmware_version": "1.7.43.0",
+      "uuid": "65c11820-f1c0-4fc3-aa81-53de9c6fd0fb",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB",
+      "firmware_crc": "0x2158850d",
+      "display_crc": "0x14ce83f4",
+      "bootloader_crc": "0x1344bdde",
+      "table_crc": "0xfdf1a0a8",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1244048,
+      "factory_bin_size": 1161722,
+      "bootloader_bin_size": 13123,
+      "table_bin_size": 166,
+      "firmware_decompressed_size": 1990080,
+      "factory_decompressed_size": 4012288,
+      "bootloader_decompressed_size": 20592,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.16",
+      "manifest_size": 6,
+      "declared_size": 532,
+      "firmware_version": null,
+      "uuid": null,
+      "user_agreement_changed": null,
+      "agreement_url": null,
+      "esp32_version": null,
+      "bootloader_ver": null,
+      "sboot_version": null,
+      "hw_versions": "",
+      "firmware_crc": null,
+      "display_crc": null,
+      "bootloader_crc": null,
+      "table_crc": null,
+      "table_enc_crc": null,
+      "parse_errors": "subsection not found",
+      "factory_bin_size": 1223419,
+      "bootloader_bin_size": 13058,
+      "table_bin_size": 168,
+      "factory_decompressed_size": 2996736,
+      "bootloader_decompressed_size": 21088,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.17",
+      "manifest_size": 532,
+      "declared_size": 532,
+      "firmware_version": "1.8.17.0",
+      "uuid": "0efac8ae-ec7d-425e-939c-21e9bbbcdf91",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB",
+      "firmware_crc": "0xf0f056c7",
+      "display_crc": "0x928cfef6",
+      "bootloader_crc": "0xbb5f400e",
+      "table_crc": "0xc0d5dc89",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1386514,
+      "factory_bin_size": 1223419,
+      "bootloader_bin_size": 13058,
+      "table_bin_size": 168,
+      "firmware_decompressed_size": 2169840,
+      "factory_decompressed_size": 2996736,
+      "bootloader_decompressed_size": 21088,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.23",
+      "manifest_size": 532,
+      "declared_size": 532,
+      "firmware_version": "1.8.23.0",
+      "uuid": "cf0bc5fc-86c5-4cad-82bc-524d5fd7361a",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB",
+      "firmware_crc": "0xe392ad6e",
+      "display_crc": "0x2a5920a3",
+      "bootloader_crc": "0x2ada5931",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1391467,
+      "factory_bin_size": 1239175,
+      "bootloader_bin_size": 13393,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2177568,
+      "factory_decompressed_size": 3024592,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.25",
+      "manifest_size": 532,
+      "declared_size": 532,
+      "firmware_version": "1.8.25.0",
+      "uuid": "d4b83815-8b46-4b89-a222-22634274a3b5",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB",
+      "firmware_crc": "0x9f1f55b9",
+      "display_crc": "0xe8782bb8",
+      "bootloader_crc": "0x2ada5931",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1391246,
+      "factory_bin_size": 1221890,
+      "bootloader_bin_size": 13393,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2177424,
+      "factory_decompressed_size": 2983360,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.37",
+      "manifest_size": 532,
+      "declared_size": 532,
+      "firmware_version": "1.8.37.0",
+      "uuid": "625d3925-e3f2-4a4e-ba6e-a784900cfb6e",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB",
+      "firmware_crc": "0xa18b41c6",
+      "display_crc": "0x35a45e20",
+      "bootloader_crc": "0x0a550261",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1395234,
+      "factory_bin_size": 1223242,
+      "bootloader_bin_size": 13395,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2184688,
+      "factory_decompressed_size": 2986848,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.60",
+      "manifest_size": 532,
+      "declared_size": 532,
+      "firmware_version": "1.8.60.0",
+      "uuid": "d37618b8-b1a4-4b1d-a35e-043bd823922e",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB",
+      "firmware_crc": "0x300c3baa",
+      "display_crc": "0x0a6fe4e5",
+      "bootloader_crc": "0x0a550261",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1407340,
+      "factory_bin_size": 1234219,
+      "bootloader_bin_size": 13395,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2213744,
+      "factory_decompressed_size": 3020608,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.66",
+      "manifest_size": 534,
+      "declared_size": 534,
+      "firmware_version": "1.8.66.0",
+      "uuid": "bd258d70-77e4-47a0-9735-5ff1887d99e9",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB,DC",
+      "firmware_crc": "0xaead9c06",
+      "display_crc": "0xc66f4dda",
+      "bootloader_crc": "0x0a550261",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1410335,
+      "factory_bin_size": 1234483,
+      "bootloader_bin_size": 13395,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2220304,
+      "factory_decompressed_size": 3021408,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.68",
+      "manifest_size": 534,
+      "declared_size": 534,
+      "firmware_version": "1.8.68.0",
+      "uuid": "28966f74-16c6-4cc3-bcdf-9b90f2ad2987",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB,DC",
+      "firmware_crc": "0xde4ad92d",
+      "display_crc": "0xc66f4dda",
+      "bootloader_crc": "0x0a550261",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1410045,
+      "factory_bin_size": 1234483,
+      "bootloader_bin_size": 13395,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2219888,
+      "factory_decompressed_size": 3021408,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.77",
+      "manifest_size": 534,
+      "declared_size": 534,
+      "firmware_version": "1.8.77.0",
+      "uuid": "e333fbdb-8d40-4383-ba57-ca23b8478cfb",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB,DC",
+      "firmware_crc": "0xa1b158a4",
+      "display_crc": "0xc66f4dda",
+      "bootloader_crc": "0x0a550261",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1405360,
+      "factory_bin_size": 1234483,
+      "bootloader_bin_size": 13395,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2206432,
+      "factory_decompressed_size": 3021408,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.91",
+      "manifest_size": 534,
+      "declared_size": 534,
+      "firmware_version": "1.8.91.0",
+      "uuid": "88038f39-a339-4ba0-9744-63307a1eebf4",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB,DC",
+      "firmware_crc": "0x80504065",
+      "display_crc": "0xb6c32373",
+      "bootloader_crc": "0x0a550261",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_bin_size": 1311384,
+      "factory_bin_size": 1071526,
+      "bootloader_bin_size": 13395,
+      "table_bin_size": 177,
+      "firmware_decompressed_size": 2076432,
+      "factory_decompressed_size": 2781712,
+      "bootloader_decompressed_size": 21040,
+      "table_decompressed_size": 3072
+    },
+    {
+      "version_dir": "v1.8.100",
+      "manifest_size": 535,
+      "declared_size": 535,
+      "firmware_version": "1.8.100.0",
+      "uuid": "fd618455-9a4f-4818-b8be-103acb40db53",
+      "user_agreement_changed": false,
+      "agreement_url": "https://dx365.world/",
+      "esp32_version": "0.0.0",
+      "bootloader_ver": "0.0.0",
+      "sboot_version": null,
+      "hw_versions": "CA,CB,DA,DB,DC",
+      "firmware_crc": "0x4b42cc10",
+      "display_crc": "0xb6c32373",
+      "bootloader_crc": "0x0a550261",
+      "table_crc": "0xb09d07a2",
+      "table_enc_crc": null,
+      "parse_errors": "",
+      "firmware_raw_file_size": 2216192,
+      "factory_raw_file_size": 2781712,
+      "bootloader_raw_file_size": 21040,
+      "table_raw_file_size": 3072
+    }
+  ],
+  "component_crc_groups": {
+    "reader": {
+      "0xce04bdc2": [
+        "v1.7.29"
+      ],
+      "0xc9c510b2": [
+        "v1.7.32_f4"
+      ],
+      "0x2158850d": [
+        "v1.7.43"
+      ],
+      "0xf0f056c7": [
+        "v1.8.17"
+      ],
+      "0xe392ad6e": [
+        "v1.8.23"
+      ],
+      "0x9f1f55b9": [
+        "v1.8.25"
+      ],
+      "0xa18b41c6": [
+        "v1.8.37"
+      ],
+      "0x300c3baa": [
+        "v1.8.60"
+      ],
+      "0xaead9c06": [
+        "v1.8.66"
+      ],
+      "0xde4ad92d": [
+        "v1.8.68"
+      ],
+      "0xa1b158a4": [
+        "v1.8.77"
+      ],
+      "0x80504065": [
+        "v1.8.91"
+      ],
+      "0x4b42cc10": [
+        "v1.8.100"
+      ]
+    },
+    "display": {
+      "0x9536be88": [
+        "v1.7.29"
+      ],
+      "0x5a37d9cd": [
+        "v1.7.32_f4"
+      ],
+      "0x14ce83f4": [
+        "v1.7.43"
+      ],
+      "0x928cfef6": [
+        "v1.8.17"
+      ],
+      "0x2a5920a3": [
+        "v1.8.23"
+      ],
+      "0xe8782bb8": [
+        "v1.8.25"
+      ],
+      "0x35a45e20": [
+        "v1.8.37"
+      ],
+      "0x0a6fe4e5": [
+        "v1.8.60"
+      ],
+      "0xc66f4dda": [
+        "v1.8.66",
+        "v1.8.68",
+        "v1.8.77"
+      ],
+      "0xb6c32373": [
+        "v1.8.91",
+        "v1.8.100"
+      ]
+    },
+    "bootloader": {
+      "0x1344bdde": [
+        "v1.7.29",
+        "v1.7.43"
+      ],
+      "0xb553eb45": [
+        "v1.7.32_f4"
+      ],
+      "0xbb5f400e": [
+        "v1.8.17"
+      ],
+      "0x2ada5931": [
+        "v1.8.23",
+        "v1.8.25"
+      ],
+      "0x0a550261": [
+        "v1.8.37",
+        "v1.8.60",
+        "v1.8.66",
+        "v1.8.68",
+        "v1.8.77",
+        "v1.8.91",
+        "v1.8.100"
+      ]
+    },
+    "table": {
+      "0xfdf1a0a8": [
+        "v1.7.29",
+        "v1.7.43"
+      ],
+      "0xce584bee": [
+        "v1.7.32_f4"
+      ],
+      "0xc0d5dc89": [
+        "v1.8.17"
+      ],
+      "0xb09d07a2": [
+        "v1.8.23",
+        "v1.8.25",
+        "v1.8.37",
+        "v1.8.60",
+        "v1.8.66",
+        "v1.8.68",
+        "v1.8.77",
+        "v1.8.91",
+        "v1.8.100"
+      ]
+    },
+    "table_enc": {
+      "0x6440fb6e": [
+        "v1.7.32_f4"
+      ]
+    }
+  }
+}

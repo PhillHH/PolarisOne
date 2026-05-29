@@ -1,0 +1,117 @@
+name: Phoenix CI
+
+on:
+  push:
+    branches: [main, "release/*", "feature/*"]
+  pull_request:
+    branches: [main, "release/*"]
+  workflow_dispatch:
+
+env:
+  IDF_VERSION: v5.1.2
+  IDF_TARGET: esp32s3
+
+jobs:
+  host-tests:
+    name: Host C tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang
+
+      - name: Run all host test suites
+        # Single source of truth: tests/host/run_all.sh builds + runs every
+        # suite. Keeping CI as a one-liner means local and CI never drift.
+        run: |
+          CC=clang bash tests/host/run_all.sh
+
+      - name: Compile-check display UI renderer (needs protocol headers)
+        run: |
+          cd tests/host
+          clang -Wall -Wextra -std=c11 \
+            -I../../firmware/display_esp32s3/main/ui \
+            -I../../firmware/shared_protocol \
+            -c ../../firmware/display_esp32s3/main/ui/phx_ui.c \
+            -o phx_ui.o
+
+  esp-idf-build:
+    name: ESP-IDF build (reader + display)
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        firmware: [reader_esp32s3, display_esp32s3]
+    container:
+      image: espressif/idf:v5.1.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build firmware
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          cd firmware/${{ matrix.firmware }}
+          idf.py set-target esp32s3
+          idf.py build
+
+      - name: Report binary size
+        shell: bash
+        run: |
+          ls -la firmware/${{ matrix.firmware }}/build/*.bin
+          stat -c "%n %s" firmware/${{ matrix.firmware }}/build/*.bin
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.firmware }}-bin
+          path: firmware/${{ matrix.firmware }}/build/*.bin
+          retention-days: 30
+
+  clean-room-grep:
+    name: Clean-room compliance grep
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail on forbidden strings
+        run: |
+          set -e
+          # These strings must never appear inside firmware/ host_tools/ tests/.
+          FORBIDDEN=("Igloo" "goodscare" "dx365.world" "dx365.io")
+          FAIL=0
+          for s in "${FORBIDDEN[@]}"; do
+            if grep -r -I --include='*.c' --include='*.h' --include='*.py' \
+                 -n "$s" firmware/ host_tools/ tests/ 2>/dev/null; then
+              echo "::error::Forbidden string '$s' present in source"
+              FAIL=1
+            fi
+          done
+          # Pb-protocol classes (legacy proprietary protocol prefix).
+          if grep -rE 'Pb[A-Z][a-z]+[A-Z]' firmware/ host_tools/ tests/ 2>/dev/null; then
+            echo "::error::Pb* class prefix found"
+            FAIL=1
+          fi
+          if [ $FAIL -eq 1 ]; then exit 1; fi
+          echo "Clean-room grep clean."
+
+  sbom:
+    name: Generate SBOM
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install syft
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh \
+            | sh -s -- -b /usr/local/bin
+      - name: Generate SBOM
+        run: |
+          syft dir:. -o cyclonedx-json > sbom-cyclonedx.json
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom-cyclonedx.json
+          retention-days: 90

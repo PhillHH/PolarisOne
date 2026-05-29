@@ -1,0 +1,3617 @@
+{
+  "summary": {
+    "firmware_version_directories": 14,
+    "tar_archives": 13,
+    "raw_artifact_files": 100,
+    "release_note_hash_groups": {
+      "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5": [
+        "v1.7.29",
+        "v1.7.43",
+        "v1.8.16",
+        "v1.8.17",
+        "v1.8.23",
+        "v1.8.25",
+        "v1.8.37",
+        "v1.8.60",
+        "v1.8.66",
+        "v1.8.68",
+        "v1.8.77",
+        "v1.8.91",
+        "tar:update_fw_1.7.29.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.7.43.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.16.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.17.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.23.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.37.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.60.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.66.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.68.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.77.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.91.0_boot_0.0.0_s3.tar",
+        "tar:update_fw_1.8.100.0_boot_0.0.0_s3.tar"
+      ],
+      "16f3c33f99d154be56fb71d32a9b34acefce67f03722d341a4eda27bbccb4eb7": [
+        "v1.7.32_f4",
+        "tar:update_fw_1.7.32.0_sb_0.1.28.0_esp_2.1.7.49_f4.tar"
+      ]
+    },
+    "component_crc_groups": {}
+  },
+  "versions": [
+    {
+      "version_dir": "v1.7.29",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.7.29",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1185359,
+          "sha256": "a2eb3c3cb8d42a1e47eed6e72beef88809c837d3ede7333cc9fd2f90cdf0f2ca",
+          "kind": "zlib_stream",
+          "crc32_file": "0xce04bdc2",
+          "zlib_raw_size": 1963456,
+          "zlib_raw_crc32": "0x1baa9f96",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13123,
+          "sha256": "c250e009d28f69ba83bec670dc22a8688c9132856101150adf23073ada26952f",
+          "kind": "zlib_stream",
+          "crc32_file": "0x1344bdde",
+          "zlib_raw_size": 20592,
+          "zlib_raw_crc32": "0x03549902",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1149021,
+          "sha256": "c8147a51be35699648c483a4efb1e8095f5a85ef163c49374b15f0b385ef3d02",
+          "kind": "zlib_stream",
+          "crc32_file": "0x9536be88",
+          "zlib_raw_size": 3976000,
+          "zlib_raw_crc32": "0x936c4422",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 166,
+          "sha256": "1b2234399bc319e2a799261fa6f972f577eabb285a97a7305bd7293d611833a4",
+          "kind": "zlib_stream",
+          "crc32_file": "0xfdf1a0a8",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x5d220a34",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "bfca41aa2e743dffc7a6182307acabd09fb8063cef1237f9696563a8af71bde4",
+          "kind": "unknown",
+          "crc32_file": "0x67141355"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "136a1547-1885-4f31-80f9-a4563c8a99f8",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "136a1547-1885-4f31-80f9-a4563c8a99f8",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.7.32_f4",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.7.32_f4",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 461552,
+          "sha256": "067f3522053f733697d498ff03ff3ec9b9912afcdd05f3ee91a65ccc19eacb79",
+          "kind": "unknown",
+          "crc32_file": "0xc9c510b2"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 25216,
+          "sha256": "94a63c3da729871716200f2d239f8997e8bcd3410b62ab9668e9eb06c3111727",
+          "kind": "unknown",
+          "crc32_file": "0xb553eb45"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1245184,
+          "sha256": "8139309fd6b269a0212970ec49778b1ac744dd25e0f346ce6a7e739a5b575313",
+          "kind": "unknown",
+          "crc32_file": "0x5a37d9cd"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 3140,
+          "sha256": "8df7b73874cb730b9171040f43e56f016c998abdaeca6fead4696389d65208cf",
+          "kind": "unknown",
+          "crc32_file": "0xce584bee"
+        },
+        {
+          "name": "esp32_table_enc.bin",
+          "size": 3152,
+          "sha256": "0f2b1548e5cab050605b564985dd64dd42f423ff7c0599ce94eb684ff15c79e0",
+          "kind": "unknown",
+          "crc32_file": "0x6440fb6e"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 729,
+          "sha256": "c5d7af7313daa02621567f34fae65b263e95659500e04bcde35d9629d785542e",
+          "kind": "unknown",
+          "crc32_file": "0x9001a5ce"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "16f3c33f99d154be56fb71d32a9b34acefce67f03722d341a4eda27bbccb4eb7",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 729,
+        "_declared_size": 729,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "cc6530fa-9a81-48f6-9cb6-2230b7818efd",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible hardware versions",
+            "value": [
+              65584,
+              {
+                "unparsed_type": "0x00",
+                "remaining": 112
+              }
+            ],
+            "declared_length": 123,
+            "actual_length_used": 118
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0004The list of compatible string hardware versions_at_363"
+        ],
+        "Firmware package UUID": "cc6530fa-9a81-48f6-9cb6-2230b7818efd",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible hardware versions": [
+          65584,
+          {
+            "unparsed_type": "0x00",
+            "remaining": 112
+          }
+        ]
+      },
+      "release_notes": {
+        "sha256": "16f3c33f99d154be56fb71d32a9b34acefce67f03722d341a4eda27bbccb4eb7",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.7.1] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.7.1] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.7.1] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.7.43",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.7.43",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1244048,
+          "sha256": "f816481743a581108254de2df78913332ac9fb52b748b57cf6e1b5b43f9ed80e",
+          "kind": "zlib_stream",
+          "crc32_file": "0x2158850d",
+          "zlib_raw_size": 1990080,
+          "zlib_raw_crc32": "0x6187d0a6",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13123,
+          "sha256": "c250e009d28f69ba83bec670dc22a8688c9132856101150adf23073ada26952f",
+          "kind": "zlib_stream",
+          "crc32_file": "0x1344bdde",
+          "zlib_raw_size": 20592,
+          "zlib_raw_crc32": "0x03549902",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1161722,
+          "sha256": "8e567e49327411c017ecb028bf0163877adfc5aba27c9d5c7e06aef9834f9012",
+          "kind": "zlib_stream",
+          "crc32_file": "0x14ce83f4",
+          "zlib_raw_size": 4012288,
+          "zlib_raw_crc32": "0xe2950223",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 166,
+          "sha256": "1b2234399bc319e2a799261fa6f972f577eabb285a97a7305bd7293d611833a4",
+          "kind": "zlib_stream",
+          "crc32_file": "0xfdf1a0a8",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x5d220a34",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "0ef6544c3a8488e4aaed3db08325cf291500b93986a5be3d47e83e1fd3410454",
+          "kind": "unknown",
+          "crc32_file": "0x490c8f91"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "65c11820-f1c0-4fc3-aa81-53de9c6fd0fb",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "65c11820-f1c0-4fc3-aa81-53de9c6fd0fb",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.16",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.16",
+      "files": [
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13058,
+          "sha256": "762bf2b0697b5761c8daa0a89c1f93e86aaa766c9f543d9c6dfbbcd557a00c2f",
+          "kind": "zlib_stream",
+          "crc32_file": "0xbb5f400e",
+          "zlib_raw_size": 21088,
+          "zlib_raw_crc32": "0x7593a1cb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1223419,
+          "sha256": "8e8be6dcba133cbda3abd765b6da2c3d259d9207e1e18930401937deeac0c929",
+          "kind": "zlib_stream",
+          "crc32_file": "0x928cfef6",
+          "zlib_raw_size": 2996736,
+          "zlib_raw_crc32": "0x09ce5507",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 168,
+          "sha256": "fb2d1b5f19d9996a78797d605bff7a87f4af9e36f29e6801007b9645a8da2d23",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc0d5dc89",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x26cfd7a7",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 6,
+          "sha256": "5f06ba0a2751e661a0a00f806135633e607b8255c8fc0faa65f386758b75c7a3",
+          "kind": "unknown",
+          "crc32_file": "0xfecc3469"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 6,
+        "_declared_size": 532,
+        "_fields": [],
+        "_parse_errors": [
+          "no_key_at_6"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.17",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.17",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1386514,
+          "sha256": "822a5d3b8ac2a6596710be8891704e29906a9952fe6321c1fb947bd395b5a94c",
+          "kind": "zlib_stream",
+          "crc32_file": "0xf0f056c7",
+          "zlib_raw_size": 2169840,
+          "zlib_raw_crc32": "0xf1e19611",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13058,
+          "sha256": "762bf2b0697b5761c8daa0a89c1f93e86aaa766c9f543d9c6dfbbcd557a00c2f",
+          "kind": "zlib_stream",
+          "crc32_file": "0xbb5f400e",
+          "zlib_raw_size": 21088,
+          "zlib_raw_crc32": "0x7593a1cb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1223419,
+          "sha256": "8e8be6dcba133cbda3abd765b6da2c3d259d9207e1e18930401937deeac0c929",
+          "kind": "zlib_stream",
+          "crc32_file": "0x928cfef6",
+          "zlib_raw_size": 2996736,
+          "zlib_raw_crc32": "0x09ce5507",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 168,
+          "sha256": "fb2d1b5f19d9996a78797d605bff7a87f4af9e36f29e6801007b9645a8da2d23",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc0d5dc89",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x26cfd7a7",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "4381ced6908e4297fff62679c828fefe208ce65d87de2593678fe7ef78e8a5a8",
+          "kind": "unknown",
+          "crc32_file": "0xf2c524d6"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "0efac8ae-ec7d-425e-939c-21e9bbbcdf91",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "0efac8ae-ec7d-425e-939c-21e9bbbcdf91",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.23",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.23",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1391467,
+          "sha256": "3eb03f51b87a840c899fd7e4dc6d061aa03eb924fc94053738520e3fb67beb8d",
+          "kind": "zlib_stream",
+          "crc32_file": "0xe392ad6e",
+          "zlib_raw_size": 2177568,
+          "zlib_raw_crc32": "0xa54fea67",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13393,
+          "sha256": "e70beb81cbd4d9b37a9b1aa0e674a0377582587afbbd9e6fc3431a15d2455a8a",
+          "kind": "zlib_stream",
+          "crc32_file": "0x2ada5931",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x141a57f3",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1239175,
+          "sha256": "fd21e7118535101cbd518eddc023c4f1a18bc894a8d612a51bd341fd66b024d2",
+          "kind": "zlib_stream",
+          "crc32_file": "0x2a5920a3",
+          "zlib_raw_size": 3024592,
+          "zlib_raw_crc32": "0x8106d3c5",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "ddb64ced407f0fa99ee1e00d9543d0af2266545d947953a9b170ecffe1fbd71d",
+          "kind": "unknown",
+          "crc32_file": "0xb9bf22df"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "cf0bc5fc-86c5-4cad-82bc-524d5fd7361a",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "cf0bc5fc-86c5-4cad-82bc-524d5fd7361a",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.25",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.25",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1391246,
+          "sha256": "aea30ca1c6bb53612bd45751310f367a2b8db1f88ea0d9838d337bcae107dd46",
+          "kind": "zlib_stream",
+          "crc32_file": "0x9f1f55b9",
+          "zlib_raw_size": 2177424,
+          "zlib_raw_crc32": "0xf6ba0001",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13393,
+          "sha256": "e70beb81cbd4d9b37a9b1aa0e674a0377582587afbbd9e6fc3431a15d2455a8a",
+          "kind": "zlib_stream",
+          "crc32_file": "0x2ada5931",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x141a57f3",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1221890,
+          "sha256": "20c9f806de585e6532ebac09a56e0b7ccb7bf5fec3fb3f87a26bfff32271a0ac",
+          "kind": "zlib_stream",
+          "crc32_file": "0xe8782bb8",
+          "zlib_raw_size": 2983360,
+          "zlib_raw_crc32": "0xaa7e5654",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "a36e2fedc4e69ed06e26ffb73193e77d9217fe6af8e507da091f5350d7a50823",
+          "kind": "unknown",
+          "crc32_file": "0x1c174349"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "d4b83815-8b46-4b89-a222-22634274a3b5",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "d4b83815-8b46-4b89-a222-22634274a3b5",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.37",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.37",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1395234,
+          "sha256": "21075b24b72d7cc0028d89069a16dfb9e8b40f56aedc2abb40fd047be64adb30",
+          "kind": "zlib_stream",
+          "crc32_file": "0xa18b41c6",
+          "zlib_raw_size": 2184688,
+          "zlib_raw_crc32": "0xb14c5dd6",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1223242,
+          "sha256": "7c85ab63c9479da66f626060ba1f5f565c5c4f936c7265a521e0eda4c86fce79",
+          "kind": "zlib_stream",
+          "crc32_file": "0x35a45e20",
+          "zlib_raw_size": 2986848,
+          "zlib_raw_crc32": "0xeef4de8a",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "ca7540dc396a64d3fb8f02138e823f2879a86860bdae6230c12920f455bfc207",
+          "kind": "unknown",
+          "crc32_file": "0xf52063fc"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "625d3925-e3f2-4a4e-ba6e-a784900cfb6e",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "625d3925-e3f2-4a4e-ba6e-a784900cfb6e",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.60",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.60",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1407340,
+          "sha256": "f05521053a55a86ee463b973ea3ff10c050308b1bddbae5ebd033eeb2d2a247e",
+          "kind": "zlib_stream",
+          "crc32_file": "0x300c3baa",
+          "zlib_raw_size": 2213744,
+          "zlib_raw_crc32": "0x3d2759f9",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234219,
+          "sha256": "4a229399732a247463e7eb72c8a05ed051f33501f56280a187337ed043ec8955",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a6fe4e5",
+          "zlib_raw_size": 3020608,
+          "zlib_raw_crc32": "0x02e49f2d",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "74f9be07e523ff3a4b59de6209c26ad3d26322553cff2e0e8b5541a0d9d7f333",
+          "kind": "unknown",
+          "crc32_file": "0xefae34a4"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "d37618b8-b1a4-4b1d-a35e-043bd823922e",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "d37618b8-b1a4-4b1d-a35e-043bd823922e",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.66",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.66",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1410335,
+          "sha256": "c9ea3ff3eae0aa6de867a70688569e8b97721f8b55e8e0a7b5ed32cbd5768baa",
+          "kind": "zlib_stream",
+          "crc32_file": "0xaead9c06",
+          "zlib_raw_size": 2220304,
+          "zlib_raw_crc32": "0xeff2def3",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234483,
+          "sha256": "07e0d858ad38f57a5f0beba00cb4578ab9e25787c2b4edaf3967b68d55a39b54",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc66f4dda",
+          "zlib_raw_size": 3021408,
+          "zlib_raw_crc32": "0xe50dcefb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "1e9c0bca83e7c9764fc70dc5f51a9de2fe239afafee31e76ad7372e69c800077",
+          "kind": "unknown",
+          "crc32_file": "0x954a5192"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "bd258d70-77e4-47a0-9735-5ff1887d99e9",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "bd258d70-77e4-47a0-9735-5ff1887d99e9",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.68",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.68",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1410045,
+          "sha256": "a9a32816ea942bf0327a7b5f368d8f9c16e19e38d9a41fcd7251b93d86f2cea3",
+          "kind": "zlib_stream",
+          "crc32_file": "0xde4ad92d",
+          "zlib_raw_size": 2219888,
+          "zlib_raw_crc32": "0x2090bc17",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234483,
+          "sha256": "07e0d858ad38f57a5f0beba00cb4578ab9e25787c2b4edaf3967b68d55a39b54",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc66f4dda",
+          "zlib_raw_size": 3021408,
+          "zlib_raw_crc32": "0xe50dcefb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "d4f8fb795a5cd8438e5a934dca1641e00d2b8458d9ade1f4f0e717bd611c7852",
+          "kind": "unknown",
+          "crc32_file": "0x708baf1a"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "28966f74-16c6-4cc3-bcdf-9b90f2ad2987",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "28966f74-16c6-4cc3-bcdf-9b90f2ad2987",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.77",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.77",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1405360,
+          "sha256": "d06d2d2ee13f4994b6cf949780f6211a3cb5d7ccbf1b3d6a210c9695c9f151af",
+          "kind": "zlib_stream",
+          "crc32_file": "0xa1b158a4",
+          "zlib_raw_size": 2206432,
+          "zlib_raw_crc32": "0xa0ffd1b9",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234483,
+          "sha256": "07e0d858ad38f57a5f0beba00cb4578ab9e25787c2b4edaf3967b68d55a39b54",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc66f4dda",
+          "zlib_raw_size": 3021408,
+          "zlib_raw_crc32": "0xe50dcefb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "8a2b81cd2a87fbe981b2d8d67b06d4a9da53f313de285bdb0df3fac8b8e1fb0b",
+          "kind": "unknown",
+          "crc32_file": "0x67f00b85"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "e333fbdb-8d40-4383-ba57-ca23b8478cfb",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "e333fbdb-8d40-4383-ba57-ca23b8478cfb",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.91",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.91",
+      "files": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1311384,
+          "sha256": "0db105b6ad37b60c571542dfffe4cb881a93eab79f9547533674a264c81ba30c",
+          "kind": "zlib_stream",
+          "crc32_file": "0x80504065",
+          "zlib_raw_size": 2076432,
+          "zlib_raw_crc32": "0x1abddd9a",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1071526,
+          "sha256": "51d8546e3ead91fc31013a3ca62e1cb96766de5d6aae59ca25d4756f3900064f",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb6c32373",
+          "zlib_raw_size": 2781712,
+          "zlib_raw_crc32": "0x64778197",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "33459af9c9f37878e757bb0b4d7b90c442c901a0372fe3ae47b58f532d98bb5b",
+          "kind": "unknown",
+          "crc32_file": "0xb9b9b130"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "88038f39-a339-4ba0-9744-63307a1eebf4",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "88038f39-a339-4ba0-9744-63307a1eebf4",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "version_dir": "v1.8.100",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/01_IGLOO_FIRMWARE/v1.8.100",
+      "files": [
+        {
+          "name": "FIRMWARE.raw",
+          "size": 2216192,
+          "sha256": "096f342126357d57f8bf685090cb72f1f0ed0ae6ac68452f647022083130b681",
+          "kind": "esp_image_magic_e9",
+          "crc32_file": "0x9b1b491f"
+        },
+        {
+          "name": "esp32_bootloader.raw",
+          "size": 21040,
+          "sha256": "9e7efe3e3f312af729e37373ca54ccc8d37aeff36cb8b4d730e09c4a2c0f3e08",
+          "kind": "esp_image_magic_e9",
+          "crc32_file": "0x7035eab7"
+        },
+        {
+          "name": "esp32_factory.raw",
+          "size": 2781712,
+          "sha256": "eda2b4056a054dd115f37a1cec4a5d7ef6fe63aee65992474332337695ff1fe5",
+          "kind": "esp_image_magic_e9",
+          "crc32_file": "0x64778197"
+        },
+        {
+          "name": "esp32_table.raw",
+          "size": 3072,
+          "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+          "kind": "unknown",
+          "crc32_file": "0x1bbbca05"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 535,
+          "sha256": "ed30114cae3989d3446809cdd4be6e13f7e9868cb58cbe2d2925d85c11de5fae",
+          "kind": "unknown",
+          "crc32_file": "0x3d197c7f"
+        }
+      ],
+      "manifest": {
+        "_size": 535,
+        "_declared_size": 535,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "fd618455-9a4f-4818-b8be-103acb40db53",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "fd618455-9a4f-4818-b8be-103acb40db53",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": null
+    }
+  ],
+  "tars": [
+    {
+      "tar": "update_fw_1.7.29.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.7.29.0_boot_0.0.0_s3.tar",
+      "size": 2365440,
+      "sha256": "44169e952498eb8e7b176a03be893ce4bbac21db877068e0039a86e47bd5bad6",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1185359,
+          "sha256": "a2eb3c3cb8d42a1e47eed6e72beef88809c837d3ede7333cc9fd2f90cdf0f2ca",
+          "kind": "zlib_stream",
+          "crc32_file": "0xce04bdc2",
+          "zlib_raw_size": 1963456,
+          "zlib_raw_crc32": "0x1baa9f96",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1149021,
+          "sha256": "c8147a51be35699648c483a4efb1e8095f5a85ef163c49374b15f0b385ef3d02",
+          "kind": "zlib_stream",
+          "crc32_file": "0x9536be88",
+          "zlib_raw_size": 3976000,
+          "zlib_raw_crc32": "0x936c4422",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13123,
+          "sha256": "c250e009d28f69ba83bec670dc22a8688c9132856101150adf23073ada26952f",
+          "kind": "zlib_stream",
+          "crc32_file": "0x1344bdde",
+          "zlib_raw_size": 20592,
+          "zlib_raw_crc32": "0x03549902",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 166,
+          "sha256": "1b2234399bc319e2a799261fa6f972f577eabb285a97a7305bd7293d611833a4",
+          "kind": "zlib_stream",
+          "crc32_file": "0xfdf1a0a8",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x5d220a34",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "bfca41aa2e743dffc7a6182307acabd09fb8063cef1237f9696563a8af71bde4",
+          "kind": "unknown",
+          "crc32_file": "0x67141355"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "136a1547-1885-4f31-80f9-a4563c8a99f8",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "136a1547-1885-4f31-80f9-a4563c8a99f8",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.7.32.0_sb_0.1.28.0_esp_2.1.7.49_f4.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.7.32.0_sb_0.1.28.0_esp_2.1.7.49_f4.tar",
+      "size": 1751040,
+      "sha256": "3e6fd888cbc0cca1bf5e0090a1aa67109b142744f9285acfad6542f73bf2f081",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 461552,
+          "sha256": "067f3522053f733697d498ff03ff3ec9b9912afcdd05f3ee91a65ccc19eacb79",
+          "kind": "unknown",
+          "crc32_file": "0xc9c510b2"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1245184,
+          "sha256": "8139309fd6b269a0212970ec49778b1ac744dd25e0f346ce6a7e739a5b575313",
+          "kind": "unknown",
+          "crc32_file": "0x5a37d9cd"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 25216,
+          "sha256": "94a63c3da729871716200f2d239f8997e8bcd3410b62ab9668e9eb06c3111727",
+          "kind": "unknown",
+          "crc32_file": "0xb553eb45"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 3140,
+          "sha256": "8df7b73874cb730b9171040f43e56f016c998abdaeca6fead4696389d65208cf",
+          "kind": "unknown",
+          "crc32_file": "0xce584bee"
+        },
+        {
+          "name": "esp32_table_enc.bin",
+          "size": 3152,
+          "sha256": "0f2b1548e5cab050605b564985dd64dd42f423ff7c0599ce94eb684ff15c79e0",
+          "kind": "unknown",
+          "crc32_file": "0x6440fb6e"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "16f3c33f99d154be56fb71d32a9b34acefce67f03722d341a4eda27bbccb4eb7",
+          "kind": "unknown",
+          "crc32_file": "0x40351e0b"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 729,
+          "sha256": "c5d7af7313daa02621567f34fae65b263e95659500e04bcde35d9629d785542e",
+          "kind": "unknown",
+          "crc32_file": "0x9001a5ce"
+        }
+      ],
+      "manifest": {
+        "_size": 729,
+        "_declared_size": 729,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "cc6530fa-9a81-48f6-9cb6-2230b7818efd",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible hardware versions",
+            "value": [
+              65584,
+              {
+                "unparsed_type": "0x00",
+                "remaining": 112
+              }
+            ],
+            "declared_length": 123,
+            "actual_length_used": 118
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0004The list of compatible string hardware versions_at_363"
+        ],
+        "Firmware package UUID": "cc6530fa-9a81-48f6-9cb6-2230b7818efd",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible hardware versions": [
+          65584,
+          {
+            "unparsed_type": "0x00",
+            "remaining": 112
+          }
+        ]
+      },
+      "release_notes": {
+        "sha256": "16f3c33f99d154be56fb71d32a9b34acefce67f03722d341a4eda27bbccb4eb7",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.7.1] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.7.1] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.7.1] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.7.43.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.7.43.0_boot_0.0.0_s3.tar",
+      "size": 2437120,
+      "sha256": "6b14a98f67a5a8994f7927cae0219c5b589c2a465f6188ffbab5fe4f10d1c288",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1244048,
+          "sha256": "f816481743a581108254de2df78913332ac9fb52b748b57cf6e1b5b43f9ed80e",
+          "kind": "zlib_stream",
+          "crc32_file": "0x2158850d",
+          "zlib_raw_size": 1990080,
+          "zlib_raw_crc32": "0x6187d0a6",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1161722,
+          "sha256": "8e567e49327411c017ecb028bf0163877adfc5aba27c9d5c7e06aef9834f9012",
+          "kind": "zlib_stream",
+          "crc32_file": "0x14ce83f4",
+          "zlib_raw_size": 4012288,
+          "zlib_raw_crc32": "0xe2950223",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13123,
+          "sha256": "c250e009d28f69ba83bec670dc22a8688c9132856101150adf23073ada26952f",
+          "kind": "zlib_stream",
+          "crc32_file": "0x1344bdde",
+          "zlib_raw_size": 20592,
+          "zlib_raw_crc32": "0x03549902",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 166,
+          "sha256": "1b2234399bc319e2a799261fa6f972f577eabb285a97a7305bd7293d611833a4",
+          "kind": "zlib_stream",
+          "crc32_file": "0xfdf1a0a8",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x5d220a34",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "0ef6544c3a8488e4aaed3db08325cf291500b93986a5be3d47e83e1fd3410454",
+          "kind": "unknown",
+          "crc32_file": "0x490c8f91"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "65c11820-f1c0-4fc3-aa81-53de9c6fd0fb",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "65c11820-f1c0-4fc3-aa81-53de9c6fd0fb",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.16.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.16.0_boot_0.0.0_s3.tar",
+      "size": 2631680,
+      "sha256": "a7d0d97c9ebb16d434c33fafe1cf0fcab90e6c57e820d02b380ea82284bf783a",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1385806,
+          "sha256": "4f76ae1063a40d41a06d4af330e75f27150507b649d42f55e62c63bf0d8113ae",
+          "kind": "zlib_stream",
+          "crc32_file": "0x52ebfbcb",
+          "zlib_raw_size": 2168672,
+          "zlib_raw_crc32": "0xeb895dec",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1223419,
+          "sha256": "8e8be6dcba133cbda3abd765b6da2c3d259d9207e1e18930401937deeac0c929",
+          "kind": "zlib_stream",
+          "crc32_file": "0x928cfef6",
+          "zlib_raw_size": 2996736,
+          "zlib_raw_crc32": "0x09ce5507",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13058,
+          "sha256": "762bf2b0697b5761c8daa0a89c1f93e86aaa766c9f543d9c6dfbbcd557a00c2f",
+          "kind": "zlib_stream",
+          "crc32_file": "0xbb5f400e",
+          "zlib_raw_size": 21088,
+          "zlib_raw_crc32": "0x7593a1cb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 168,
+          "sha256": "fb2d1b5f19d9996a78797d605bff7a87f4af9e36f29e6801007b9645a8da2d23",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc0d5dc89",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x26cfd7a7",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "53a499eaee389ab6bc0026aca5cc61f5ad5d86571a0ca232aa588b3e13d704f4",
+          "kind": "unknown",
+          "crc32_file": "0x40197f35"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "e2e19327-19a9-4ba6-9882-a5013d1357b3",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "e2e19327-19a9-4ba6-9882-a5013d1357b3",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.17.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.17.0_boot_0.0.0_s3.tar",
+      "size": 2641920,
+      "sha256": "2d5cbf452d23a5eb57f49614e14c7e18130795e04f704f1334974094dc88fb0b",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1386514,
+          "sha256": "822a5d3b8ac2a6596710be8891704e29906a9952fe6321c1fb947bd395b5a94c",
+          "kind": "zlib_stream",
+          "crc32_file": "0xf0f056c7",
+          "zlib_raw_size": 2169840,
+          "zlib_raw_crc32": "0xf1e19611",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1223419,
+          "sha256": "8e8be6dcba133cbda3abd765b6da2c3d259d9207e1e18930401937deeac0c929",
+          "kind": "zlib_stream",
+          "crc32_file": "0x928cfef6",
+          "zlib_raw_size": 2996736,
+          "zlib_raw_crc32": "0x09ce5507",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13058,
+          "sha256": "762bf2b0697b5761c8daa0a89c1f93e86aaa766c9f543d9c6dfbbcd557a00c2f",
+          "kind": "zlib_stream",
+          "crc32_file": "0xbb5f400e",
+          "zlib_raw_size": 21088,
+          "zlib_raw_crc32": "0x7593a1cb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 168,
+          "sha256": "fb2d1b5f19d9996a78797d605bff7a87f4af9e36f29e6801007b9645a8da2d23",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc0d5dc89",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x26cfd7a7",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "4381ced6908e4297fff62679c828fefe208ce65d87de2593678fe7ef78e8a5a8",
+          "kind": "unknown",
+          "crc32_file": "0xf2c524d6"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "0efac8ae-ec7d-425e-939c-21e9bbbcdf91",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "0efac8ae-ec7d-425e-939c-21e9bbbcdf91",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.23.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.23.0_boot_0.0.0_s3.tar",
+      "size": 2662400,
+      "sha256": "8c250fc6dabc9cd16a9217d42d72c15344cb6f3602fe9407b6153215540adac7",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1391467,
+          "sha256": "3eb03f51b87a840c899fd7e4dc6d061aa03eb924fc94053738520e3fb67beb8d",
+          "kind": "zlib_stream",
+          "crc32_file": "0xe392ad6e",
+          "zlib_raw_size": 2177568,
+          "zlib_raw_crc32": "0xa54fea67",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1239175,
+          "sha256": "fd21e7118535101cbd518eddc023c4f1a18bc894a8d612a51bd341fd66b024d2",
+          "kind": "zlib_stream",
+          "crc32_file": "0x2a5920a3",
+          "zlib_raw_size": 3024592,
+          "zlib_raw_crc32": "0x8106d3c5",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13393,
+          "sha256": "e70beb81cbd4d9b37a9b1aa0e674a0377582587afbbd9e6fc3431a15d2455a8a",
+          "kind": "zlib_stream",
+          "crc32_file": "0x2ada5931",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x141a57f3",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "ddb64ced407f0fa99ee1e00d9543d0af2266545d947953a9b170ecffe1fbd71d",
+          "kind": "unknown",
+          "crc32_file": "0xb9bf22df"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "cf0bc5fc-86c5-4cad-82bc-524d5fd7361a",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "cf0bc5fc-86c5-4cad-82bc-524d5fd7361a",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.37.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.37.0_boot_0.0.0_s3.tar",
+      "size": 2641920,
+      "sha256": "75f46d81905cadff9455f8e076062546c9c827f6d51bafb687602d92bd3f0624",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1395234,
+          "sha256": "21075b24b72d7cc0028d89069a16dfb9e8b40f56aedc2abb40fd047be64adb30",
+          "kind": "zlib_stream",
+          "crc32_file": "0xa18b41c6",
+          "zlib_raw_size": 2184688,
+          "zlib_raw_crc32": "0xb14c5dd6",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1223242,
+          "sha256": "7c85ab63c9479da66f626060ba1f5f565c5c4f936c7265a521e0eda4c86fce79",
+          "kind": "zlib_stream",
+          "crc32_file": "0x35a45e20",
+          "zlib_raw_size": 2986848,
+          "zlib_raw_crc32": "0xeef4de8a",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "ca7540dc396a64d3fb8f02138e823f2879a86860bdae6230c12920f455bfc207",
+          "kind": "unknown",
+          "crc32_file": "0xf52063fc"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "625d3925-e3f2-4a4e-ba6e-a784900cfb6e",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "625d3925-e3f2-4a4e-ba6e-a784900cfb6e",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.60.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.60.0_boot_0.0.0_s3.tar",
+      "size": 2672640,
+      "sha256": "d217fcf7cda4a147134843361e8a41fe51f05bf67d863b40089a71cba30e22b8",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1407340,
+          "sha256": "f05521053a55a86ee463b973ea3ff10c050308b1bddbae5ebd033eeb2d2a247e",
+          "kind": "zlib_stream",
+          "crc32_file": "0x300c3baa",
+          "zlib_raw_size": 2213744,
+          "zlib_raw_crc32": "0x3d2759f9",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234219,
+          "sha256": "4a229399732a247463e7eb72c8a05ed051f33501f56280a187337ed043ec8955",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a6fe4e5",
+          "zlib_raw_size": 3020608,
+          "zlib_raw_crc32": "0x02e49f2d",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 532,
+          "sha256": "74f9be07e523ff3a4b59de6209c26ad3d26322553cff2e0e8b5541a0d9d7f333",
+          "kind": "unknown",
+          "crc32_file": "0xefae34a4"
+        }
+      ],
+      "manifest": {
+        "_size": 532,
+        "_declared_size": 532,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "d37618b8-b1a4-4b1d-a35e-043bd823922e",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 147,
+            "actual_length_used": 142
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_363"
+        ],
+        "Firmware package UUID": "d37618b8-b1a4-4b1d-a35e-043bd823922e",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0001\u0000\u0000\u0000\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.66.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.66.0_boot_0.0.0_s3.tar",
+      "size": 2672640,
+      "sha256": "801fb61e4590851f1e1b807176fd0edcc7ed96d9a6013b9fc8b454cca2977eef",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1410335,
+          "sha256": "c9ea3ff3eae0aa6de867a70688569e8b97721f8b55e8e0a7b5ed32cbd5768baa",
+          "kind": "zlib_stream",
+          "crc32_file": "0xaead9c06",
+          "zlib_raw_size": 2220304,
+          "zlib_raw_crc32": "0xeff2def3",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234483,
+          "sha256": "07e0d858ad38f57a5f0beba00cb4578ab9e25787c2b4edaf3967b68d55a39b54",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc66f4dda",
+          "zlib_raw_size": 3021408,
+          "zlib_raw_crc32": "0xe50dcefb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "1e9c0bca83e7c9764fc70dc5f51a9de2fe239afafee31e76ad7372e69c800077",
+          "kind": "unknown",
+          "crc32_file": "0x954a5192"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "bd258d70-77e4-47a0-9735-5ff1887d99e9",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "bd258d70-77e4-47a0-9735-5ff1887d99e9",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.68.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.68.0_boot_0.0.0_s3.tar",
+      "size": 2672640,
+      "sha256": "08e5f8ade7b7a3d78a6149878e7a5f55edfeed4d3d9bf0bea20295c36d9f31ed",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1410045,
+          "sha256": "a9a32816ea942bf0327a7b5f368d8f9c16e19e38d9a41fcd7251b93d86f2cea3",
+          "kind": "zlib_stream",
+          "crc32_file": "0xde4ad92d",
+          "zlib_raw_size": 2219888,
+          "zlib_raw_crc32": "0x2090bc17",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234483,
+          "sha256": "07e0d858ad38f57a5f0beba00cb4578ab9e25787c2b4edaf3967b68d55a39b54",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc66f4dda",
+          "zlib_raw_size": 3021408,
+          "zlib_raw_crc32": "0xe50dcefb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "d4f8fb795a5cd8438e5a934dca1641e00d2b8458d9ade1f4f0e717bd611c7852",
+          "kind": "unknown",
+          "crc32_file": "0x708baf1a"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "28966f74-16c6-4cc3-bcdf-9b90f2ad2987",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "28966f74-16c6-4cc3-bcdf-9b90f2ad2987",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.77.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.77.0_boot_0.0.0_s3.tar",
+      "size": 2662400,
+      "sha256": "53aa576808c69e1baa0e9fc8b531f2a1126900646d6b04b418432fa019d17564",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1405360,
+          "sha256": "d06d2d2ee13f4994b6cf949780f6211a3cb5d7ccbf1b3d6a210c9695c9f151af",
+          "kind": "zlib_stream",
+          "crc32_file": "0xa1b158a4",
+          "zlib_raw_size": 2206432,
+          "zlib_raw_crc32": "0xa0ffd1b9",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1234483,
+          "sha256": "07e0d858ad38f57a5f0beba00cb4578ab9e25787c2b4edaf3967b68d55a39b54",
+          "kind": "zlib_stream",
+          "crc32_file": "0xc66f4dda",
+          "zlib_raw_size": 3021408,
+          "zlib_raw_crc32": "0xe50dcefb",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "8a2b81cd2a87fbe981b2d8d67b06d4a9da53f313de285bdb0df3fac8b8e1fb0b",
+          "kind": "unknown",
+          "crc32_file": "0x67f00b85"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "e333fbdb-8d40-4383-ba57-ca23b8478cfb",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "e333fbdb-8d40-4383-ba57-ca23b8478cfb",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.91.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.91.0_boot_0.0.0_s3.tar",
+      "size": 2406400,
+      "sha256": "10f90b28285eb107fc25143396e387f1010d4049e383896b664f7f849330a32b",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1311384,
+          "sha256": "0db105b6ad37b60c571542dfffe4cb881a93eab79f9547533674a264c81ba30c",
+          "kind": "zlib_stream",
+          "crc32_file": "0x80504065",
+          "zlib_raw_size": 2076432,
+          "zlib_raw_crc32": "0x1abddd9a",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1071526,
+          "sha256": "51d8546e3ead91fc31013a3ca62e1cb96766de5d6aae59ca25d4756f3900064f",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb6c32373",
+          "zlib_raw_size": 2781712,
+          "zlib_raw_crc32": "0x64778197",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 534,
+          "sha256": "33459af9c9f37878e757bb0b4d7b90c442c901a0372fe3ae47b58f532d98bb5b",
+          "kind": "unknown",
+          "crc32_file": "0xb9b9b130"
+        }
+      ],
+      "manifest": {
+        "_size": 534,
+        "_declared_size": 534,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "88038f39-a339-4ba0-9744-63307a1eebf4",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "88038f39-a339-4ba0-9744-63307a1eebf4",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    },
+    {
+      "tar": "update_fw_1.8.100.0_boot_0.0.0_s3.tar",
+      "path": "/Users/adrianozuccala/Desktop/DX365_KOMPLETT/13_ORIGINAL_INSTALLER_BACKUP/firmware_archive_originals/update_fw_1.8.100.0_boot_0.0.0_s3.tar",
+      "size": 2467840,
+      "sha256": "94eab29cb26dcd48196c280a6a8552ff5d2fd3dfdf83a74b9b506573b771756d",
+      "members": [
+        {
+          "name": "FIRMWARE.bin",
+          "size": 1370441,
+          "sha256": "6bc5d26d9cf5f5dd86718e07bc8d909716bdcac65c45e2093661e5295b33e025",
+          "kind": "zlib_stream",
+          "crc32_file": "0x4b42cc10",
+          "zlib_raw_size": 2216192,
+          "zlib_raw_crc32": "0x9b1b491f",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_factory.bin",
+          "size": 1071526,
+          "sha256": "51d8546e3ead91fc31013a3ca62e1cb96766de5d6aae59ca25d4756f3900064f",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb6c32373",
+          "zlib_raw_size": 2781712,
+          "zlib_raw_crc32": "0x64778197",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_bootloader.bin",
+          "size": 13395,
+          "sha256": "470be835e09c0f9dc508917570417daa4cfda7767514480ee09588fd9e2035ec",
+          "kind": "zlib_stream",
+          "crc32_file": "0x0a550261",
+          "zlib_raw_size": 21040,
+          "zlib_raw_crc32": "0x7035eab7",
+          "zlib_raw_kind": "esp_image_magic_e9"
+        },
+        {
+          "name": "esp32_table.bin",
+          "size": 177,
+          "sha256": "ae7539ce0fbb98af15dcbb3ff4ae231a6c1c8fa6a780b5bc8a8cd42b4d8d0478",
+          "kind": "zlib_stream",
+          "crc32_file": "0xb09d07a2",
+          "zlib_raw_size": 3072,
+          "zlib_raw_crc32": "0x1bbbca05",
+          "zlib_raw_kind": "unknown"
+        },
+        {
+          "name": "release_notes.json",
+          "size": 2134,
+          "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+          "kind": "unknown",
+          "crc32_file": "0x73e97a29"
+        },
+        {
+          "name": "manifest.bin",
+          "size": 535,
+          "sha256": "ed30114cae3989d3446809cdd4be6e13f7e9868cb58cbe2d2925d85c11de5fae",
+          "kind": "unknown",
+          "crc32_file": "0x3d197c7f"
+        }
+      ],
+      "manifest": {
+        "_size": 535,
+        "_declared_size": 535,
+        "_fields": [
+          {
+            "type": "0x02",
+            "key": "Firmware package UUID",
+            "value": "fd618455-9a4f-4818-b8be-103acb40db53",
+            "length": 37
+          },
+          {
+            "type": "0x08",
+            "key": "User agreement changed",
+            "value": 0
+          },
+          {
+            "type": "0x02",
+            "key": "Url to the new user agreement",
+            "value": "https://dx365.world/",
+            "length": 21
+          },
+          {
+            "type": "0x04",
+            "key": "The list of compatible string hardware versions",
+            "value": [
+              "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+            ],
+            "declared_length": 149,
+            "actual_length_used": 144
+          }
+        ],
+        "_parse_errors": [
+          "unknown_type_00_\u0002Firmware version_at_365"
+        ],
+        "Firmware package UUID": "fd618455-9a4f-4818-b8be-103acb40db53",
+        "User agreement changed": 0,
+        "Url to the new user agreement": "https://dx365.world/",
+        "The list of compatible string hardware versions": [
+          "\u0000\u0000CA\u0000\u00021\u0000\u0003\u0000\u0000\u0000CB\u0000\u00022\u0000\u0003\u0000\u0000\u0000DA\u0000\u00023\u0000\u0003\u0000\u0000\u0000DB\u0000\u00024\u0000\u0003\u0000\u0000\u0000DC\u0000\u00025\u0000\u0001\u0000\u0000\u0000\u0000\u00026\u0000\u0001\u0000\u0000\u0000\u0000\u00027\u0000\u0001\u0000\u0000\u0000\u0000\u00028\u0000\u0001\u0000\u0000\u0000\u0000\u00029\u0000\u0001\u0000\u0000\u0000\u0000\u000210\u0000\u0001\u0000\u0000\u0000\u0000\u000211\u0000\u0001\u0000\u0000\u0000\u0000\u000212\u0000\u0001\u0000\u0000\u0000\u0000\u000213\u0000\u0001\u0000\u0000\u0000\u0000\u000214\u0000\u0001\u0000\u0000\u0000\u0000\u000215\u0000\u0001"
+        ]
+      },
+      "release_notes": {
+        "sha256": "1c3c2a901f0d18a0582b5c967d7d333fa9813d3da987f110cf891a8b61a02af5",
+        "json": {
+          "version": "1",
+          "data": {
+            "en": "# [1.5.0] - 29.03.2021\n\n### Added\n Disable Bluetooth before power off.\n\n Checking for updates in standby mode.\n\n LFT structure support.\n ### Changed and improved\n Separate protocol configuration for each interface (BLE, UDP).\n\n Added histogram normalization to the line search algorithm.\n\n Automatic logs downloading.\n\n Update via Bluetooth.\n\n Other minor big fixes and improvements.\n ### Safety statement\n No new hazards found. Please follow the safety rules described in the Instructions.",
+            "de": "# [1.5.0] - 29.03.2021\n\n### Hinzugefügt\n Deaktivieren von Bluetooth vor dem Ausschalten.\n\n Prüfen auf Updates im Standby-Modus.\n\n Unterstützung für LFT-Struktur.\n ### Geändert und verbessert\n Separate Protokollkonfiguration für jede Schnittstelle (BLE, UDP).\n\n Histogramm-Normierung zum Liniensuchalgorithmus hinzugefügt.\n\n Automatischer Protokoll-Download.\n\n Update über Bluetooth.\n\n Sonstige kleinere Fehlerbehebungen und Verbesserungen.\n ### Sicherheitshinweis\n Keine neuen Gefahren gefunden. Beachten Sie die in den Anweisungen beschriebenen Sicherheitsregeln.",
+            "ru": "# [1.5.0] - 29.03.2021\n\n### Добавлено\n Отключение Bluetooth перед отключением питания.\n\n Проверка обновлений в режиме ожидания.\n\n Поддержка структуры тестов.\n ### Изменено и улучшено\n Отдельная конфигурация протокола для каждого интерфейса (BLE, UDP).\n\n Нормализация гистограммы в алгоритме поиска линий.\n\n Автоматическая загрузка логов.\n\n Обновление через Bluetooth.\n\n Прочие улучшения и исправления.\n ### Заявление о безопасности\n Новых опасностей не обнаружено. Пожалуйста, соблюдайте правила безопасности, описанные в Инструкции."
+          }
+        }
+      }
+    }
+  ],
+  "raw_records": [
+    {
+      "relpath": "_strings/v1.7.29_FIRMWARE.txt",
+      "size": 265582,
+      "sha256": "846725cd7c16be37545ddc8b6998310e8006a45c2f00db6ccb5f31fd9c0cba99",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.7.29_esp32_factory.txt",
+      "size": 179423,
+      "sha256": "ae913cfb7409f091e57c4e3ef77139d84c30f609e24ead8f35ddab66ec38f651",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.7.43_FIRMWARE.txt",
+      "size": 228927,
+      "sha256": "62ba56e0f5bf5be5ad84d190dbb0b8bf3b8acfb1d66564c4ce3aaf2178a345fd",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.7.43_all_typeinfo.txt",
+      "size": 2288,
+      "sha256": "8b7d143e84805e08f4e69ac3f0592d95f148f3791eb10d1f239b96ee1b989895",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.7.43_esp32_bootloader.txt",
+      "size": 5258,
+      "sha256": "8d72bef0b144f3c1bddd47ff851f3ad85ee450acc479dd9276710a41689ac1f5",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.7.43_esp32_factory.txt",
+      "size": 174741,
+      "sha256": "4da71142648a1602d39a556cb9cac4fbe0ebb690c43c81389d79f4920390eb19",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.7.43_mangled_classes.txt",
+      "size": 758,
+      "sha256": "3781e3b8187e1cf1edee0f4956bfee51d58210fe5eb50fc515792ddfab2b480d",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.100_FIRMWARE.txt",
+      "size": 307655,
+      "sha256": "592a929e9cfe33d323db5b1120ac4ad1085d51faa75406ab415deb76354f7b93",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.100_all_typeinfo.txt",
+      "size": 2453,
+      "sha256": "4e3b33e6cb5579136733f18caebb2543d7d68b654a9fafabb4766bdd215e4a62",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.100_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "90cc7b814f28fafbc12b97244cf877176d5d87f4e464d99865ec25093ff19f00",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.100_esp32_factory.txt",
+      "size": 161635,
+      "sha256": "2d6a6f06da8b31da2c7125b6433801c5cb9e3b53ba07568d08bc933fadaa022d",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.100_mangled_classes.txt",
+      "size": 769,
+      "sha256": "591c6caf11a9d19993ce5a20b091882b5c36f1c2c7f2421c7e113934ec051823",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.16_esp32_bootloader.txt",
+      "size": 5516,
+      "sha256": "2e0951c1eacbd417392b9931fd6af3c474cedc7e669b934cc12bcd453f61ff7f",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.16_esp32_factory.txt",
+      "size": 198043,
+      "sha256": "58157a689b6b659df0fded98717dc4d86779b1b4d937fea7085bcbd535b141b2",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.17_FIRMWARE.txt",
+      "size": 292107,
+      "sha256": "67eb0d11a21cb2590086f9b3917855fa0797c94d69a7d9d9ef5b3a9a5af7551c",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.17_all_typeinfo.txt",
+      "size": 2448,
+      "sha256": "511bdcb9b42c355938e1da8a2341f062f6de667fa16f606b547028ccebca023a",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.17_esp32_bootloader.txt",
+      "size": 5516,
+      "sha256": "2e0951c1eacbd417392b9931fd6af3c474cedc7e669b934cc12bcd453f61ff7f",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.17_esp32_factory.txt",
+      "size": 198043,
+      "sha256": "58157a689b6b659df0fded98717dc4d86779b1b4d937fea7085bcbd535b141b2",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.17_mangled_classes.txt",
+      "size": 774,
+      "sha256": "a3960446635e486b120d031fe29a994b9c7a1a168a74708e58ef1f146ea5724a",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.23_FIRMWARE.txt",
+      "size": 293916,
+      "sha256": "3435026adbc6134c195c039e8b6770542f3bf0878fa7a33de9f7acb84dbdaf39",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.23_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "c6cb99425ac3ce54fc2a73353189845e0105988faf07bba241a9115a2c7fabaf",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.23_esp32_factory.txt",
+      "size": 195382,
+      "sha256": "8cc2aed19b2f2f0efae10aad96b2a04b5721fe9773fd7cc525165da6e11dee80",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.23_mangled_classes.txt",
+      "size": 774,
+      "sha256": "a3960446635e486b120d031fe29a994b9c7a1a168a74708e58ef1f146ea5724a",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.25_FIRMWARE.txt",
+      "size": 294309,
+      "sha256": "e54cdef8d8818771ead94966202f78417e6f68176e227cce34fb700d18aa7604",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.25_all_typeinfo.txt",
+      "size": 2448,
+      "sha256": "511bdcb9b42c355938e1da8a2341f062f6de667fa16f606b547028ccebca023a",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.25_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "c6cb99425ac3ce54fc2a73353189845e0105988faf07bba241a9115a2c7fabaf",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.25_esp32_factory.txt",
+      "size": 201072,
+      "sha256": "39b91d4949eb8f63bdfd682c7b363017fb22b1ec13478fab227d7acfacbdacf8",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.25_mangled_classes.txt",
+      "size": 774,
+      "sha256": "a3960446635e486b120d031fe29a994b9c7a1a168a74708e58ef1f146ea5724a",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.37_FIRMWARE.txt",
+      "size": 295891,
+      "sha256": "c30970f7cf0dee4c32a7b82369322d204845e2ae9ee69e57a45ec3249ac45c3c",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.37_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "90cc7b814f28fafbc12b97244cf877176d5d87f4e464d99865ec25093ff19f00",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.37_esp32_factory.txt",
+      "size": 202311,
+      "sha256": "7e9e69979a97c699917648b5dcf5897e579790e6513fa355628e718869af5b48",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.37_mangled_classes.txt",
+      "size": 808,
+      "sha256": "36356797af635f4b1e03bf24c01af15e4dc30c47cb1153c2064cc3efc8245932",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.60_FIRMWARE.txt",
+      "size": 302335,
+      "sha256": "bc9602da74fdf2f79e88bf0ea456676109df0275884da05780af0828a0bee990",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.60_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "90cc7b814f28fafbc12b97244cf877176d5d87f4e464d99865ec25093ff19f00",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.60_esp32_factory.txt",
+      "size": 205800,
+      "sha256": "f0f9521baba8262288f1445d6e2659f0e22146ebb07d449fbbe97ec11a326905",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.60_mangled_classes.txt",
+      "size": 820,
+      "sha256": "c20db96f62702b39d91852d391097b5d1bbf84ee88a364a0d81438f1cc0ce6bf",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.66_FIRMWARE.txt",
+      "size": 304227,
+      "sha256": "a0fa5e59dd78e95cefe952a054123fb4d559a5d9ae99653eff63002b78161042",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.66_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "90cc7b814f28fafbc12b97244cf877176d5d87f4e464d99865ec25093ff19f00",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.66_esp32_factory.txt",
+      "size": 206195,
+      "sha256": "bc19a88627daaad03bdbdc7760595fde086d63beb66ead402db4208490b4f896",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.66_mangled_classes.txt",
+      "size": 820,
+      "sha256": "c20db96f62702b39d91852d391097b5d1bbf84ee88a364a0d81438f1cc0ce6bf",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.68_FIRMWARE.txt",
+      "size": 304244,
+      "sha256": "f7359168f66fa6d14492d7ed45d367a1186d0e0d0aabc45a91c675f753a9e6bc",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.68_all_typeinfo.txt",
+      "size": 2448,
+      "sha256": "511bdcb9b42c355938e1da8a2341f062f6de667fa16f606b547028ccebca023a",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.68_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "90cc7b814f28fafbc12b97244cf877176d5d87f4e464d99865ec25093ff19f00",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.68_esp32_factory.txt",
+      "size": 206195,
+      "sha256": "bc19a88627daaad03bdbdc7760595fde086d63beb66ead402db4208490b4f896",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.68_mangled_classes.txt",
+      "size": 820,
+      "sha256": "c20db96f62702b39d91852d391097b5d1bbf84ee88a364a0d81438f1cc0ce6bf",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.77_FIRMWARE.txt",
+      "size": 292871,
+      "sha256": "a9901ea3396410dd8cb3233d2c8599ed2d5fb3dedd268bb83b7b88a9eaf65624",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.77_esp32_factory.txt",
+      "size": 206195,
+      "sha256": "bc19a88627daaad03bdbdc7760595fde086d63beb66ead402db4208490b4f896",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.91_FIRMWARE.txt",
+      "size": 228507,
+      "sha256": "6a382b89aeb50582a994007771b5b6e222630ca4023f218fd868505957800909",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.91_all_typeinfo.txt",
+      "size": 2422,
+      "sha256": "6f6d8bb38b09dca8cc3de3dac8d451ab4c83aaf59ecd02ca90980e15e6ca7fff",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.91_esp32_bootloader.txt",
+      "size": 5403,
+      "sha256": "90cc7b814f28fafbc12b97244cf877176d5d87f4e464d99865ec25093ff19f00",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.91_esp32_factory.txt",
+      "size": 161635,
+      "sha256": "2d6a6f06da8b31da2c7125b6433801c5cb9e3b53ba07568d08bc933fadaa022d",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "_strings/v1.8.91_mangled_classes.txt",
+      "size": 774,
+      "sha256": "a1c17b9f216c1e6faa3efe1f94e1f8237c94bdaec4fdd9072ce053e232d5336e",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.7.29_raw/FIRMWARE.raw",
+      "size": 1963456,
+      "sha256": "88d50a8d04cf3bb0c5ff991c7eaf112c79ef86773423442c12ef405033d63cd5",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.7.29_raw/esp32_bootloader.raw",
+      "size": 20592,
+      "sha256": "74bb0311c2c18412b6037470db416dba3cc7a461c1af96b8da5be1d41bad4ca5",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.7.29_raw/esp32_factory.raw",
+      "size": 3976000,
+      "sha256": "8b5387c62de4e576987f8f8912933d66c7bfd1ae4dece74af901f17560820319",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.7.29_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "d76a2798184c5ce5c0645099cf249fb06fb65725d90ad8556a57656bb34334df",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.7.43_raw/FIRMWARE.raw",
+      "size": 1990080,
+      "sha256": "cc0b20f441170221d0e753426c98bacddfd703605e7e43f652a92b16f56a2b14",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.7.43_raw/esp32_bootloader.raw",
+      "size": 20592,
+      "sha256": "74bb0311c2c18412b6037470db416dba3cc7a461c1af96b8da5be1d41bad4ca5",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.7.43_raw/esp32_factory.raw",
+      "size": 4012288,
+      "sha256": "b991317e3099b1fda2b5ec7d099c4e8fa5100e0dc5de09117a1f35c20bee03ee",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.7.43_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "d76a2798184c5ce5c0645099cf249fb06fb65725d90ad8556a57656bb34334df",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.16_raw/esp32_bootloader.raw",
+      "size": 21088,
+      "sha256": "4ee1efd0d25d7ef47ba88d8fd520d122db926decd78a8d03a988b385b5c78837",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.16_raw/esp32_factory.raw",
+      "size": 2996736,
+      "sha256": "f6c08886bacc61c8909cce3356b0104f7ab8f19b48c0a5304dfcc9f8f7e3a0e1",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.16_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "94ce70c37309ea9b56174a0692ebf9df789cc1d0305826710affde87cc49136d",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.16_raw/manifest.bin",
+      "size": 6,
+      "sha256": "5f06ba0a2751e661a0a00f806135633e607b8255c8fc0faa65f386758b75c7a3",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.17_raw/FIRMWARE.raw",
+      "size": 2169840,
+      "sha256": "8eed7dedaae679eba557af999f57a841bb11eebba561213fdcf225b5b2d22184",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.17_raw/esp32_bootloader.raw",
+      "size": 21088,
+      "sha256": "4ee1efd0d25d7ef47ba88d8fd520d122db926decd78a8d03a988b385b5c78837",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.17_raw/esp32_factory.raw",
+      "size": 2996736,
+      "sha256": "f6c08886bacc61c8909cce3356b0104f7ab8f19b48c0a5304dfcc9f8f7e3a0e1",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.17_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "94ce70c37309ea9b56174a0692ebf9df789cc1d0305826710affde87cc49136d",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.23_raw/FIRMWARE.raw",
+      "size": 2177568,
+      "sha256": "521206e9a70a11767504f57df5c43a1ae6a03265eaa6497715fc54cc3f0856f6",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.23_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "cd6718a1be883a9c1e19f0c3c11ea74204ad16369c131c1fd9fc0bcf2c962148",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.23_raw/esp32_factory.raw",
+      "size": 3024592,
+      "sha256": "fd70e9a77e620045f8cade45819dbcae537e4b6ffd6f95ec1cef6a9884e60235",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.23_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.25_raw/FIRMWARE.raw",
+      "size": 2177424,
+      "sha256": "e717a5e93b5cc17599e5db576e3483f02527df3ce11ea60da0e66a9d21a01533",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.25_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "cd6718a1be883a9c1e19f0c3c11ea74204ad16369c131c1fd9fc0bcf2c962148",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.25_raw/esp32_factory.raw",
+      "size": 2983360,
+      "sha256": "dcd4159dc096637fd3f669860cbab8e19cb60b22a4dc436d86be02e904048fe6",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.25_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.37_raw/FIRMWARE.raw",
+      "size": 2184688,
+      "sha256": "feead765c505823cf6eb4f7db4002761100f3c97eb7d1738040454e5673cf253",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.37_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "9e7efe3e3f312af729e37373ca54ccc8d37aeff36cb8b4d730e09c4a2c0f3e08",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.37_raw/esp32_factory.raw",
+      "size": 2986848,
+      "sha256": "0c7217a7962ecda53f654228a942edd509977fc2ba8a6e41380850eca509bc90",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.37_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.60_raw/FIRMWARE.raw",
+      "size": 2213744,
+      "sha256": "ff115779b8b6636e01ec6641d63a46fb890830dd2b925e78f2a86d66bc17f0a6",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.60_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "9e7efe3e3f312af729e37373ca54ccc8d37aeff36cb8b4d730e09c4a2c0f3e08",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.60_raw/esp32_factory.raw",
+      "size": 3020608,
+      "sha256": "d27fb79275cb5f1e2d38bcce94ec20d0a6bd16dce266bfd02f56c9ed68f60963",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.60_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.66_raw/FIRMWARE.raw",
+      "size": 2220304,
+      "sha256": "d5bdb091e6fcda02f25a35b84997d6d303b7efe59f7a2ee311aeda4e13abf75e",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.66_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "9e7efe3e3f312af729e37373ca54ccc8d37aeff36cb8b4d730e09c4a2c0f3e08",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.66_raw/esp32_factory.raw",
+      "size": 3021408,
+      "sha256": "93e94447c6c5fc7cb902da45fcf263dfe9ecdcfed07c3bb0d2a575c531648700",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.66_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.68_raw/FIRMWARE.raw",
+      "size": 2219888,
+      "sha256": "e889373b0203f52eb7ad7cb254c35182592a16b62e38680d492f0989e73a399e",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.68_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "9e7efe3e3f312af729e37373ca54ccc8d37aeff36cb8b4d730e09c4a2c0f3e08",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.68_raw/esp32_factory.raw",
+      "size": 3021408,
+      "sha256": "93e94447c6c5fc7cb902da45fcf263dfe9ecdcfed07c3bb0d2a575c531648700",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.68_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.77_raw/FIRMWARE.raw",
+      "size": 2206432,
+      "sha256": "9b973cff4585473130d45042e5315aaf1c911f990648ae91256e9a73a9a36f9c",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.77_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "9e7efe3e3f312af729e37373ca54ccc8d37aeff36cb8b4d730e09c4a2c0f3e08",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.77_raw/esp32_factory.raw",
+      "size": 3021408,
+      "sha256": "93e94447c6c5fc7cb902da45fcf263dfe9ecdcfed07c3bb0d2a575c531648700",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.77_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    },
+    {
+      "relpath": "v1.8.91_raw/FIRMWARE.raw",
+      "size": 2076432,
+      "sha256": "8351573c0fd90d6f5f3e517c705636ca033bc6d12554eb11cd153ddc94dc23ce",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.91_raw/esp32_bootloader.raw",
+      "size": 21040,
+      "sha256": "9e7efe3e3f312af729e37373ca54ccc8d37aeff36cb8b4d730e09c4a2c0f3e08",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.91_raw/esp32_factory.raw",
+      "size": 2781712,
+      "sha256": "eda2b4056a054dd115f37a1cec4a5d7ef6fe63aee65992474332337695ff1fe5",
+      "kind": "esp_image_magic_e9"
+    },
+    {
+      "relpath": "v1.8.91_raw/esp32_table.raw",
+      "size": 3072,
+      "sha256": "b0ace3aa232492f9074ca7007c15122d894a3ce74eff22ff4eaf3d0f8b6e2ac4",
+      "kind": "unknown"
+    }
+  ]
+}
