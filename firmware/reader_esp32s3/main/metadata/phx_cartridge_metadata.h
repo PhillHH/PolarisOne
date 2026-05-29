@@ -127,6 +127,13 @@ phx_cart_status_t phx_cart_metadata_total_length_from_header(const uint8_t *buf,
                                                              size_t len,
                                                              size_t *total_len_out);
 
+/* Return true when the cartridge expiry month is before the supplied UTC
+ * epoch. Expiry is valid through the last day of its month. A missing/invalid
+ * clock (unix_seconds <= 0) returns false so the caller can decide whether
+ * unknown time is a separate QC policy. */
+bool phx_cart_metadata_is_expired(const phx_cart_metadata_t *meta,
+                                  int64_t unix_seconds);
+
 uint16_t phx_cart_crc16_xmodem(const uint8_t *data, size_t len);
 
 const char *phx_cart_status_str(phx_cart_status_t status);

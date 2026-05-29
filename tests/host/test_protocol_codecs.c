@@ -89,6 +89,14 @@ static void test_cartridge_metadata(void) {
                 "cartridge hide concentration flag");
     expect_true(encoded[written - 3] == (uint8_t)(2u | 0x40u | 0x80u),
                 "cartridge result flag bit layout");
+    expect_true(!phx_cart_metadata_is_expired(&decoded, 1767225600),
+                "cartridge expiry before expiry year");
+    expect_true(!phx_cart_metadata_is_expired(&decoded, 1798675200),
+                "cartridge expiry valid through month end");
+    expect_true(phx_cart_metadata_is_expired(&decoded, 1798761600),
+                "cartridge expiry first day after month");
+    expect_true(!phx_cart_metadata_is_expired(&decoded, 0),
+                "cartridge expiry unknown clock does not decide");
 
     encoded[written - 1] ^= 0x55;
     st = phx_cart_metadata_decode(encoded, written, &decoded);

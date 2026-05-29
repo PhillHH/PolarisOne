@@ -466,6 +466,34 @@ phx_cart_status_t phx_cart_metadata_decode(const uint8_t *buf,
     return PHX_CART_OK;
 }
 
+static void unix_to_utc_year_month(int64_t unix_seconds, int *year, int *month) {
+    int64_t z = unix_seconds / 86400;
+    z += 719468;
+    int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    uint32_t doe = (uint32_t)(z - era * 146097);                         /* [0, 146096] */
+    uint32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; /* [0, 399] */
+    int y = (int)yoe + (int)era * 400;
+    uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    uint32_t mp = (5 * doy + 2) / 153;
+    int m = (int)mp + (mp < 10 ? 3 : -9);
+    y += (m <= 2);
+    if (year) *year = y;
+    if (month) *month = m;
+}
+
+bool phx_cart_metadata_is_expired(const phx_cart_metadata_t *meta,
+                                  int64_t unix_seconds) {
+    if (!meta || unix_seconds <= 0) return false;
+    if (meta->expiration_month < 1u || meta->expiration_month > 12u) return false;
+
+    int year = 0;
+    int month = 0;
+    unix_to_utc_year_month(unix_seconds, &year, &month);
+    int exp_year = 2000 + (int)meta->expiration_year;
+    int exp_month = (int)meta->expiration_month;
+    return year > exp_year || (year == exp_year && month > exp_month);
+}
+
 uint16_t phx_cart_crc16_xmodem(const uint8_t *data, size_t len) {
     if (!data && len > 0u) return 0u;
     uint16_t crc = 0u;

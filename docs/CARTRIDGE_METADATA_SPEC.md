@@ -187,6 +187,10 @@ Recommended clean-room object:
 
 - Validate string lengths before packing.
 - Validate month, strip count, marker count, assay count, and range count.
+- Treat the two-digit expiration year as `2000 + year`; the cartridge remains
+  valid through the last day of its expiration month. If the reader clock is
+  not set, firmware must not silently claim the cartridge is expired; RTC
+  absence is a separate QC/runtime policy.
 - Reject payloads whose calculated CRC does not match.
 - Preserve the unpacked JSON in logs/debug output when possible.
 - Do not hard-code one strip forever; the source model supports a count.

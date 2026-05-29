@@ -34,6 +34,7 @@
 #include "phx_power.h"
 #include "phx_qc.h"
 #include "phx_roi_detect.h"
+#include "phx_rtc.h"
 #include "phx_settings_store.h"
 #include "network/phx_wifi.h"
 
@@ -508,7 +509,9 @@ static void run_measurement_task(void *arg) {
     qc_in.calibration_stale    = false;   /* TODO: recal-interval tracking */
     qc_in.cartridge_present    = qc_cart.cartridge_present;
     qc_in.metadata_present     = qc_cart.metadata_present;
-    qc_in.cartridge_expired    = false;   /* TODO: RTC-based expiry check */
+    qc_in.cartridge_expired    = qc_cart.metadata_present &&
+                                 phx_cart_metadata_is_expired(&qc_cart.metadata,
+                                                              phx_rtc_now_unix());
     qc_in.color_chart_checked  = false;   /* optical QC not run during MEASURE */
     qc_in.color_chart_valid    = false;
     /* No fuel gauge yet (BQ24296 is a charger, no SoC%): leave battery rules

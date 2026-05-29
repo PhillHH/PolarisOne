@@ -154,6 +154,7 @@ overall status.
 | X-46 | LIMS gateway exporter: normalized JSON to HL7 v2 ORU, CSV, FHIR, JSON | Codex | DONE | docs/LIMS_INTEGRATION_SPEC.md, host_tools/phoenix_lims_export.py, tests/host/test_lims_export.py |
 | X-47 | LIMS QC export policy: block QC-failed reportable exports or emit explicit rejected/cancelled records | Codex | DONE | host_tools/phoenix_lims_export.py, tests/host/test_lims_export.py, docs/LIMS_INTEGRATION_SPEC.md |
 | X-48 | Firmware settings + language pack: shared locale constants, display i18n for EU/common Europe + Chinese/Arabic, persisted reader config validation | Codex | DONE | firmware/shared_protocol/phoenix_locales.h, firmware/display_esp32s3/main/ui/phx_i18n.{h,c}, display_main.c, reader_main.c, tests/host/test_i18n.c |
+| X-49 | Cartridge expiry QC wiring: validated metadata expiry helper + reader QC `cartridge_expired` feed from RTC | Codex | DONE | firmware/reader_esp32s3/main/metadata/phx_cartridge_metadata.{h,c}, reader_main.c, tests/host/test_protocol_codecs.c, docs/CARTRIDGE_METADATA_SPEC.md |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -1171,6 +1172,24 @@ Verification:
   61% free. This also verifies Claude C-112 QC wiring at compile level, so
   C-112 is marked DONE. Only warning observed was the upstream ESP-IDF/mbedtls
   CMake deprecation notice, not a Phoenix source warning.
+
+2026-05-29 cartridge expiry QC note: Codex completed X-49. Added
+`phx_cart_metadata_is_expired()` with deterministic UTC year/month conversion
+and host coverage for the month-boundary rule: cartridge expiry is treated as
+valid through the last day of the stored expiration month (`2000 + YY` policy).
+`run_measurement_task()` now feeds `qc_in.cartridge_expired` from mounted
+metadata plus `phx_rtc_now_unix()`, so C-112 can actually block expired
+cartridges when the RTC is set. Unknown/unset RTC returns "not expired" here;
+RTC absence remains a separate runtime policy decision.
+
+Verification:
+- `bash tests/host/run_all.sh` -> 21/21 passed.
+- Reader ESP-IDF build passed: `phoenix_reader_esp32s3.bin` size `0x641b0`,
+  61% free. Only warning observed was the upstream ESP-IDF/mbedtls CMake
+  deprecation notice, not a Phoenix source warning.
+- During this sync, Claude-side uncommitted work appeared for `phx_timer` and
+  `phx_run_context` plus their tests/runner entries. Codex did not edit those
+  files; they built and passed in the current working tree.
 
 ## Notes from Adriano
 
