@@ -96,8 +96,13 @@ matter for Polaris One:
 1. Add the real barcode/image-decoder bridge that feeds `phx_identity`.
 2. Add runtime persistence and a real host/cloud polling client around the
    C-143 metadata-cache policy.
-3. Add a QC-valid-until field in settings/about and advance it by one year on
-   successful QC.
+3. ~~Add a QC-valid-until field in settings/about and advance it by one year on
+   successful QC.~~ **Implemented in C-142** — `phx_qc_validity` (leap-safe
+   one-year extension on a passing QC, never on a failure; status valid /
+   expiring-soon / expired / unknown; patient-data-free About model + JSON) and
+   the display `phx_settings_view` `qcValidUntil`/`qcStatus` fields. Remaining:
+   wire it to the real RTC + the persistent setting and emit `qcValidUntil`/
+   `qcStatus` in the Reader->Display settings snapshot.
 4. Add timer/adapter-removal policy: adapter removed for more than 10 seconds
    invalidates the current incubation/run and blocks reuse.
 5. Model S0DA/S0DB/S0DC capability flags for heated adapter support and manual

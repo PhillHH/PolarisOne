@@ -161,6 +161,10 @@ run_c factory_qc -I"$RM" -I"$RM/metadata" \
     "$RM/metadata/phx_identity.c" \
     "$RM/metadata/phx_cartridge_metadata.c"
 
+run_c qc_validity -I"$RM" \
+    "$H/test_qc_validity.c" \
+    "$RM/phx_qc_validity.c"
+
 run_c power -I"$RM" \
     "$H/test_power.c" \
     "$RM/phx_power.c" -lm

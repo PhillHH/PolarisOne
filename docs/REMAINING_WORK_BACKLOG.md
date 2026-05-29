@@ -47,7 +47,9 @@ cloud ML auto-compensation — must NOT be adopted (Ground Rule 7).
 (A5, A14, A15 are landed; the **factory/periodic QC software mode** from
 `READER_QC_KIWA_STEP_REVIEW.md` is now **DONE in C-138** as `phx_factory_qc`
 — the software side of B10; the factory jig + real step probes remain
-hardware-gated. The next pure-software gap with high DX365 parity value is
+hardware-gated. The **QC-valid-until policy** (IFU one-year model, Settings/About
+status) is **DONE in C-142** as `phx_qc_validity`; remaining: wire it to the real
+RTC + persistent setting + Reader->Display snapshot. The next pure-software gap with high DX365 parity value is
 the actual barcode image-decoder bridge (A4 remainder), metadata persistence /
 host-cloud polling around C-143, plus real Studio-export
 golden vectors (A10).)

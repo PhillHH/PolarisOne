@@ -8,6 +8,7 @@ idf_component_register(
         "phx_boot.c"
         "phx_factory.c"
         "phx_factory_qc.c"
+        "phx_qc_validity.c"
         "phx_cmd_handlers.c"
         "store/phx_secure_wipe.c"
         "store/phx_nvs_probe.c"
