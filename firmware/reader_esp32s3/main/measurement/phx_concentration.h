@@ -53,6 +53,7 @@ typedef enum {
     PHX_SIGNAL_TEST_DIV_CTRL,     /* y = test/control area ratio */
     PHX_SIGNAL_TEST_MINUS_CTRL,   /* y = test - control */
     PHX_SIGNAL_TEST_DIV_CTRL_RATIO_5PL, /* y = test/control passed through div5PL */
+    PHX_SIGNAL_TEST_DIV_BLANK,    /* y = BL > 0 ? (BL - test) / BL : 0 */
 } phx_signal_type_t;
 
 typedef enum {
@@ -93,8 +94,24 @@ typedef struct {
     bool    hide_concentration;
     bool    below_low_boundary;
     bool    above_curve;
+    bool    blank_required;
+    bool    blank_missing;
+    float   blank_signal;
     bool    valid;
 } phx_quant_result_t;
+
+typedef struct {
+    uint32_t measured_at_ms;
+    float    signal;
+    bool     valid;
+} phx_blank_reference_t;
+
+typedef struct {
+    bool     found;
+    uint8_t  index;
+    uint32_t age_ms;
+    float    signal;
+} phx_blank_match_t;
 
 /* Math primitives. Both work in single precision for ESP32-S3 FPU. */
 float phx_5pl_eval(const phx_5pl_coeff_t *c, float x);
@@ -103,11 +120,27 @@ float phx_5pl_invert(const phx_5pl_coeff_t *c, float y);
 float phx_compute_signal(const phx_assay_model_t *model,
                          const phx_strip_result_t *measurement);
 
+float phx_compute_signal_with_blank(const phx_assay_model_t *model,
+                                    const phx_strip_result_t *measurement,
+                                    const phx_blank_reference_t *blank);
+
+float phx_compute_tl_div_bl(float test_signal, float blank_signal);
+
+phx_blank_match_t phx_find_corresponding_blank(
+    const phx_blank_reference_t *blanks,
+    uint8_t count,
+    uint32_t test_measured_at_ms,
+    uint32_t max_age_ms);
+
 phx_quant_result_t phx_classify_concentration(const phx_assay_model_t *model,
                                               float concentration);
 
 phx_quant_result_t phx_quantify(const phx_assay_model_t *model,
                                 const phx_strip_result_t *measurement);
+
+phx_quant_result_t phx_quantify_with_blank(const phx_assay_model_t *model,
+                                           const phx_strip_result_t *measurement,
+                                           const phx_blank_reference_t *blank);
 
 /* ------------------------------------------------------------------ *
  * On-device 5PL curve fitter (Levenberg-Marquardt).
@@ -128,6 +161,8 @@ phx_quant_result_t phx_quantify(const phx_assay_model_t *model,
 
 #define PHX_5PL_MAX_FIT_POINTS 12
 #define PHX_5PL_DXSTUDIO_MIN_FIT_POINTS 6
+#define PHX_BLANK_MAX_AGE_MS (7u * 60u * 1000u)
+#define PHX_BLANK_NO_MATCH_INDEX 0xFFu
 
 typedef struct {
     float concentration;   /* x — known analyte concentration of the standard */

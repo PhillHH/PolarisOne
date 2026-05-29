@@ -113,6 +113,13 @@ Assay encoding:
   newer export path; reserved bits `4..6` stay zero,
 - coefficient fields are five little-endian float32 values.
 
+Dry-chemistry blank reference:
+
+- `tlDivBl` is computed as `(BL - TL) / BL` when a valid blank signal exists,
+- the corresponding blank is the most recent blank measured before the test and
+  no older than seven minutes,
+- missing or invalid blank references must fail closed for this signal type.
+
 Interpretation result byte:
 
 - bits `0..5`: result code,
@@ -127,6 +134,8 @@ Phoenix status:
 - C-125 aligns generated `cameraBrightness` detection bits, algorithm channel
   bits, and marker even/deviation rules with the observed Studio/Care export
   path.
+- C-128 adds the deterministic `tlDivBl` signal and corresponding-blank
+  selection helper to the concentration module.
 - A Studio-exported golden vector should still be added when a known-good
   project export is selected.
 

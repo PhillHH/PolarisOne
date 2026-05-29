@@ -9,6 +9,7 @@
 #include "phx_concentration.h"
 
 #include <math.h>
+#include <stddef.h>
 
 static float safe_pow(float base, float expo) {
     if (base <= 0.0f) {
@@ -78,6 +79,52 @@ float phx_5pl_invert(const phx_5pl_coeff_t *c, float y) {
 
 float phx_compute_signal(const phx_assay_model_t *model,
                          const phx_strip_result_t *m) {
+    return phx_compute_signal_with_blank(model, m, NULL);
+}
+
+float phx_compute_tl_div_bl(float test_signal, float blank_signal) {
+    if (!isfinite(test_signal) || !isfinite(blank_signal) || blank_signal <= 0.0f) {
+        return 0.0f;
+    }
+    return (blank_signal - test_signal) / blank_signal;
+}
+
+phx_blank_match_t phx_find_corresponding_blank(
+    const phx_blank_reference_t *blanks,
+    uint8_t count,
+    uint32_t test_measured_at_ms,
+    uint32_t max_age_ms) {
+    phx_blank_match_t out = {
+        .found = false,
+        .index = PHX_BLANK_NO_MATCH_INDEX,
+        .age_ms = 0u,
+        .signal = 0.0f,
+    };
+    if (!blanks || count == 0u) return out;
+    if (max_age_ms == 0u) max_age_ms = PHX_BLANK_MAX_AGE_MS;
+
+    uint32_t best_age = 0xFFFFFFFFu;
+    for (uint8_t i = 0; i < count; ++i) {
+        const phx_blank_reference_t *b = &blanks[i];
+        if (!b->valid || !isfinite(b->signal) || b->signal <= 0.0f) continue;
+        if (b->measured_at_ms > test_measured_at_ms) continue;
+
+        uint32_t age = test_measured_at_ms - b->measured_at_ms;
+        if (age > max_age_ms) continue;
+        if (!out.found || age < best_age) {
+            out.found = true;
+            out.index = i;
+            out.age_ms = age;
+            out.signal = b->signal;
+            best_age = age;
+        }
+    }
+    return out;
+}
+
+float phx_compute_signal_with_blank(const phx_assay_model_t *model,
+                                    const phx_strip_result_t *m,
+                                    const phx_blank_reference_t *blank) {
     if (!model || !m) return 0.0f;
     float test = m->test.detected ? m->test.area : 0.0f;
     float ctrl = m->control.detected ? m->control.area : 0.0f;
@@ -93,6 +140,10 @@ float phx_compute_signal(const phx_assay_model_t *model,
             float ratio = (ctrl > 0.0f) ? (test / ctrl) : 0.0f;
             return model->has_div_coeff ? phx_5pl_eval(&model->div_coeff, ratio) : ratio;
         }
+        case PHX_SIGNAL_TEST_DIV_BLANK:
+            return (blank && blank->valid)
+                       ? phx_compute_tl_div_bl(test, blank->signal)
+                       : 0.0f;
         default:
             return 0.0f;
     }
@@ -361,22 +412,48 @@ bool phx_5pl_fit_dxstudio_policy(const phx_5pl_cal_point_t *points,
     return phx_5pl_fit(points, n, max_iter, out);
 }
 
+static bool signal_requires_control(phx_signal_type_t signal_type) {
+    return signal_type == PHX_SIGNAL_TEST_DIV_CTRL ||
+           signal_type == PHX_SIGNAL_TEST_MINUS_CTRL ||
+           signal_type == PHX_SIGNAL_TEST_DIV_CTRL_RATIO_5PL;
+}
+
 phx_quant_result_t phx_quantify(const phx_assay_model_t *model,
                                 const phx_strip_result_t *m) {
+    return phx_quantify_with_blank(model, m, NULL);
+}
+
+phx_quant_result_t phx_quantify_with_blank(const phx_assay_model_t *model,
+                                           const phx_strip_result_t *m,
+                                           const phx_blank_reference_t *blank) {
     phx_quant_result_t out = {0};
     if (!model || !m) return out;
 
-    if (!m->control.detected) {
+    if (signal_requires_control(model->signal_type) && !m->control.detected) {
         out.valid = false;
         out.result_code = 0;
         return out;
     }
 
-    float signal = phx_compute_signal(model, m);
+    if (model->signal_type == PHX_SIGNAL_TEST_DIV_BLANK) {
+        out.blank_required = true;
+        if (!blank || !blank->valid || !isfinite(blank->signal) || blank->signal <= 0.0f) {
+            out.blank_missing = true;
+            out.valid = false;
+            out.result_code = 0;
+            out.hide_concentration = true;
+            return out;
+        }
+        out.blank_signal = blank->signal;
+    }
+
+    float signal = phx_compute_signal_with_blank(model, m, blank);
     float concentration = phx_5pl_invert(&model->test_coeff, signal);
 
     if (concentration < 0.0f) {
         out.raw_signal = signal;
+        out.blank_signal = blank ? blank->signal : 0.0f;
+        out.blank_required = model->signal_type == PHX_SIGNAL_TEST_DIV_BLANK;
         out.above_curve = true;
         out.valid = false;
         out.result_code = 0;
@@ -409,5 +486,7 @@ phx_quant_result_t phx_quantify(const phx_assay_model_t *model,
 
     out = phx_classify_concentration(model, concentration);
     out.raw_signal = signal;
+    out.blank_required = model->signal_type == PHX_SIGNAL_TEST_DIV_BLANK;
+    out.blank_signal = blank ? blank->signal : 0.0f;
     return out;
 }

@@ -117,6 +117,48 @@ static void test_signal_test_div_ctrl(void) {
     expect_true(approx(s, 0.25f, 1e-4f), "test/ctrl signal");
 }
 
+static void test_tl_div_blank_signal(void) {
+    float s = phx_compute_tl_div_bl(150.0f, 200.0f);
+    expect_true(approx(s, 0.25f, 1e-4f), "tlDivBl signal");
+    expect_true(phx_compute_tl_div_bl(100.0f, 0.0f) == 0.0f,
+                "tlDivBl rejects zero blank");
+
+    phx_assay_model_t model = {0};
+    model.signal_type = PHX_SIGNAL_TEST_DIV_BLANK;
+    phx_strip_result_t m = {0};
+    m.test.detected = true;
+    m.test.area = 150.0f;
+    phx_blank_reference_t blank = {
+        .measured_at_ms = 1000,
+        .signal = 200.0f,
+        .valid = true,
+    };
+
+    s = phx_compute_signal_with_blank(&model, &m, &blank);
+    expect_true(approx(s, 0.25f, 1e-4f), "compute signal with blank");
+}
+
+static void test_find_corresponding_blank(void) {
+    phx_blank_reference_t blanks[] = {
+        { .measured_at_ms = 100000u, .signal = 200.0f, .valid = true },  /* too old */
+        { .measured_at_ms = 250000u, .signal = 190.0f, .valid = true },
+        { .measured_at_ms = 590000u, .signal = 210.0f, .valid = true },  /* newest valid */
+        { .measured_at_ms = 610000u, .signal = 220.0f, .valid = true },  /* after test */
+        { .measured_at_ms = 580000u, .signal = 0.0f,   .valid = true },
+    };
+
+    phx_blank_match_t m = phx_find_corresponding_blank(blanks, 5, 600000u,
+                                                       PHX_BLANK_MAX_AGE_MS);
+    expect_true(m.found, "blank found");
+    expect_true(m.index == 2, "newest blank before test wins");
+    expect_true(m.age_ms == 10000u, "blank age recorded");
+    expect_true(approx(m.signal, 210.0f, 1e-4f), "blank signal recorded");
+
+    m = phx_find_corresponding_blank(blanks, 5, 600000u, 5000u);
+    expect_true(!m.found && m.index == PHX_BLANK_NO_MATCH_INDEX,
+                "blank outside max age rejected");
+}
+
 static void test_quantify_requires_control(void) {
     phx_assay_model_t model = {0};
     model.test_coeff = (phx_5pl_coeff_t){ .a = 100, .b = 1.0f, .c = 5.0f, .d = 5.0f, .g = 1.0f };
@@ -129,6 +171,37 @@ static void test_quantify_requires_control(void) {
 
     phx_quant_result_t r = phx_quantify(&model, &m);
     expect_true(!r.valid, "quantify rejects missing control");
+}
+
+static void test_quantify_with_blank_reference(void) {
+    phx_assay_model_t model = {0};
+    model.test_coeff = (phx_5pl_coeff_t){ .a = 1.0f, .b = 1.0f, .c = 1.0f, .d = 0.0f, .g = 1.0f };
+    model.signal_type = PHX_SIGNAL_TEST_DIV_BLANK;
+    model.cutoff_mode = PHX_CUTOFF_NONE;
+    model.range_count = 1;
+    model.ranges[0] = (phx_range_t){ .high_boundary = 10.0f, .result_code = 7, .is_normal = true };
+
+    phx_strip_result_t m = {0};
+    m.test.detected = true;
+    m.test.area = 150.0f;
+    m.control.detected = false; /* dry chemistry blank mode does not require CL */
+
+    phx_blank_reference_t blank = {
+        .measured_at_ms = 1000u,
+        .signal = 200.0f,
+        .valid = true,
+    };
+
+    phx_quant_result_t r = phx_quantify_with_blank(&model, &m, &blank);
+    expect_true(r.valid, "blank-referenced quantify valid");
+    expect_true(r.blank_required && !r.blank_missing, "blank consumed");
+    expect_true(approx(r.raw_signal, 0.25f, 1e-4f), "blank raw signal");
+    expect_true(approx(r.concentration, 3.0f, 0.01f), "blank concentration");
+    expect_true(r.result_code == 7 && r.is_normal, "blank result classified");
+
+    r = phx_quantify_with_blank(&model, &m, NULL);
+    expect_true(!r.valid && r.blank_missing && r.hide_concentration,
+                "missing blank blocks quantification");
 }
 
 static void test_quantify_applies_calibration_correction(void) {
@@ -295,7 +368,10 @@ int main(void) {
     test_classify_ranges();
     test_classify_guards();
     test_signal_test_div_ctrl();
+    test_tl_div_blank_signal();
+    test_find_corresponding_blank();
     test_quantify_requires_control();
+    test_quantify_with_blank_reference();
     test_quantify_applies_calibration_correction();
     test_quantify_rejects_out_of_curve_signal();
     test_5pl_fit_noise_free();

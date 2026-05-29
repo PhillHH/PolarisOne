@@ -17,7 +17,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 
 | # | Item | Module(s) | Effort | Value |
 |---|---|---|---|---|
-| A1 | **Blank-referenced signal `tlDivBl` = (BL−TL)/BL** + `findCorrespondingBlank` (dry-chem, most-recent blank within 7 min) | `phx_concentration` (+ new signal type), measurement | M | ★★★ real assay capability we lack |
+| A1 | **DONE in C-128:** blank-referenced signal `tlDivBl = (BL-TL)/BL` + `findCorrespondingBlank` (dry-chem, most-recent blank before test within 7 min) | `phx_concentration` | M | ★★★ real assay capability |
 | A2 | **Per-RGB-channel 5PL coefficient sets** (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
 | A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
 | A4 | **DataMatrix + Code128 cartridge-ID / UDI decode** (ZXing-class; GTIN `4251766300002` + serial) | new `phx_barcode` + host tool | L (2D) | ★★★ confirmed gap |
@@ -35,10 +35,10 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 
 \* A10 effort is small *once a real DX Studio project export is available*.
 
-**Recommended near-term order (software-now):** A1 → A2 →
-A12 → A9 → A13 → A11 → A5 → A14 → A4 → A15.
-(Next focus: the real assay-capability items A1/A2; defer the large
-2D-decode A4.)
+**Recommended near-term order (software-now):** A2 → A9 → A13 → A11 →
+A5 → A14 → A4 → A15.
+(Next focus: per-RGB coefficient persistence A2/A9; defer the large 2D-decode
+A4.)
 
 ## B. Hardware-gated — needs the PCB / parts
 
