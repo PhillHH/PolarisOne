@@ -15,7 +15,11 @@
 #define PHX_DISPLAY_READER_UART_RX_GPIO  GPIO_NUM_18
 #define PHX_DISPLAY_UART_BUF_SIZE        1024
 
-#define PHX_DISPLAY_STATUS_LED_GPIO      GPIO_NUM_2
+/* RESOLVED C-1 / A15 (see docs/BOARD_CONFIG_REVIEW.md §3): GPIO 2 is RGB565
+ * data line R1 (HARDWARE_DECISION_BRIEF.md §6). The discrete status LED moves
+ * to GPIO 44 — the reader link uses UART1 (17/18), so the display's UART0 pin
+ * 44 is free. Proposal for the PCB designer to validate before netlist lock. */
+#define PHX_DISPLAY_STATUS_LED_GPIO      GPIO_NUM_44
 
 #define PHX_DISPLAY_SPI_HOST             1
 #define PHX_DISPLAY_SPI_CLK_HZ           (1 * 1000 * 1000)

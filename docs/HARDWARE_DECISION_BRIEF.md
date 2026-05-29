@@ -189,15 +189,17 @@ Reserved by module: GPIO 26–37 (flash + octal PSRAM) — **do not route.**
 | NFC IRQ | 14 | ST25R3916 IRQ |
 | NFC SPI (if SPI mode) | 38,39,40,41 | SCK/MOSI/MISO/CS — preferred over I2C |
 | Status RGB ring (WS2812) | 42 | RMT-driven, 12 px |
-| Illumination PWM ×5 | 43,44,45,46,47 | each into a constant-current LED driver |
+| Illumination ×5 (W/R/G/B/UV) | **PCA9685 (I2C 12/13)** | **A15:** moved off GPIO 43–47 to a PCA9685 constant-current LED driver on the peripheral I2C bus → frees 43–47 and gives proper current control |
 | Cartridge insert switch | 48 | debounce in firmware |
 | User button | 0 | strapping pin — input only, external pull |
-| Onboard status LED | 2 | factory test |
+| Camera DVP D1 | 2 | part of D0..D7 above (priority over status LED) |
+| Onboard status LED | **47** | factory test — **A15:** moved off GPIO 2 (now camera D1) onto a pin freed by the PCA9685 illumination move |
 
-Tight spot: 5 illumination channels land on 43–47 (43/44 are UART0; move
-logging to USB-CDC at runtime). If that is uncomfortable, drive the LEDs
-through a small **I2C LED driver** (e.g. PCA9685) on the peripheral I2C
-bus and reclaim 43–47.
+**A15 resolution (was "tight spot"):** the original draft put 5 illumination
+channels on 43–47 (43/44 are UART0) **and** the status LED on GPIO 2 — but GPIO 2
+is camera DVP D1. Resolved by driving the LEDs through an **I2C LED driver
+(PCA9685)** on the peripheral I2C bus, reclaiming 43–47; the status LED takes
+GPIO 47 and GPIO 2 stays the camera data line. See `BOARD_CONFIG_REVIEW.md` §3.
 
 ---
 
@@ -219,7 +221,8 @@ Reserved by module: GPIO 26–32 (flash + quad PSRAM). GPIO 33–37 **free**.
 | RGB HSYNC / VSYNC | 42 / 21 | timing |
 | Touch I2C SDA / SCL | 47 / 48 | GT911 / FT6336U |
 | Touch INT / RST | 45 / 46 | strapping pins — OK as touch INT/RST |
-| Onboard status LED | 2 | factory test |
+| RGB565 R1 | 2 | part of R0..R4 above (priority over status LED) |
+| Onboard status LED | **44** | factory test — **A15:** moved off GPIO 2 (now RGB565 R1); GPIO 44 is free (reader link uses UART1 17/18) |
 
 This fits because quad PSRAM freed 33–37 and RGB565 needs only 16 data
 lines. USB (19/20) and UART0 (43/44) remain free as margin / for logging.

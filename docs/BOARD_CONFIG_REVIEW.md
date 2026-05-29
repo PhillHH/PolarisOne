@@ -19,7 +19,7 @@ gaps for the PCB designer.
 |---|---|---|---|
 | `PHX_READER_DISPLAY_UART_TX_GPIO` | 17 | 17 → display RX | **match** |
 | `PHX_READER_DISPLAY_UART_RX_GPIO` | 18 | 18 ← display TX | **match** |
-| `PHX_READER_STATUS_LED_GPIO` | 2 | onboard status LED 2 | **match** (but see conflict C-1) |
+| `PHX_READER_STATUS_LED_GPIO` | 47 | (moved off GPIO 2; GPIO 2 = camera D1) | **resolved A15 (C-1)** |
 | `PHX_READER_STATUS_RING_PIXELS` | 12 | WS2812 ring, 12 px | **match** |
 | `PHX_READER_STATUS_RING_DATA_GPIO` | −1 (dummy) | WS2812 data on GPIO 42 | **gap G-1** |
 | camera SCCB / DVP pins | *(not in header)* | SDA/SCL 8/9, XCLK 21, PCLK 16, VSYNC/HREF 15/7, D0..7 = 1,2,3,4,5,6,10,11 | **gap G-2** |
@@ -46,7 +46,7 @@ yet (gap G-2).
 | `PHX_DISPLAY_BACKLIGHT_GPIO` | 13 | 13 | **match** |
 | `PHX_DISPLAY_TOUCH_SDA/SCL` | 47 / 48 | 47 / 48 | **match** (A-01: GT911/FT6336U) |
 | `PHX_DISPLAY_TOUCH_IRQ/RESET` | 45 / 46 | 45 / 46 | **match** |
-| `PHX_DISPLAY_STATUS_LED_GPIO` | 2 | onboard status LED 2 | **match** (but see conflict C-1) |
+| `PHX_DISPLAY_STATUS_LED_GPIO` | 44 | (moved off GPIO 2; GPIO 2 = RGB565 R1) | **resolved A15 (C-1)** |
 | ST7701S **RGB565** data/sync bus | *(not in header)* | R/G/B = 1–9,33–39; PCLK 40; DE 41; HSYNC/VSYNC 42/21 | **gap G-3** |
 
 A-01 (ST7701S 480×480 round, **RGB565**, 3-wire SPI init, GT911 touch) is
@@ -59,18 +59,31 @@ satisfied for the SPI-init + touch + backlight path. The RGB565 pixel bus
 
 ## 3. Pin conflicts & gaps
 
-### C-1 (conflict, both boards): GPIO 2 is double-booked
-The brief's own pin-maps put a **data line on GPIO 2** *and* the **onboard
-status LED on GPIO 2**:
+### C-1 (both boards): GPIO 2 double-booked — **RESOLVED (A15 / C-134)**
+The brief's pin-maps put a **data line on GPIO 2** *and* the **onboard status
+LED on GPIO 2**:
 - Reader §5: camera DVP **D1 = GPIO 2** vs `PHX_READER_STATUS_LED_GPIO = 2`.
 - Display §6: RGB565 **R1 = GPIO 2** vs `PHX_DISPLAY_STATUS_LED_GPIO = 2`.
 
 GPIO 2 on the ESP32-S3 is an ordinary GPIO (the S3 strapping pins are
-0/3/45/46), so either use is electrically valid — but not both at once.
-**Recommendation:** move the discrete onboard status LED off GPIO 2 to a free
-pin, or drop the discrete LED entirely and use the WS2812 ring (reader) /
-backlight (display) for status. Layout engineer to resolve before the data
-bus is routed. *Not changed here* — flagged for PCB review.
+0/3/45/46), so either use is electrically valid — but not both at once. **The
+data line takes priority** (the DVP/RGB bus is fixed-width and timing-critical;
+a status LED is freely relocatable). On the reader, *every* GPIO in the §5 map
+is already assigned, so a pin must first be freed.
+
+**Decision (proposal for PCB validation):**
+
+| Board | GPIO 2 becomes | Status LED moves to | How the pin is freed |
+|---|---|---|---|
+| **Reader** | camera DVP **D1** | **GPIO 47** | the 5 measurement-illumination channels (§5: 43–47) move to a **PCA9685 I2C LED driver** on the peripheral I2C bus (GPIO 12/13), freeing 43–47. This also gives proper constant-current illumination control — independently desirable for measurement reproducibility. |
+| **Display** | RGB565 **R1** | **GPIO 44** | GPIO 44 (UART0) is free: the reader link uses **UART1** (17/18), so the display's UART0 is unused for the link. |
+
+Applied to the board headers (with comments):
+`PHX_READER_STATUS_LED_GPIO = GPIO_NUM_47`,
+`PHX_DISPLAY_STATUS_LED_GPIO = GPIO_NUM_44`. The status-LED defines are used only
+as a plain GPIO number (`gpio_config` mask + `gpio_set_level`), so the change is
+functionally safe; it remains a **proposal for the PCB designer to validate**
+before netlist lock. `HARDWARE_DECISION_BRIEF.md` §5/§6 updated to match.
 
 ### G-1 (reader): WS2812 ring data pin is the dummy `−1`
 `PHX_READER_STATUS_RING_DATA_GPIO = -1` keeps the no-op LED backend (correct
@@ -104,8 +117,11 @@ GPIO 18 (RX). This is correct as written but is a common bring-up trap.
 - A-01/A-02/A-03 component choices are reflected in the configs/drivers; the
   UART, SPI-init, touch, backlight, status-LED and ring entries all match the
   brief.
-- One real conflict (**C-1: GPIO 2 status-LED vs data line**) must be resolved
-  by the PCB designer before the camera/RGB data bus is routed.
+- The one real conflict (**C-1: GPIO 2 status-LED vs data line**) is **resolved
+  (A15 / C-134)**: GPIO 2 = data line on both boards; reader status LED → GPIO 47
+  (illumination moved to a PCA9685 I2C driver, freeing 43–47), display status
+  LED → GPIO 44. Applied to the board headers; still a proposal for PCB
+  validation.
 - Three gaps (G-1 ring data pin still dummy; G-2 reader sensor pins only in
   driver init; G-3 display RGB bus not in the header) are bring-up-stage
   expected and tracked here for PCB lock.
