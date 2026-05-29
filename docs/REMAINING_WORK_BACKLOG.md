@@ -32,8 +32,15 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A13 | **DONE in C-129:** LED indication state names (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states with host tests | `phx_led` | S | ★ |
 | A14 | **DONE in C-136:** SD/FAT bulk-storage tier design (raw images + audit/logs), bounded RAM fallback + FAT backend behind a backend iface | `phx_bulk_store` | M | ★★ (real benefit on HW) |
 | A15 | **DONE in C-134:** GPIO-2 conflict resolved (GPIO 2 = camera/RGB data line; reader status LED -> GPIO 47, display status LED -> GPIO 44) | docs/pinmap | S | ★★ unblocks PCB |
+| A16 | **Median-baseline + 1st-derivative peak extractor** (sliding median win=15 → zero-crossing peak → boundary expansion to baseline → height/integral/width), matching the original device's actual peak method (deterministic; complements Gaussian deconv) | `phx_measurement` | M | ★★ (Nova mining; touches Codex measurement — coordinate) |
+| A17 | **Per-channel linear colour calibration with R² acceptance gate (~>98%)** — offset/slope per channel from the 11-patch chart (`x,y,w,h,r,g,b`), not a 3×3 matrix; this is what the factory tool's `Main diagonal`/`R^2` log actually does | `phx_color_chart` | M | ★★ (Nova mining; touches Codex/color path — coordinate) |
+| A18 | **DONE in C-137:** 2-point linear runtime quantitation mode (slope/offset from low/high QC anchors, clamp ≥0) + selectable `phx_quant_mode_t {5PL_RAW, 5PL_ADAPTIVE, LINEAR_2POINT}`; new pure module + host tests | `phx_linear_quant` (new) | S | ★★ (Nova mining) |
 
 \* A10 effort is small *once a real DX Studio project export is available*.
+A16–A18 are net-new items distilled from the Nova/Gemini design chat (see the
+COORDINATION note 2026-05-29). Class-A AVOID list from that chat: predictive
+diagnostics, patient-history plausibility, on-device TinyML / learning profiles,
+cloud ML auto-compensation — must NOT be adopted (Ground Rule 7).
 
 **Recommended near-term order (software-now):** A4 -> A10 -> factory/periodic QC
 software mode from `READER_QC_KIWA_STEP_REVIEW.md`.

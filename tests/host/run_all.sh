@@ -68,6 +68,10 @@ run_c assay_catalog -I"$RM" -I"$RM/measurement" \
     "$RM/measurement/phx_concentration.c" \
     "$RM/measurement/phx_cal_correct.c" -lm
 
+run_c linear_quant -I"$RM/measurement" \
+    "$H/test_linear_quant.c" \
+    "$RM/measurement/phx_linear_quant.c" -lm
+
 run_c cal_correct -I"$RM/measurement" \
     "$H/test_cal_correct.c" \
     "$RM/measurement/phx_cal_correct.c" -lm

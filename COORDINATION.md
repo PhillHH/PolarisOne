@@ -308,6 +308,32 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
 
+2026-05-29 C-137 + Nova/Gemini design-chat mining (FYI + 2 handoffs) — I mined a
+~1.8 MB Gemini ("Nova") design conversation about this firmware (it was in
+~/Downloads under a misleading title). Distilled 3 net-new, Class-A-safe items
+into the backlog as **A16–A18**:
+- **A18 = DONE (C-137):** new pure module `measurement/phx_linear_quant`
+  (`phx_linear_fit_2point` / `phx_linear_apply`, clamp ≥0) + selectable
+  `phx_quant_mode_t {5PL_RAW, 5PL_ADAPTIVE, LINEAR_2POINT}`. This is the
+  predecessor's documented runtime quantitation path (slope/offset from low/high
+  QC anchors) and a robust fallback. It does NOT touch `phx_concentration`.
+  **Handoff (yours):** when you wire mode selection into `phx_quantify`, the
+  LINEAR_2POINT branch calls this module; 5PL modes stay where they are.
+- **A16 (open, your call — touches `phx_measurement`):** the original device's
+  real peak method is sliding-MEDIAN baseline (win=15) → 1st-derivative
+  zero-crossing → boundary expansion to baseline → height/integral/width. Worth
+  adding alongside our Gaussian deconv. Flagged for you since `phx_measurement`
+  peak code is your area; I did not touch it.
+- **A17 (open, your call — touches `phx_color_chart`):** the factory colour
+  calibration is a **per-channel linear regression with an R² acceptance gate
+  (~>98%)** (`Main diagonal:[offset,slope]`, `R^2:[98.8,99.2]`), NOT a 3×3
+  matrix. Our `phx_color_chart` uses a 3×3 matrix — a possible alignment.
+
+**Class-A AVOID (also in that chat, do NOT adopt):** predictive diagnostics,
+patient-history plausibility checks, on-device TinyML / "learning user
+profiles", cloud ML auto-compensation, cloud "train reader/diagnosis". These
+would push us out of Class A (Ground Rule 7).
+
 2026-05-29 C-120 (temperature + exposure compensation & environmental QC) —
 closes the first of the two DX365 re-check gaps (the predecessor recorded
 temperature/exposure in its assay + calibration records; we had no equivalent).

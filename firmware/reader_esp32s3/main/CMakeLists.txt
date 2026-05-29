@@ -13,6 +13,7 @@ idf_component_register(
         "phoenix_model.c"
         "measurement/phx_measurement.c"
         "measurement/phx_concentration.c"
+        "measurement/phx_linear_quant.c"
         "measurement/phx_image_quality.c"
         "measurement/phx_signal_filters.c"
         "measurement/phx_qc.c"
