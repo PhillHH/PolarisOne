@@ -83,6 +83,24 @@ Phoenix names should be explicit:
 - `PHX_LED_ERROR`
 - `PHX_LED_FACTORY_TEST`
 
+### DX365 wire-name compatibility (C-129 / A13)
+
+The predecessor's host API drives the ring by an indication *name*. Polaris
+maps those wire tokens onto the neutral states above (and back) via
+`phx_led_indication_to_state()` / `phx_led_indication_name()`:
+
+| DX365 indication name | Polaris state | Rationale |
+|---|---|---|
+| `IDLE` | `PHX_LED_IDLE` | resting ring |
+| `STATE_FAST_ROTATION` | `PHX_LED_BUSY` | fast rotating spinner = working (reverse map also covers `MEASURING` / `UPDATE_INSTALLING`) |
+| `STATE_DOUBLE_FLARE` | `PHX_LED_ASSAY_COMPLETE` | double pulse = attention/done (reverse map also covers cartridge events / `UPDATE_DONE` / `ERROR`) |
+| `OFF` | `PHX_LED_OFF` | ring off |
+
+An unknown / NULL name returns `PHX_LED_STATE_COUNT` (sentinel); the reverse map
+returns `IDLE` for any state without a closer match. This keeps the public state
+enum neutral while letting the reader honour a DX365-style
+`indicationRequest{enabled, indication}` without importing a proprietary enum.
+
 ## Priority Rules
 
 Use priorities so safety/status overrides decorative effects:

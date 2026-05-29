@@ -433,6 +433,43 @@ phx_led_state_t phx_led_engine_active_state(const phx_led_engine_t *engine) {
     return engine ? engine->active_state : PHX_LED_OFF;
 }
 
+/* ---------- DX365-compatible indication-name mapping ---------- *
+ * Maps the predecessor's indication wire names onto our engine states.
+ * Rationale:
+ *   IDLE                -> PHX_LED_IDLE   (resting ring)
+ *   STATE_FAST_ROTATION -> PHX_LED_BUSY   (fast rotating spinner = working)
+ *   STATE_DOUBLE_FLARE  -> PHX_LED_ASSAY_COMPLETE (double pulse = attention/done)
+ * Unknown / NULL -> PHX_LED_STATE_COUNT (sentinel). */
+phx_led_state_t phx_led_indication_to_state(const char *indication) {
+    if (!indication) return PHX_LED_STATE_COUNT;
+    if (strcmp(indication, "IDLE") == 0)                return PHX_LED_IDLE;
+    if (strcmp(indication, "STATE_FAST_ROTATION") == 0) return PHX_LED_BUSY;
+    if (strcmp(indication, "STATE_DOUBLE_FLARE") == 0)  return PHX_LED_ASSAY_COMPLETE;
+    if (strcmp(indication, "OFF") == 0)                 return PHX_LED_OFF;
+    return PHX_LED_STATE_COUNT;
+}
+
+const char *phx_led_indication_name(phx_led_state_t state) {
+    switch (state) {
+        case PHX_LED_OFF:
+            return "OFF";
+        /* working / progress states map to the fast-rotation spinner */
+        case PHX_LED_BUSY:
+        case PHX_LED_MEASURING:
+        case PHX_LED_UPDATE_INSTALLING:
+            return "STATE_FAST_ROTATION";
+        /* discrete notifications map to the double-flare pulse */
+        case PHX_LED_ASSAY_COMPLETE:
+        case PHX_LED_CARTRIDGE_INSERT:
+        case PHX_LED_CARTRIDGE_REMOVE:
+        case PHX_LED_UPDATE_DONE:
+        case PHX_LED_ERROR:
+            return "STATE_DOUBLE_FLARE";
+        default:
+            return "IDLE";
+    }
+}
+
 /* ---------- Measurement illumination channel ---------- */
 
 void phx_mled_set_backend(phx_mled_pulse_fn fn, void *user) {

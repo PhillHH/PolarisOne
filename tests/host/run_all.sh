@@ -93,6 +93,10 @@ run_c result_order -I"$RM/measurement" \
     "$H/test_result_order.c" \
     "$RM/measurement/phx_result_order.c"
 
+run_c led -I"$RM/drivers" \
+    "$H/test_led.c" \
+    "$RM/drivers/phx_led.c" -lm
+
 run_c acquire -I"$RM/measurement" \
     "$H/test_acquire.c" \
     "$RM/measurement/phx_acquire.c" -lm

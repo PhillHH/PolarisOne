@@ -131,6 +131,20 @@ void phx_led_engine_tick(phx_led_engine_t *engine, uint32_t now_ms);
 const phx_led_effect_t *phx_led_engine_active_effect(const phx_led_engine_t *engine);
 phx_led_state_t        phx_led_engine_active_state(const phx_led_engine_t *engine);
 
+/* ---------- DX365-compatible indication-name mapping ---------- *
+ * The predecessor's host API drives the ring by an indication NAME (e.g.
+ * "IDLE", "STATE_FAST_ROTATION", "STATE_DOUBLE_FLARE"). These helpers map the
+ * wire name to the nearest engine state and back, so the reader can honour an
+ * indication request without importing a proprietary enum. Pure, no hardware.
+ * Names are the exact wire tokens (case-sensitive). */
+
+/* Nearest engine state for a DX365 indication name, or PHX_LED_STATE_COUNT
+ * when the name is unknown / NULL. */
+phx_led_state_t phx_led_indication_to_state(const char *indication);
+
+/* A DX365 indication name for an engine state (nearest match); never NULL. */
+const char *phx_led_indication_name(phx_led_state_t state);
+
 /* ---------- Measurement illumination channel ---------- */
 
 typedef enum {
