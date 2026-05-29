@@ -73,6 +73,10 @@ ENVELOPE_COMMANDS = {
     "results-get": "phx_results_get",
     "results-delete": "phx_results_delete",
     "results-clear": "phx_results_clear",
+    "metadata-cache-status": "phx_metadata_cache_status",
+    "metadata-cache-lookup": "phx_metadata_cache_lookup",
+    "metadata-cache-import": "phx_metadata_cache_import",
+    "metadata-cache-clear": "phx_metadata_cache_clear",
     "phx_run_context_read": "phx_run_context_read",
     "phx_run_context_set": "phx_run_context_set",
     "phx_run_context_clear": "phx_run_context_clear",
@@ -85,6 +89,10 @@ ENVELOPE_COMMANDS = {
     "phx_results_get": "phx_results_get",
     "phx_results_delete": "phx_results_delete",
     "phx_results_clear": "phx_results_clear",
+    "phx_metadata_cache_status": "phx_metadata_cache_status",
+    "phx_metadata_cache_lookup": "phx_metadata_cache_lookup",
+    "phx_metadata_cache_import": "phx_metadata_cache_import",
+    "phx_metadata_cache_clear": "phx_metadata_cache_clear",
 }
 
 COMMAND_METHODS = {

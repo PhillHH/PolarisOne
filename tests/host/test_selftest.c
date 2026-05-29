@@ -22,11 +22,13 @@ static phx_selftest_input_t good_input(void) {
     in.battery_probe_ran = true; in.battery_probe_err = 0; in.battery_part_rev = 0x20;
     in.led_engine_ready = true;  in.led_backend_real = true; in.led_pixel_count = 12;
     in.nvs_probe_ran = true;     in.nvs_supported = true;
-    in.nvs_settings_ok = in.nvs_calibration_ok = in.nvs_results_ok = in.nvs_audit_ok = true;
+    in.nvs_settings_ok = in.nvs_calibration_ok = in.nvs_results_ok = true;
+    in.nvs_metadata_cache_ok = in.nvs_audit_ok = true;
     in.display_uart_built = true; in.display_uart_ping_ran = true;
     in.display_uart_pong_ok = true; in.display_uart_timeout_ms = 250;
     in.measurement_ok = true;
     in.cartridge_codec_ran = true; in.cartridge_codec_ok = true;
+    in.thermal_present = true; in.thermal_enabled = true; in.thermal_sensors_ok = true;
     return in;
 }
 
@@ -34,12 +36,38 @@ static void test_good_passes(void) {
     phx_selftest_input_t in = good_input();
     phx_selftest_report_t r = phx_selftest_evaluate(&in);
     expect_true(r.verdict == PHX_SELFTEST_PASS, "good -> PASS");
-    expect_true(r.count == 8, "good has 8 modules");
+    expect_true(r.count == 9, "good has 9 modules");
     expect_true(mod(&r, "camera") && mod(&r, "camera")->ok, "camera ok");
     expect_true(mod(&r, "nfc") && mod(&r, "nfc")->ok, "nfc ok");
     expect_true(mod(&r, "nvs") && mod(&r, "nvs")->ok, "nvs ok");
     expect_true(mod(&r, "measurement") && mod(&r, "measurement")->ok, "measurement ok");
     expect_true(mod(&r, "displayUart") && mod(&r, "displayUart")->ok, "displayUart ok");
+    expect_true(mod(&r, "thermalChamber") && mod(&r, "thermalChamber")->ok, "thermal chamber ok");
+}
+
+static void test_thermal_chamber_block(void) {
+    /* not fitted -> SKIP-style PASS, never FAIL (non-heated reader is healthy) */
+    phx_selftest_input_t in = good_input();
+    in.thermal_present = false;
+    phx_selftest_report_t r = phx_selftest_evaluate(&in);
+    const phx_selftest_module_t *t = mod(&r, "thermalChamber");
+    expect_true(t && !t->present && strcmp(t->warning, "not_fitted") == 0, "thermal not_fitted");
+    expect_true(r.verdict == PHX_SELFTEST_PASS, "not-fitted thermal does not fail the reader");
+
+    /* enabled but a sensor is invalid -> FAIL (fail-closed) */
+    in = good_input();
+    in.thermal_present = true; in.thermal_enabled = true; in.thermal_sensors_ok = false;
+    r = phx_selftest_evaluate(&in);
+    t = mod(&r, "thermalChamber");
+    expect_true(t && !t->ok && strcmp(t->warning, "sensor_invalid") == 0, "thermal sensor_invalid");
+    expect_true(r.verdict == PHX_SELFTEST_FAIL, "enabled heater + bad NTC -> FAIL");
+
+    /* present but disabled -> PASS */
+    in = good_input();
+    in.thermal_present = true; in.thermal_enabled = false; in.thermal_sensors_ok = false;
+    r = phx_selftest_evaluate(&in);
+    t = mod(&r, "thermalChamber");
+    expect_true(t && t->ok, "present + disabled -> ok (no heat, no fault)");
 }
 
 static void test_default_is_fail_closed(void) {
@@ -197,6 +225,7 @@ static void test_json(void) {
 int main(void) {
     test_good_passes();
     test_default_is_fail_closed();
+    test_thermal_chamber_block();
     test_camera();
     test_nfc();
     test_led();

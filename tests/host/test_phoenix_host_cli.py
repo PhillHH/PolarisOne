@@ -107,6 +107,24 @@ def test_results_list_and_get() -> None:
     expect(wire["params"]["recordId"] == 7, "record id mapped")
 
 
+def test_metadata_cache_commands() -> None:
+    proc = run_cli("--dry-run", "--req-id", "meta-1", "metadata-cache-status")
+    wire = json.loads(proc.stdout)
+    expect(wire["reqId"] == "meta-1", "metadata status req id preserved")
+    expect(wire["method"] == "phx_metadata_cache_status", "metadata status mapped")
+    expect(wire["params"] == {}, "metadata status has empty params")
+
+    proc = run_cli(
+        "--dry-run",
+        "metadata-cache-lookup",
+        "--params-json",
+        '{"identityPayload":"role=cartridge;lot=LOT26A;ref=CRP001","testName":"CRP"}',
+    )
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_metadata_cache_lookup", "metadata lookup mapped")
+    expect(wire["params"]["testName"] == "CRP", "metadata lookup params passed")
+
+
 def test_invalid_age_rejected() -> None:
     proc = run_cli(
         "--dry-run",
@@ -126,6 +144,7 @@ def main() -> int:
     test_low_level_display_timer()
     test_system_health()
     test_results_list_and_get()
+    test_metadata_cache_commands()
     test_invalid_age_rejected()
     print("phoenix_host CLI tests passed")
     return 0

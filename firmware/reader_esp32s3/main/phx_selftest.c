@@ -153,15 +153,17 @@ phx_selftest_report_t phx_selftest_evaluate(const phx_selftest_input_t *in) {
                           "NVS probe not available on this build", PHX_SELFTEST_WARN));
     } else {
         bool all_ok = in->nvs_settings_ok && in->nvs_calibration_ok &&
-                      in->nvs_results_ok && in->nvs_audit_ok;
+                      in->nvs_results_ok && in->nvs_metadata_cache_ok &&
+                      in->nvs_audit_ok;
         if (all_ok) {
             v = worst(v, push(&rep, "nvs", true, true, true, "",
-                              "settings/calibration/results/audit readable", PHX_SELFTEST_PASS));
+                              "settings/calibration/results/metadata/audit readable", PHX_SELFTEST_PASS));
         } else {
-            snprintf(detail, sizeof(detail), "unreadable:%s%s%s%s",
+            snprintf(detail, sizeof(detail), "unreadable:%s%s%s%s%s",
                      in->nvs_settings_ok    ? "" : " settings",
                      in->nvs_calibration_ok ? "" : " calibration",
                      in->nvs_results_ok     ? "" : " results",
+                     in->nvs_metadata_cache_ok ? "" : " metadata",
                      in->nvs_audit_ok       ? "" : " audit");
             v = worst(v, push(&rep, "nvs", true, true, false, "ns_unreadable",
                               detail, PHX_SELFTEST_FAIL));
@@ -207,6 +209,21 @@ phx_selftest_report_t phx_selftest_evaluate(const phx_selftest_input_t *in) {
     } else {
         v = worst(v, push(&rep, "cartridgeCodec", true, true, false, "codec_fail",
                           "codec round-trip failed", PHX_SELFTEST_FAIL));
+    }
+
+    /* ---------------- heated cartridge chamber (optional, C-145) ---------------- */
+    if (!in->thermal_present) {
+        v = worst(v, push(&rep, "thermalChamber", false, false, true, "not_fitted",
+                          "heated chamber not fitted", PHX_SELFTEST_PASS));
+    } else if (in->thermal_enabled && !in->thermal_sensors_ok) {
+        v = worst(v, push(&rep, "thermalChamber", true, true, false, "sensor_invalid",
+                          "heater enabled but a chamber/safety NTC is invalid",
+                          PHX_SELFTEST_FAIL));
+    } else {
+        v = worst(v, push(&rep, "thermalChamber", true, true, true, "",
+                          in->thermal_enabled ? "heated chamber sensors ok"
+                                              : "heated chamber present, disabled",
+                          PHX_SELFTEST_PASS));
     }
 
     rep.verdict = v;

@@ -13,6 +13,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "nvs.h"
 #include "nvs_flash.h"
 #include "phx_board_config.h"
 #include "phoenix_envelope.h"
@@ -30,9 +31,12 @@
 #include "phx_cmd_handlers.h"
 #include "phx_factory.h"
 #include "phx_image_quality.h"
+#include "phx_identity.h"
 #include "phx_interpret.h"
 #include "phx_led.h"
 #include "phx_lens.h"
+#include "phx_metadata_cache.h"
+#include "phx_metadata_cache_store.h"
 #include "phx_measurement.h"
 #include "phx_nfc.h"
 #include "phx_ota.h"
@@ -73,6 +77,9 @@ static phx_led_engine_t *led_engine;
  * phx_run_context.h) and the per-test incubation timer. */
 static phx_run_context_t s_run_ctx;
 static phx_timer_t       s_incubation_timer;
+static phx_meta_cache_t  s_metadata_cache;
+static esp_err_t         s_metadata_cache_load_err = ESP_ERR_NOT_FOUND;
+static bool              s_metadata_cache_loaded = false;
 static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
 static int64_t s_display_last_tx_ms = -1;
 static int64_t s_display_last_rx_ms = -1;
@@ -1007,6 +1014,7 @@ static void make_selftest_fields(char *buf, size_t cap) {
     selftest_in.nvs_settings_ok = nvs_probe.settings_ok;
     selftest_in.nvs_calibration_ok = nvs_probe.calibration_ok;
     selftest_in.nvs_results_ok = nvs_probe.results_ok;
+    selftest_in.nvs_metadata_cache_ok = nvs_probe.metadata_cache_ok;
     selftest_in.nvs_audit_ok = nvs_probe.audit_ok;
     selftest_in.display_uart_ping_ran = s_display_last_tx_ms >= 0;
     selftest_in.display_uart_pong_ok = s_display_last_rx_ms >= 0;
@@ -2349,6 +2357,465 @@ static bool get_i64_param_alias(const phx_request_t *req,
     return b && request_get_i64_param(req, b, out);
 }
 
+static bool json_appendf(char *buf, size_t cap, size_t *pos, const char *fmt, ...) {
+    if (!buf || cap == 0u || !pos || *pos >= cap) return false;
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf + *pos, cap - *pos, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t)n >= cap - *pos) {
+        buf[cap - 1u] = '\0';
+        return false;
+    }
+    *pos += (size_t)n;
+    return true;
+}
+
+static const char *metadata_store_error_str(esp_err_t e) {
+    if (e == ESP_OK) return "ok";
+    if (e == ESP_ERR_NOT_FOUND) return "not_found";
+#ifdef ESP_ERR_NVS_NOT_FOUND
+    if (e == ESP_ERR_NVS_NOT_FOUND) return "not_found";
+#endif
+    if (e == ESP_ERR_NOT_SUPPORTED) return "not_supported";
+    if (e == ESP_ERR_INVALID_ARG) return "invalid_arg";
+    if (e == ESP_ERR_INVALID_SIZE) return "invalid_size";
+    if (e == ESP_ERR_INVALID_VERSION) return "invalid_version";
+    if (e == ESP_ERR_INVALID_CRC) return "invalid_crc";
+    if (e == ESP_ERR_NO_MEM) return "no_mem";
+    return "io_error";
+}
+
+static const char *metadata_store_error_code(esp_err_t e) {
+    if (e == ESP_ERR_NOT_SUPPORTED) return PHX_ERR_NOT_SUPPORTED;
+    if (e == ESP_ERR_INVALID_ARG || e == ESP_ERR_INVALID_SIZE ||
+        e == ESP_ERR_INVALID_VERSION || e == ESP_ERR_INVALID_CRC) {
+        return PHX_ERR_INVALID_PARAM;
+    }
+    return PHX_ERR_IO_ERROR;
+}
+
+static const char *metadata_status_error_code(phx_meta_status_t st) {
+    switch (st) {
+        case PHX_META_ERR_FULL:
+            return PHX_ERR_IO_ERROR;
+        case PHX_META_ERR_BUFFER_TOO_SMALL:
+            return PHX_ERR_IO_ERROR;
+        default:
+            return PHX_ERR_INVALID_PARAM;
+    }
+}
+
+static bool metadata_symbology_from_text(const char *text,
+                                         phx_identity_symbology_t *out) {
+    if (!out) return false;
+    if (!text || !text[0] || strcmp(text, "datamatrix") == 0 ||
+        strcmp(text, "data_matrix") == 0 || strcmp(text, "dm") == 0) {
+        *out = PHX_ID_SYM_DATAMATRIX;
+        return true;
+    }
+    if (strcmp(text, "code128") == 0 || strcmp(text, "code_128") == 0) {
+        *out = PHX_ID_SYM_CODE128;
+        return true;
+    }
+    if (strcmp(text, "qr") == 0 || strcmp(text, "qrcode") == 0) {
+        *out = PHX_ID_SYM_QR;
+        return true;
+    }
+    if (strcmp(text, "unknown") == 0) {
+        *out = PHX_ID_SYM_UNKNOWN;
+        return true;
+    }
+    return false;
+}
+
+static bool metadata_identity_from_request(const phx_request_t *req,
+                                           phx_identity_t *identity,
+                                           char *error_message,
+                                           size_t error_message_cap) {
+    char payload[PHX_ID_RAW_MAX + 1u] = {0};
+    if (!get_string_param_alias(req, "identityPayload", "payload",
+                                payload, sizeof(payload))) {
+        char lot[PHX_ID_LOT_MAX + 1u] = {0};
+        char ref[PHX_ID_REF_MAX + 1u] = {0};
+        char gtin[PHX_ID_GTIN_MAX + 1u] = {0};
+        request_get_string_param(req, "gtin", gtin, sizeof(gtin));
+        if (!get_string_param_alias(req, "lot", "metadataLot", lot, sizeof(lot)) ||
+            !get_string_param_alias(req, "ref", "metadataRef", ref, sizeof(ref))) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap,
+                         "missing identityPayload or lot/ref");
+            }
+            return false;
+        }
+        snprintf(payload, sizeof(payload), "role=cartridge;gtin=%s;lot=%s;ref=%s",
+                 gtin, lot, ref);
+    }
+
+    char sym_text[24] = {0};
+    request_get_string_param(req, "symbology", sym_text, sizeof(sym_text));
+    phx_identity_symbology_t sym = PHX_ID_SYM_DATAMATRIX;
+    if (!metadata_symbology_from_text(sym_text, &sym)) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "unsupported symbology");
+        }
+        return false;
+    }
+
+    phx_identity_status_t id_status = phx_identity_parse(sym, payload, identity);
+    if (id_status != PHX_ID_OK) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "identity %s",
+                     phx_identity_status_str(id_status));
+        }
+        return false;
+    }
+    return true;
+}
+
+static bool metadata_test_name_from_request(const phx_request_t *req,
+                                            char *test_name,
+                                            size_t cap,
+                                            char *error_message,
+                                            size_t error_message_cap) {
+    if (get_string_param_alias(req, "testName", "test", test_name, cap) &&
+        test_name[0]) {
+        return true;
+    }
+    if (error_message && error_message_cap) {
+        snprintf(error_message, error_message_cap, "missing testName");
+    }
+    return false;
+}
+
+static bool metadata_from_request(const phx_request_t *req,
+                                  const phx_identity_t *identity,
+                                  phx_cart_metadata_t *meta,
+                                  char *error_message,
+                                  size_t error_message_cap) {
+    size_t byte_count = 0u;
+    const char *source = NULL;
+    phx_cart_metadata_init(meta);
+    if (request_get_binary_metadata_param(req,
+                                          s_binary_metadata_buffer,
+                                          sizeof(s_binary_metadata_buffer),
+                                          &byte_count,
+                                          &source)) {
+        size_t metadata_len = 0u;
+        phx_cart_status_t status = phx_cart_metadata_total_length_from_header(
+            s_binary_metadata_buffer, byte_count, &metadata_len);
+        if (status == PHX_CART_OK) {
+            status = phx_cart_metadata_decode(s_binary_metadata_buffer,
+                                              metadata_len,
+                                              meta);
+        }
+        if (status != PHX_CART_OK) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "metadata %s",
+                         phx_cart_status_str(status));
+            }
+            return false;
+        }
+        (void)source;
+        return true;
+    }
+
+    char lot[PHX_CART_LOT_LEN] = {0};
+    char ref[PHX_CART_REF_LEN] = {0};
+    char name[PHX_CART_NAME_LEN] = {0};
+    get_string_param_alias(req, "metadataLot", "lot", lot, sizeof(lot));
+    get_string_param_alias(req, "metadataRef", "ref", ref, sizeof(ref));
+    get_string_param_alias(req, "metadataName", "testName", name, sizeof(name));
+    if (!lot[0] && identity) {
+        size_t id_lot_len = strlen(identity->lot);
+        if (id_lot_len >= sizeof(lot)) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "metadataLot too long");
+            }
+            return false;
+        }
+        memcpy(lot, identity->lot, id_lot_len + 1u);
+    }
+    if (!ref[0] && identity) {
+        size_t id_ref_len = strlen(identity->ref);
+        if (id_ref_len >= sizeof(ref)) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "metadataRef too long");
+            }
+            return false;
+        }
+        memcpy(ref, identity->ref, id_ref_len + 1u);
+    }
+    if (!lot[0] || !ref[0]) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "missing metadataLot/ref");
+        }
+        return false;
+    }
+
+    memcpy(meta->lot, lot, strlen(lot) + 1u);
+    memcpy(meta->ref_number, ref, strlen(ref) + 1u);
+    if (name[0]) {
+        memcpy(meta->name, name, strlen(name) + 1u);
+    } else {
+        memcpy(meta->name, "imported", sizeof("imported"));
+    }
+
+    uint32_t value = 0u;
+    if (get_u32_param_alias(req, "metadataId", "metadata_id", &value)) {
+        meta->metadata_id = value;
+    }
+    if (get_u32_param_alias(req, "expirationYear", "expiration_year", &value)) {
+        if (value >= 2000u && value <= 2255u) value -= 2000u;
+        if (value > 255u) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "invalid expirationYear");
+            }
+            return false;
+        }
+        meta->expiration_year = (uint8_t)value;
+    }
+    if (get_u32_param_alias(req, "expirationMonth", "expiration_month", &value)) {
+        if (value > 12u) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "invalid expirationMonth");
+            }
+            return false;
+        }
+        meta->expiration_month = (uint8_t)value;
+    }
+    return true;
+}
+
+static void metadata_date_from_request(const phx_request_t *req,
+                                       uint16_t *year,
+                                       uint8_t *month,
+                                       uint8_t *day) {
+    uint32_t value = 0u;
+    if (year) *year = 0u;
+    if (month) *month = 0u;
+    if (day) *day = 0u;
+    if (get_u32_param_alias(req, "currentYear", "year", &value) && year && value <= 9999u) {
+        *year = (uint16_t)value;
+    }
+    if (get_u32_param_alias(req, "currentMonth", "month", &value) && month && value <= 12u) {
+        *month = (uint8_t)value;
+    }
+    if (get_u32_param_alias(req, "currentDay", "day", &value) && day && value <= 31u) {
+        *day = (uint8_t)value;
+    }
+}
+
+static uint8_t metadata_cache_used_count(const phx_meta_cache_t *cache) {
+    uint8_t count = 0u;
+    if (!cache) return 0u;
+    for (uint8_t i = 0u; i < PHX_META_CACHE_MAX; ++i) {
+        if (cache->records[i].used) count++;
+    }
+    return count;
+}
+
+static int make_metadata_cache_status_result(char *buf, size_t cap) {
+    if (!buf || cap == 0u) return -1;
+    size_t pos = 0u;
+    bool present = phx_metadata_cache_store_present();
+    if (!json_appendf(buf, cap, &pos,
+                      "{\"loaded\":%s,\"present\":%s,\"loadStatus\":\"%s\","
+                      "\"slotsUsed\":%u,\"maxSlots\":%u,\"blobBytes\":%u,"
+                      "\"patientData\":false,\"records\":[",
+                      s_metadata_cache_loaded ? "true" : "false",
+                      present ? "true" : "false",
+                      metadata_store_error_str(s_metadata_cache_load_err),
+                      (unsigned)metadata_cache_used_count(&s_metadata_cache),
+                      (unsigned)PHX_META_CACHE_MAX,
+                      (unsigned)PHX_META_STORE_BLOB_BYTES)) {
+        return -1;
+    }
+
+    bool first = true;
+    for (uint8_t i = 0u; i < PHX_META_CACHE_MAX; ++i) {
+        const phx_meta_record_t *rec = &s_metadata_cache.records[i];
+        if (!rec->used) continue;
+        char test[PHX_META_TEST_MAX * 2u + 2u];
+        char gtin[PHX_ID_GTIN_MAX * 2u + 2u];
+        char lot[PHX_ID_LOT_MAX * 2u + 2u];
+        char ref[PHX_ID_REF_MAX * 2u + 2u];
+        json_escape_value(rec->key.test, test, sizeof(test));
+        json_escape_value(rec->key.gtin, gtin, sizeof(gtin));
+        json_escape_value(rec->key.lot, lot, sizeof(lot));
+        json_escape_value(rec->key.ref, ref, sizeof(ref));
+        if (!json_appendf(buf, cap, &pos,
+                          "%s{\"slot\":%u,\"test\":\"%s\",\"gtin\":\"%s\","
+                          "\"lot\":\"%s\",\"ref\":\"%s\",\"metadataId\":%u,"
+                          "\"supported\":%s,\"expirationYear\":%u,"
+                          "\"expirationMonth\":%u,\"importedAtCounter\":%u}",
+                          first ? "" : ",",
+                          (unsigned)i,
+                          test,
+                          gtin,
+                          lot,
+                          ref,
+                          (unsigned)rec->metadata_id,
+                          rec->supported ? "true" : "false",
+                          rec->expiration_year ? (unsigned)(2000u + rec->expiration_year) : 0u,
+                          (unsigned)rec->expiration_month,
+                          (unsigned)rec->imported_at_counter)) {
+            return -1;
+        }
+        first = false;
+    }
+    if (!json_appendf(buf, cap, &pos, "]}")) return -1;
+    return (int)pos;
+}
+
+static bool make_metadata_cache_lookup_result(const phx_request_t *req,
+                                              char *buf,
+                                              size_t cap,
+                                              const char **error_code,
+                                              char *error_message,
+                                              size_t error_message_cap) {
+    if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+    phx_identity_t identity;
+    char test_name[PHX_META_TEST_MAX + 1u] = {0};
+    if (!metadata_identity_from_request(req, &identity, error_message, error_message_cap) ||
+        !metadata_test_name_from_request(req, test_name, sizeof(test_name),
+                                         error_message, error_message_cap)) {
+        return false;
+    }
+
+    uint16_t year = 0u;
+    uint8_t month = 0u;
+    uint8_t day = 0u;
+    metadata_date_from_request(req, &year, &month, &day);
+    phx_meta_decision_t decision =
+        phx_meta_cache_lookup(&s_metadata_cache, &identity, test_name, year, month, day);
+
+    char decision_json[512];
+    size_t written = 0u;
+    phx_meta_status_t st =
+        phx_meta_decision_to_json(&decision, decision_json, sizeof(decision_json), &written);
+    if (st != PHX_META_OK) {
+        if (error_code) *error_code = metadata_status_error_code(st);
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "decision json %s",
+                     phx_meta_status_str(st));
+        }
+        return false;
+    }
+
+    snprintf(buf, cap,
+             "{\"cacheLoaded\":%s,\"loadStatus\":\"%s\",\"decision\":%s}",
+             s_metadata_cache_loaded ? "true" : "false",
+             metadata_store_error_str(s_metadata_cache_load_err),
+             decision_json);
+    return true;
+}
+
+static bool make_metadata_cache_import_result(const phx_request_t *req,
+                                              char *buf,
+                                              size_t cap,
+                                              const char **error_code,
+                                              char *error_message,
+                                              size_t error_message_cap) {
+    if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+    phx_identity_t identity;
+    char test_name[PHX_META_TEST_MAX + 1u] = {0};
+    phx_cart_metadata_t meta;
+    if (!metadata_identity_from_request(req, &identity, error_message, error_message_cap) ||
+        !metadata_test_name_from_request(req, test_name, sizeof(test_name),
+                                         error_message, error_message_cap) ||
+        !metadata_from_request(req, &identity, &meta, error_message, error_message_cap)) {
+        return false;
+    }
+
+    bool supported = true;
+    request_get_bool_param(req, "supported", &supported);
+    uint32_t imported_at = (uint32_t)(uptime_ms() / 1000);
+    get_u32_param_alias(req, "importedAtCounter", "imported_at_counter", &imported_at);
+
+    phx_meta_cache_t updated = s_metadata_cache;
+    phx_meta_status_t st = phx_meta_cache_import(&updated,
+                                                 &identity,
+                                                 &meta,
+                                                 test_name,
+                                                 supported,
+                                                 imported_at);
+    if (st != PHX_META_OK) {
+        if (error_code) *error_code = metadata_status_error_code(st);
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "metadata import %s",
+                     phx_meta_status_str(st));
+        }
+        return false;
+    }
+
+    esp_err_t e = phx_metadata_cache_store_save(&updated);
+    if (e != ESP_OK) {
+        if (error_code) *error_code = metadata_store_error_code(e);
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "metadata cache save %s",
+                     metadata_store_error_str(e));
+        }
+        return false;
+    }
+
+    s_metadata_cache = updated;
+    s_metadata_cache_loaded = true;
+    s_metadata_cache_load_err = ESP_OK;
+    phx_audit_append(PHX_AUDIT_USER_DEFINED, PHX_AUDIT_SEVERITY_INFO,
+                     meta.metadata_id, "metadata cache import");
+
+    uint16_t year = 0u;
+    uint8_t month = 0u;
+    uint8_t day = 0u;
+    metadata_date_from_request(req, &year, &month, &day);
+    phx_meta_decision_t decision =
+        phx_meta_cache_lookup(&s_metadata_cache, &identity, test_name, year, month, day);
+    char decision_json[512];
+    size_t written = 0u;
+    st = phx_meta_decision_to_json(&decision, decision_json, sizeof(decision_json), &written);
+    if (st != PHX_META_OK) {
+        if (error_code) *error_code = metadata_status_error_code(st);
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "decision json %s",
+                     phx_meta_status_str(st));
+        }
+        return false;
+    }
+
+    snprintf(buf, cap,
+             "{\"imported\":true,\"persisted\":true,\"status\":\"ok\","
+             "\"slotsUsed\":%u,\"decision\":%s}",
+             (unsigned)metadata_cache_used_count(&s_metadata_cache),
+             decision_json);
+    return true;
+}
+
+static bool make_metadata_cache_clear_result(char *buf,
+                                             size_t cap,
+                                             const char **error_code,
+                                             char *error_message,
+                                             size_t error_message_cap) {
+    esp_err_t e = phx_metadata_cache_store_erase();
+    if (e != ESP_OK) {
+        if (error_code) *error_code = metadata_store_error_code(e);
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "metadata cache clear %s",
+                     metadata_store_error_str(e));
+        }
+        return false;
+    }
+    phx_meta_cache_init(&s_metadata_cache);
+    s_metadata_cache_loaded = false;
+    s_metadata_cache_load_err = ESP_ERR_NOT_FOUND;
+    phx_audit_append(PHX_AUDIT_USER_DEFINED, PHX_AUDIT_SEVERITY_INFO,
+                     0, "metadata cache cleared");
+    snprintf(buf, cap,
+             "{\"cleared\":true,\"present\":false,\"slotsUsed\":0,"
+             "\"patientData\":false}");
+    return true;
+}
+
 static bool ota_manifest_fill_image_from_request(const phx_request_t *req,
                                                  const char *prefix,
                                                  phx_ota_component_t component,
@@ -2757,6 +3224,42 @@ static void handle_host_envelope(const char *line) {
     } else if (strcmp(req.method, PHX_M_CARTRIDGE_STATUS) == 0) {
         int n = phx_cmd_cartridge_status(result, sizeof(result));
         envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_METADATA_CACHE_STATUS) == 0) {
+        int n = make_metadata_cache_status_result(result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_METADATA_CACHE_LOOKUP) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "metadata cache lookup failed";
+        if (!make_metadata_cache_lookup_result(&req, result, sizeof(result),
+                                               &error_code,
+                                               error_message,
+                                               sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_METADATA_CACHE_IMPORT) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "metadata cache import failed";
+        if (!make_metadata_cache_import_result(&req, result, sizeof(result),
+                                               &error_code,
+                                               error_message,
+                                               sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_METADATA_CACHE_CLEAR) == 0) {
+        const char *error_code = PHX_ERR_IO_ERROR;
+        char error_message[96] = "metadata cache clear failed";
+        if (!make_metadata_cache_clear_result(result, sizeof(result),
+                                             &error_code,
+                                             error_message,
+                                             sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
     } else if (strcmp(req.method, PHX_M_LED_INDICATION) == 0) {
         display_set_state(PHX_DISPLAY_STATE_LED_TEST);
         envelope_put_response(req.req_id, "{\"accepted\":true,\"state\":\"led_test\"}");
@@ -3309,6 +3812,12 @@ void app_main(void) {
     esp_err_t boot_init_err = phx_boot_init(NULL);
     phx_boot_status_t boot_status = phx_boot_status();
     phx_calibration_reset(&calibration);
+    phx_meta_cache_init(&s_metadata_cache);
+    s_metadata_cache_load_err = phx_metadata_cache_store_load(&s_metadata_cache);
+    s_metadata_cache_loaded = s_metadata_cache_load_err == ESP_OK;
+    if (!s_metadata_cache_loaded) {
+        phx_meta_cache_init(&s_metadata_cache);
+    }
     esp_err_t cal_load_err = phx_calibration_store_load(&calibration);
     configure_status_led();
     configure_display_uart();
@@ -3334,6 +3843,13 @@ void app_main(void) {
         ESP_LOGI(TAG, "Loaded calibration from NVS");
     } else {
         ESP_LOGI(TAG, "No stored calibration yet (%d)", (int)cal_load_err);
+    }
+    if (s_metadata_cache_loaded) {
+        ESP_LOGI(TAG, "Loaded metadata cache from NVS (%u slot(s))",
+                 (unsigned)metadata_cache_used_count(&s_metadata_cache));
+    } else {
+        ESP_LOGI(TAG, "No stored metadata cache yet (%s)",
+                 metadata_store_error_str(s_metadata_cache_load_err));
     }
     display_set_state(PHX_DISPLAY_STATE_BOOT);
 

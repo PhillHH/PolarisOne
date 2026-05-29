@@ -22,6 +22,7 @@ typedef struct {
     bool settings_ok;      /* namespace "phx_set"     */
     bool calibration_ok;   /* namespace "phoenix"     */
     bool results_ok;       /* namespace "phx_results" */
+    bool metadata_cache_ok;/* namespace "phx_meta"    */
     bool audit_ok;         /* namespace "phx_log"     */
 } phx_nvs_probe_result_t;
 

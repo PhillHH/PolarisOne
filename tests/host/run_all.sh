@@ -61,8 +61,9 @@ run_c identity -I"$RM/metadata" \
     "$RM/metadata/phx_identity.c" \
     "$RM/metadata/phx_cartridge_metadata.c"
 
-run_c metadata_cache -I"$RM/metadata" \
+run_c metadata_cache -I"$RM/metadata" -I"$RM/store" -I"$H" \
     "$H/test_metadata_cache.c" \
+    "$RM/store/phx_metadata_cache_store.c" \
     "$RM/metadata/phx_metadata_cache.c" \
     "$RM/metadata/phx_identity.c" \
     "$RM/metadata/phx_cartridge_metadata.c"
@@ -168,6 +169,12 @@ run_c qc_validity -I"$RM" \
 run_c thermal_chamber -I"$RM" \
     "$H/test_thermal_chamber.c" \
     "$RM/phx_thermal_chamber.c" -lm
+
+run_c thermal_runtime -I"$RM" -I"$RM/drivers" \
+    "$H/test_thermal_runtime.c" \
+    "$RM/phx_thermal_runtime.c" \
+    "$RM/phx_thermal_chamber.c" \
+    "$RM/drivers/phx_heater_backend.c" -lm
 
 run_c power -I"$RM" \
     "$H/test_power.c" \

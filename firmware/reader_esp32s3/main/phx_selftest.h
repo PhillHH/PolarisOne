@@ -97,12 +97,13 @@ typedef struct {
     bool    led_backend_real;    /* real WS2812/SK6812 backend (not the dummy) */
     int     led_pixel_count;
 
-    /* NVS namespaces (settings/calibration/results/audit) */
+    /* NVS namespaces (settings/calibration/results/metadata/audit) */
     bool    nvs_probe_ran;
     bool    nvs_supported;       /* false on a build that cannot probe (host stub) */
     bool    nvs_settings_ok;
     bool    nvs_calibration_ok;
     bool    nvs_results_ok;
+    bool    nvs_metadata_cache_ok;
     bool    nvs_audit_ok;
 
     /* Reader↔Display UART link */
@@ -118,6 +119,12 @@ typedef struct {
     /* cartridge codec round-trip self-test */
     bool    cartridge_codec_ran;
     bool    cartridge_codec_ok;
+
+    /* heated cartridge chamber (optional; C-145). Absent board feature -> SKIP,
+     * never FAIL. Enabled with invalid NTC(s) -> FAIL (fail-closed). */
+    bool    thermal_present;     /* board thermal feature compiled/available */
+    bool    thermal_enabled;     /* heating currently enabled at runtime */
+    bool    thermal_sensors_ok;  /* both chamber + safety NTCs valid */
 } phx_selftest_input_t;
 
 typedef struct {

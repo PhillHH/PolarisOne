@@ -142,6 +142,10 @@
 #define PHX_M_RESULTS_GET                   "phx_results_get"
 #define PHX_M_RESULTS_DELETE                "phx_results_delete"
 #define PHX_M_RESULTS_CLEAR                 "phx_results_clear"
+#define PHX_M_METADATA_CACHE_STATUS         "phx_metadata_cache_status"
+#define PHX_M_METADATA_CACHE_LOOKUP         "phx_metadata_cache_lookup"
+#define PHX_M_METADATA_CACHE_IMPORT         "phx_metadata_cache_import"
+#define PHX_M_METADATA_CACHE_CLEAR          "phx_metadata_cache_clear"
 
 /* ---------- Phoenix event names ---------- */
 

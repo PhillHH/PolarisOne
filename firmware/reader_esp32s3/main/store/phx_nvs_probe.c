@@ -7,6 +7,7 @@
  *   settings    "phx_set"      phx_settings_store.h  PHX_SETTINGS_NAMESPACE
  *   calibration "phoenix"      phx_calibration_store.h PHX_CAL_STORE_NAMESPACE
  *   results     "phx_results"  phx_results_store.c    PHX_RESULTS_NS
+ *   metadata    "phx_meta"     phx_metadata_cache_store.h
  *   audit       "phx_log"      phx_audit_log.h        PHX_AUDIT_NAMESPACE
  */
 
@@ -46,6 +47,7 @@ void phx_nvs_probe(phx_nvs_probe_result_t *out) {
     out->settings_ok    = ns_readable("phx_set");
     out->calibration_ok = ns_readable("phoenix");
     out->results_ok     = ns_readable("phx_results");
+    out->metadata_cache_ok = ns_readable("phx_meta");
     out->audit_ok       = ns_readable("phx_log");
 }
 

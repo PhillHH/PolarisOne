@@ -20,7 +20,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A1 | **DONE in C-128:** blank-referenced signal `tlDivBl = (BL-TL)/BL` + `findCorrespondingBlank` (dry-chem, most-recent blank before test within 7 min) | `phx_concentration` | M | ★★★ real assay capability |
 | A2 | **DONE in C-130:** per-RGB-channel 5PL coefficient sets (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
 | A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
-| A4 | **PARTIAL in C-139/C-140/C-143/C-146:** Barcode/UDI identity layer for already-decoded DataMatrix/Code128/QR/GS1/NFC payloads (GTIN/lot/serial/ref/expiry, PCB/sticker roles, QC-C/QC-F classification), now bound into Factory-QC step validation, a LOT/REF/test metadata-cache policy and a CRC-protected persistence blob. Remaining: actual image/scan decode pipeline (ZXing-class), NVS/runtime wiring and real host/cloud polling import | `phx_identity`, `phx_metadata_cache`; future `phx_barcode` | L (2D) | ★★★ confirmed gap |
+| A4 | **PARTIAL in C-139/C-140/C-143/C-146/C-147:** Barcode/UDI identity layer for already-decoded DataMatrix/Code128/QR/GS1/NFC payloads (GTIN/lot/serial/ref/expiry, PCB/sticker roles, QC-C/QC-F classification), now bound into Factory-QC step validation, a LOT/REF/test metadata-cache policy, a CRC-protected persistence blob, and reader NVS/runtime commands for status/lookup/import/clear. Remaining: actual image/scan decode pipeline (ZXing-class) and real host/cloud polling import | `phx_identity`, `phx_metadata_cache`, `phx_metadata_cache_store`; future `phx_barcode` | L (2D) | ★★★ confirmed gap |
 | A5 | **DONE in C-133:** Lens-distortion compensation (`useLensCompensation`) feed point before image quality / ROI / measurement; disabled until bench optical coefficients exist | `phx_lens`, `reader_main`, `phx_roi_detect` | M | ★★ |
 | A6 | **DONE in C-124:** 5PL inverse out-of-range guard — return invalid when I ∉ [min(A,D),max(A,D)] | `phx_concentration` | S | ★★ safety/robustness |
 | A7 | **DONE in C-126:** interpretation alignment — status enum (NOT_VALID / VALID_RANGE / BELOW / EQUALS_LOWER_ZERO / ABOVE / CONTROL_BELOW) + +/-10% boundary band | `phx_interpret` | S–M | ★★ |
@@ -51,8 +51,8 @@ cloud ML auto-compensation — must NOT be adopted (Ground Rule 7).
 hardware-gated. The **QC-valid-until policy** (IFU one-year model, Settings/About
 status) is **DONE in C-142** as `phx_qc_validity`; remaining: wire it to the real
 RTC + persistent setting + Reader->Display snapshot. The next pure-software gap with high DX365 parity value is
-the actual barcode image-decoder bridge (A4 remainder), NVS/runtime wiring /
-host-cloud polling around C-143/C-146, plus real Studio-export
+the actual barcode image-decoder bridge (A4 remainder), host-cloud polling
+around C-143/C-146/C-147, plus real Studio-export
 golden vectors (A10).)
 
 ## B. Hardware-gated — needs the PCB / parts

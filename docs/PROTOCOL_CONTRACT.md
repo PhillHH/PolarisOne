@@ -117,12 +117,24 @@ forms below.
 | Phoenix workflow extension | `phx_results_get` | recordId | one result-history record |
 | Phoenix workflow extension | `phx_results_delete` | recordId | deletes one RAM-only record |
 | Phoenix workflow extension | `phx_results_clear` | none | clears RAM-only result history |
+| Phoenix metadata-cache extension | `phx_metadata_cache_status` | none | patient-data-free LOT/REF metadata cache summary |
+| Phoenix metadata-cache extension | `phx_metadata_cache_lookup` | `identityPayload` or `lot`/`ref`, `testName`, optional current date | cache hit / cloud-needed / block decision |
+| Phoenix metadata-cache extension | `phx_metadata_cache_import` | verified LOT/REF metadata (`binaryMetadata*` or JSON fields), identity, test name | atomically imports and persists one cache record |
+| Phoenix metadata-cache extension | `phx_metadata_cache_clear` | none | erases the local LOT/REF metadata cache |
 
 Reader user settings include `locale`, `timezone`, `dateFormat`, `timeFormat`,
 `numberFormat`, `units`, `employeeName`, `qcDate`, `wifiEnabled`,
 `soundEnabled`, and `displayBrightness`. `employeeName` is stored in the user
 settings namespace, limited to the advertised `employeeNameMaxLen` bytes, and
 also accepts the write alias `operatorName`.
+
+Metadata-cache commands are device-configuration/traceability commands, not
+patient-result commands. Their JSON output must not contain patient number,
+name, birth date or result values. `phx_metadata_cache_import` accepts either
+the same binary cartridge metadata used by `phx_cartridge_store_binary`, or
+explicit fields such as `metadataLot`, `metadataRef`, `metadataId`,
+`expirationYear`, and `expirationMonth`. The firmware verifies LOT/REF against
+the supplied cartridge identity before saving to NVS.
 
 ## Reader to Display Result Link
 

@@ -41,3 +41,27 @@
  * host_tools/phoenix_ota_tool.py public-key/generate-key. */
 #define PHX_READER_OTA_REQUIRE_SIGNATURE false
 #define PHX_READER_OTA_PUBLIC_KEY_P256_BYTES { 0 }
+
+/* Heated cartridge/adapter channel (C-145) — OPTIONAL and OFF by default until
+ * the PCB is confirmed. Only the cartridge/measurement channel is heated, never
+ * the whole device interior. Feature is compiled in only when a board variant
+ * sets PHX_BOARD_HAS_THERMAL_CHAMBER to 1; the heater is still disabled at
+ * runtime until explicitly enabled and a valid backend + both NTCs are present
+ * (fail-closed). The PCB designer MUST set the final PWM GPIO and ADC channels;
+ * the values below are safe placeholders (-1 = unassigned), NOT a final netlist.
+ * See docs/HARDWARE_SPECIFICATION.md and docs/HARDWARE_BRINGUP_GUIDE.md. */
+#ifndef PHX_BOARD_HAS_THERMAL_CHAMBER
+#define PHX_BOARD_HAS_THERMAL_CHAMBER         0
+#endif
+#ifndef PHX_BOARD_HEATER_PWM_GPIO
+#define PHX_BOARD_HEATER_PWM_GPIO             (-1)   /* TODO PCB: heater MOSFET/PTC gate */
+#endif
+#ifndef PHX_BOARD_THERMAL_CHAMBER_ADC_CHANNEL
+#define PHX_BOARD_THERMAL_CHAMBER_ADC_CHANNEL (-1)   /* TODO PCB: chamber NTC ADC channel */
+#endif
+#ifndef PHX_BOARD_THERMAL_SAFETY_ADC_CHANNEL
+#define PHX_BOARD_THERMAL_SAFETY_ADC_CHANNEL  (-1)   /* TODO PCB: battery/electronics-zone NTC */
+#endif
+#ifndef PHX_BOARD_HEATER_PWM_FREQ_HZ
+#define PHX_BOARD_HEATER_PWM_FREQ_HZ          1000u  /* LEDC PWM frequency for the heater */
+#endif

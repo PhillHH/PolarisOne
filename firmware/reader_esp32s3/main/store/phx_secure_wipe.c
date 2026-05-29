@@ -22,6 +22,7 @@
 
 #include "phx_audit_log.h"
 #include "phx_calibration_store.h"
+#include "phx_metadata_cache_store.h"
 #include "phx_settings_store.h"
 
 static const char *TAG = "phx_wipe";
@@ -75,6 +76,9 @@ esp_err_t phx_secure_wipe_begin(const char *token) {
     esp_err_t e;
     e = phx_calibration_store_erase();
     s_status.cleared_calibration = (e == ESP_OK);
+    if (e != ESP_OK) s_status.last_error = e;
+
+    e = phx_metadata_cache_store_erase();
     if (e != ESP_OK) s_status.last_error = e;
 
     e = phx_settings_erase_group(PHX_SETTINGS_GROUP_USER);

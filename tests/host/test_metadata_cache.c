@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "phx_metadata_cache.h"
+#include "phx_metadata_cache_store.h"
 
 static int failures;
 
@@ -240,6 +241,19 @@ static void test_unpack_invalid_used_record_rejected(void) {
                 == PHX_META_ERR_METADATA_INVALID, "invalid exp month rejected");
 }
 
+static void test_store_host_backend_is_fail_closed(void) {
+    phx_meta_cache_t cache;
+    phx_meta_cache_init(&cache);
+    expect_true(phx_metadata_cache_store_present() == false,
+                "host metadata store reports absent");
+    expect_true(phx_metadata_cache_store_save(&cache) == ESP_ERR_NOT_SUPPORTED,
+                "host metadata store save unsupported");
+    expect_true(phx_metadata_cache_store_load(&cache) == ESP_ERR_NOT_SUPPORTED,
+                "host metadata store load unsupported");
+    expect_true(phx_metadata_cache_store_erase() == ESP_ERR_NOT_SUPPORTED,
+                "host metadata store erase unsupported");
+}
+
 int main(void) {
     test_cache_miss_then_import_hit();
     test_import_mismatch_rejected();
@@ -251,6 +265,7 @@ int main(void) {
     test_pack_unpack_roundtrip();
     test_pack_unpack_guards();
     test_unpack_invalid_used_record_rejected();
+    test_store_host_backend_is_fail_closed();
     if (failures) {
         fprintf(stderr, "%d metadata_cache test(s) failed\n", failures);
         return 1;
