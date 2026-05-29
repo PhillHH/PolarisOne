@@ -27,6 +27,10 @@ extern "C" {
 #define PHX_META_CACHE_MAX 8u
 #define PHX_META_TEST_MAX  32u
 #define PHX_META_HINT_MAX  56u
+#define PHX_META_STORE_VERSION 1u
+#define PHX_META_STORE_RECORD_BYTES 114u
+#define PHX_META_STORE_BLOB_BYTES \
+    (12u + (PHX_META_CACHE_MAX * PHX_META_STORE_RECORD_BYTES) + 4u)
 
 typedef enum {
     PHX_META_OK = 0,
@@ -36,6 +40,9 @@ typedef enum {
     PHX_META_ERR_MISMATCH,
     PHX_META_ERR_FULL,
     PHX_META_ERR_BUFFER_TOO_SMALL,
+    PHX_META_ERR_LENGTH,
+    PHX_META_ERR_VERSION,
+    PHX_META_ERR_CRC,
 } phx_meta_status_t;
 
 typedef enum {
@@ -101,6 +108,15 @@ phx_meta_status_t phx_meta_decision_to_json(const phx_meta_decision_t *decision,
                                             char *buf,
                                             size_t cap,
                                             size_t *written_out);
+
+phx_meta_status_t phx_meta_cache_pack(const phx_meta_cache_t *cache,
+                                      uint8_t *buf,
+                                      size_t cap,
+                                      size_t *written_out);
+
+phx_meta_status_t phx_meta_cache_unpack(const uint8_t *buf,
+                                        size_t len,
+                                        phx_meta_cache_t *cache);
 
 const char *phx_meta_status_str(phx_meta_status_t status);
 const char *phx_meta_resolution_str(phx_meta_resolution_t resolution);

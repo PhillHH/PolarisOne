@@ -12,6 +12,26 @@ static void expect_true(int cond, const char *name) {
     }
 }
 
+static uint32_t test_crc32(const uint8_t *data, size_t len) {
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = 0u; i < len; ++i) {
+        crc ^= (uint32_t)data[i];
+        for (int b = 0; b < 8; ++b) {
+            uint32_t mask = (uint32_t)-(int32_t)(crc & 1u);
+            crc = (crc >> 1) ^ (0xEDB88320u & mask);
+        }
+    }
+    return crc ^ 0xFFFFFFFFu;
+}
+
+static void rewrite_blob_crc(uint8_t *buf, size_t len) {
+    uint32_t crc = test_crc32(buf, len - 4u);
+    buf[len - 4u] = (uint8_t)(crc & 0xFFu);
+    buf[len - 3u] = (uint8_t)((crc >> 8) & 0xFFu);
+    buf[len - 2u] = (uint8_t)((crc >> 16) & 0xFFu);
+    buf[len - 1u] = (uint8_t)((crc >> 24) & 0xFFu);
+}
+
 static phx_identity_t identity_from_payload(const char *payload) {
     phx_identity_t id;
     phx_identity_init(&id);
@@ -143,6 +163,83 @@ static void test_decision_json_has_no_patient_data(void) {
                 "JSON stores no patient data");
 }
 
+static void test_pack_unpack_roundtrip(void) {
+    phx_meta_cache_t cache;
+    phx_meta_cache_init(&cache);
+    phx_identity_t id1 =
+        identity_from_payload("role=cartridge;gtin=04251766300002;lot=LOT26A;ref=CRP001");
+    phx_identity_t id2 =
+        identity_from_payload("role=cartridge;lot=LOT-X;ref=UNSUPP");
+    phx_cart_metadata_t m1 = metadata("LOT26A", "CRP001", 27u, 6u, 301u);
+    phx_cart_metadata_t m2 = metadata("LOT-X", "UNSUPP", 27u, 7u, 302u);
+    expect_true(phx_meta_cache_import(&cache, &id1, &m1, "CRP", true, 11u) == PHX_META_OK,
+                "roundtrip import supported");
+    expect_true(phx_meta_cache_import(&cache, &id2, &m2, "Unknown Test", false, 12u)
+                == PHX_META_OK, "roundtrip import unsupported");
+
+    uint8_t blob[PHX_META_STORE_BLOB_BYTES];
+    size_t written = 0u;
+    expect_true(phx_meta_cache_pack(&cache, blob, sizeof(blob), &written) == PHX_META_OK,
+                "cache pack ok");
+    expect_true(written == PHX_META_STORE_BLOB_BYTES, "cache pack fixed size");
+
+    phx_meta_cache_t restored;
+    expect_true(phx_meta_cache_unpack(blob, written, &restored) == PHX_META_OK,
+                "cache unpack ok");
+    phx_meta_decision_t d =
+        phx_meta_cache_lookup(&restored, &id1, "CRP", 2027u, 5u, 1u);
+    expect_true(d.resolution == PHX_META_RES_CACHE_HIT, "restored supported hit");
+    d = phx_meta_cache_lookup(&restored, &id2, "Unknown Test", 2027u, 5u, 1u);
+    expect_true(d.resolution == PHX_META_RES_UNSUPPORTED_TEST,
+                "restored unsupported marker");
+    expect_true(restored.records[0].metadata_id == 301u &&
+                restored.records[0].imported_at_counter == 11u,
+                "record metadata fields roundtrip");
+}
+
+static void test_pack_unpack_guards(void) {
+    phx_meta_cache_t cache;
+    phx_meta_cache_init(&cache);
+    uint8_t blob[PHX_META_STORE_BLOB_BYTES];
+    size_t written = 0u;
+    expect_true(phx_meta_cache_pack(&cache, blob, 8u, &written)
+                == PHX_META_ERR_BUFFER_TOO_SMALL, "small pack buffer rejected");
+    expect_true(phx_meta_cache_pack(&cache, blob, sizeof(blob), &written) == PHX_META_OK,
+                "empty cache pack ok");
+    expect_true(phx_meta_cache_unpack(blob, written - 1u, &cache) == PHX_META_ERR_LENGTH,
+                "short blob rejected");
+
+    blob[20] ^= 0x55u;
+    expect_true(phx_meta_cache_unpack(blob, written, &cache) == PHX_META_ERR_CRC,
+                "tampered blob rejected");
+
+    expect_true(phx_meta_cache_pack(&cache, blob, sizeof(blob), &written) == PHX_META_OK,
+                "repack for version guard");
+    blob[4] = 0x7Fu;
+    rewrite_blob_crc(blob, written);
+    expect_true(phx_meta_cache_unpack(blob, written, &cache) == PHX_META_ERR_VERSION,
+                "wrong version rejected");
+}
+
+static void test_unpack_invalid_used_record_rejected(void) {
+    phx_meta_cache_t cache;
+    phx_meta_cache_init(&cache);
+    phx_identity_t id = identity_from_payload("role=cartridge;lot=LOT26A;ref=CRP001");
+    phx_cart_metadata_t m = metadata("LOT26A", "CRP001", 26u, 6u, 401u);
+    expect_true(phx_meta_cache_import(&cache, &id, &m, "CRP", true, 1u) == PHX_META_OK,
+                "invalid record setup");
+
+    uint8_t blob[PHX_META_STORE_BLOB_BYTES];
+    size_t written = 0u;
+    expect_true(phx_meta_cache_pack(&cache, blob, sizeof(blob), &written) == PHX_META_OK,
+                "pack before invalid record tamper");
+    size_t first_record_exp_month = 12u + 1u + 1u + 2u + 4u + 1u;
+    blob[first_record_exp_month] = 13u;
+    rewrite_blob_crc(blob, written);
+    expect_true(phx_meta_cache_unpack(blob, written, &cache)
+                == PHX_META_ERR_METADATA_INVALID, "invalid exp month rejected");
+}
+
 int main(void) {
     test_cache_miss_then_import_hit();
     test_import_mismatch_rejected();
@@ -151,6 +248,9 @@ int main(void) {
     test_invalid_identity_blocks();
     test_update_existing_record();
     test_decision_json_has_no_patient_data();
+    test_pack_unpack_roundtrip();
+    test_pack_unpack_guards();
+    test_unpack_invalid_used_record_rejected();
     if (failures) {
         fprintf(stderr, "%d metadata_cache test(s) failed\n", failures);
         return 1;

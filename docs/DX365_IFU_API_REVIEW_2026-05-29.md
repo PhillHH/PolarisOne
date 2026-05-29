@@ -85,6 +85,9 @@ matter for Polaris One:
   identity misses into "cloud/import needed", verified metadata can populate
   the local cache, later matching runs can proceed offline, and unsupported,
   expired or mismatched metadata blocks measurement.
+- C-146 adds a versioned CRC32 persistence blob for that metadata cache, so the
+  future NVS/cloud-import bridge can store verified LOT/REF records without
+  patient data and reject corrupted/stale blobs fail-closed.
 - C-138 Factory/Periodic/Service QC workflow aligns with the IFU's one-year QC
   validity model, but the persistent QC-valid-until setting still needs to be
   wired into settings/results once the RTC policy is finalized.
@@ -94,8 +97,8 @@ matter for Polaris One:
 ## Remaining Clean-Room Work
 
 1. Add the real barcode/image-decoder bridge that feeds `phx_identity`.
-2. Add runtime persistence and a real host/cloud polling client around the
-   C-143 metadata-cache policy.
+2. Wire the C-146 metadata-cache blob into NVS/runtime commands and add a real
+   host/cloud polling client around the C-143/C-146 policy.
 3. ~~Add a QC-valid-until field in settings/about and advance it by one year on
    successful QC.~~ **Implemented in C-142** — `phx_qc_validity` (leap-safe
    one-year extension on a passing QC, never on a failure; status valid /

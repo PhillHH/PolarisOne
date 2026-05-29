@@ -22,6 +22,72 @@ static bool same_text(const char *a, const char *b) {
     return strcmp(a ? a : "", b ? b : "") == 0;
 }
 
+static void put_u16(uint8_t *buf, size_t *pos, uint16_t v) {
+    buf[(*pos)++] = (uint8_t)(v & 0xFFu);
+    buf[(*pos)++] = (uint8_t)((v >> 8) & 0xFFu);
+}
+
+static void put_u32(uint8_t *buf, size_t *pos, uint32_t v) {
+    buf[(*pos)++] = (uint8_t)(v & 0xFFu);
+    buf[(*pos)++] = (uint8_t)((v >> 8) & 0xFFu);
+    buf[(*pos)++] = (uint8_t)((v >> 16) & 0xFFu);
+    buf[(*pos)++] = (uint8_t)((v >> 24) & 0xFFu);
+}
+
+static uint16_t get_u16(const uint8_t *buf, size_t *pos) {
+    uint16_t v = (uint16_t)buf[*pos] | ((uint16_t)buf[*pos + 1u] << 8);
+    *pos += 2u;
+    return v;
+}
+
+static uint32_t get_u32(const uint8_t *buf, size_t *pos) {
+    uint32_t v = (uint32_t)buf[*pos]
+               | ((uint32_t)buf[*pos + 1u] << 8)
+               | ((uint32_t)buf[*pos + 2u] << 16)
+               | ((uint32_t)buf[*pos + 3u] << 24);
+    *pos += 4u;
+    return v;
+}
+
+static uint32_t crc32_ieee(const uint8_t *data, size_t len) {
+    uint32_t crc = 0xFFFFFFFFu;
+    if (!data && len > 0u) return 0u;
+    for (size_t i = 0u; i < len; ++i) {
+        crc ^= (uint32_t)data[i];
+        for (int bit = 0; bit < 8; ++bit) {
+            uint32_t mask = (uint32_t)-(int32_t)(crc & 1u);
+            crc = (crc >> 1) ^ (0xEDB88320u & mask);
+        }
+    }
+    return crc ^ 0xFFFFFFFFu;
+}
+
+static void put_fixed_text(uint8_t *buf, size_t *pos, const char *src, size_t fixed_len) {
+    char tmp[PHX_META_TEST_MAX + 1u];
+    size_t cap = sizeof(tmp);
+    if (fixed_len > cap) fixed_len = cap;
+    memset(tmp, 0, fixed_len);
+    if (src) {
+        size_t i = 0u;
+        for (; i + 1u < fixed_len && src[i]; ++i) tmp[i] = src[i];
+    }
+    memcpy(&buf[*pos], tmp, fixed_len);
+    *pos += fixed_len;
+}
+
+static void get_fixed_text(const uint8_t *buf,
+                           size_t *pos,
+                           char *dst,
+                           size_t dst_cap,
+                           size_t fixed_len) {
+    if (!dst || dst_cap == 0u) return;
+    size_t n = fixed_len;
+    if (n >= dst_cap) n = dst_cap - 1u;
+    memcpy(dst, &buf[*pos], n);
+    dst[n] = '\0';
+    *pos += fixed_len;
+}
+
 void phx_meta_cache_init(phx_meta_cache_t *cache) {
     if (!cache) return;
     memset(cache, 0, sizeof(*cache));
@@ -252,6 +318,106 @@ phx_meta_status_t phx_meta_decision_to_json(const phx_meta_decision_t *decision,
     return PHX_META_OK;
 }
 
+phx_meta_status_t phx_meta_cache_pack(const phx_meta_cache_t *cache,
+                                      uint8_t *buf,
+                                      size_t cap,
+                                      size_t *written_out) {
+    if (written_out) *written_out = 0u;
+    if (!cache || !buf) return PHX_META_ERR_NULL;
+    if (cap < PHX_META_STORE_BLOB_BYTES) return PHX_META_ERR_BUFFER_TOO_SMALL;
+
+    size_t pos = 0u;
+    buf[pos++] = 'P';
+    buf[pos++] = 'H';
+    buf[pos++] = 'X';
+    buf[pos++] = 'M';
+    put_u16(buf, &pos, (uint16_t)PHX_META_STORE_VERSION);
+    buf[pos++] = (uint8_t)PHX_META_CACHE_MAX;
+    buf[pos++] = (uint8_t)PHX_META_STORE_RECORD_BYTES;
+    put_u32(buf, &pos, 0u);
+
+    for (uint8_t i = 0u; i < PHX_META_CACHE_MAX; ++i) {
+        const phx_meta_record_t *rec = &cache->records[i];
+        buf[pos++] = rec->used ? 1u : 0u;
+        buf[pos++] = rec->supported ? 1u : 0u;
+        put_u16(buf, &pos, 0u);
+        put_u32(buf, &pos, rec->metadata_id);
+        buf[pos++] = rec->expiration_year;
+        buf[pos++] = rec->expiration_month;
+        put_u16(buf, &pos, 0u);
+        put_u32(buf, &pos, rec->imported_at_counter);
+        put_fixed_text(buf, &pos, rec->key.test, PHX_META_TEST_MAX + 1u);
+        put_fixed_text(buf, &pos, rec->key.gtin, PHX_ID_GTIN_MAX + 1u);
+        put_fixed_text(buf, &pos, rec->key.lot, PHX_ID_LOT_MAX + 1u);
+        put_fixed_text(buf, &pos, rec->key.ref, PHX_ID_REF_MAX + 1u);
+    }
+
+    uint32_t crc = crc32_ieee(buf, pos);
+    put_u32(buf, &pos, crc);
+    if (written_out) *written_out = pos;
+    return PHX_META_OK;
+}
+
+phx_meta_status_t phx_meta_cache_unpack(const uint8_t *buf,
+                                        size_t len,
+                                        phx_meta_cache_t *cache) {
+    if (!buf || !cache) return PHX_META_ERR_NULL;
+    if (len < PHX_META_STORE_BLOB_BYTES) return PHX_META_ERR_LENGTH;
+
+    size_t crc_pos = PHX_META_STORE_BLOB_BYTES - 4u;
+    size_t pos_for_crc = crc_pos;
+    uint32_t expected = (uint32_t)buf[crc_pos]
+                      | ((uint32_t)buf[crc_pos + 1u] << 8)
+                      | ((uint32_t)buf[crc_pos + 2u] << 16)
+                      | ((uint32_t)buf[crc_pos + 3u] << 24);
+    uint32_t actual = crc32_ieee(buf, pos_for_crc);
+    if (expected != actual) return PHX_META_ERR_CRC;
+
+    size_t pos = 0u;
+    if (buf[pos++] != 'P' || buf[pos++] != 'H' ||
+        buf[pos++] != 'X' || buf[pos++] != 'M') {
+        return PHX_META_ERR_VERSION;
+    }
+    uint16_t version = get_u16(buf, &pos);
+    if (version != PHX_META_STORE_VERSION) return PHX_META_ERR_VERSION;
+    uint8_t max_records = buf[pos++];
+    uint8_t record_bytes = buf[pos++];
+    (void)get_u32(buf, &pos);
+    if (max_records != PHX_META_CACHE_MAX ||
+        record_bytes != PHX_META_STORE_RECORD_BYTES) {
+        return PHX_META_ERR_VERSION;
+    }
+
+    phx_meta_cache_t tmp;
+    phx_meta_cache_init(&tmp);
+    for (uint8_t i = 0u; i < PHX_META_CACHE_MAX; ++i) {
+        phx_meta_record_t rec;
+        memset(&rec, 0, sizeof(rec));
+        rec.used = buf[pos++] != 0u;
+        rec.supported = buf[pos++] != 0u;
+        (void)get_u16(buf, &pos);
+        rec.metadata_id = get_u32(buf, &pos);
+        rec.expiration_year = buf[pos++];
+        rec.expiration_month = buf[pos++];
+        (void)get_u16(buf, &pos);
+        rec.imported_at_counter = get_u32(buf, &pos);
+        get_fixed_text(buf, &pos, rec.key.test, sizeof(rec.key.test), PHX_META_TEST_MAX + 1u);
+        get_fixed_text(buf, &pos, rec.key.gtin, sizeof(rec.key.gtin), PHX_ID_GTIN_MAX + 1u);
+        get_fixed_text(buf, &pos, rec.key.lot, sizeof(rec.key.lot), PHX_ID_LOT_MAX + 1u);
+        get_fixed_text(buf, &pos, rec.key.ref, sizeof(rec.key.ref), PHX_ID_REF_MAX + 1u);
+
+        if (rec.used) {
+            if (empty(rec.key.test) || empty(rec.key.lot) || empty(rec.key.ref) ||
+                rec.expiration_month > 12u) {
+                return PHX_META_ERR_METADATA_INVALID;
+            }
+            tmp.records[i] = rec;
+        }
+    }
+    *cache = tmp;
+    return PHX_META_OK;
+}
+
 const char *phx_meta_status_str(phx_meta_status_t status) {
     switch (status) {
         case PHX_META_OK: return "ok";
@@ -261,6 +427,9 @@ const char *phx_meta_status_str(phx_meta_status_t status) {
         case PHX_META_ERR_MISMATCH: return "mismatch";
         case PHX_META_ERR_FULL: return "full";
         case PHX_META_ERR_BUFFER_TOO_SMALL: return "buffer_too_small";
+        case PHX_META_ERR_LENGTH: return "length";
+        case PHX_META_ERR_VERSION: return "version";
+        case PHX_META_ERR_CRC: return "crc";
         default: return "unknown";
     }
 }
