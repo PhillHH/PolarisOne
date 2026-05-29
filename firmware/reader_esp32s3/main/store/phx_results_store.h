@@ -59,6 +59,7 @@ typedef struct {
     char     interpretation_severity[PHX_RESULTS_STATUS_LEN];
     char     interpretation_label[PHX_RESULTS_LABEL_LEN];
     char     reference_range[PHX_RESULTS_RANGE_LEN];
+    uint8_t  interpretation_status_code; /* DX365-compatible 0..5 (phx_interp_status_code); 0 = NOT_VALID */
 } phx_result_record_t;
 
 /* Initialise the store (loads persisted records if NVS is present). */

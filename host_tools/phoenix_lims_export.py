@@ -246,6 +246,9 @@ def raw_measurement_to_normalized(src: dict[str, Any]) -> dict[str, Any]:
         "status": "final" if src.get("event") in (None, "MEASURE_DONE") else "preliminary",
         "ratio": src.get("ratio"),
         "quality": src.get("quality"),
+        # DX365-compatible interpretation pass-through (additive; C-126/C-130).
+        "statusCode": (src.get("interpretation") or {}).get("statusCode"),
+        "interpretationStatus": (src.get("interpretation") or {}).get("status"),
     }
     qc = {
         "overall": "pass" if src.get("error") in (None, "OK") else "fail",
@@ -297,6 +300,8 @@ def flatten_observations(result: dict[str, Any]) -> list[dict[str, Any]]:
                 "qc_reason": qc_failure_reason(result) if qc_blocks_reportable(result) else "",
                 "quality": measurement.get("quality"),
                 "ratio": measurement.get("ratio"),
+                "interpretation_status": measurement.get("interpretationStatus"),
+                "status_code": measurement.get("statusCode"),
             }
         )
     return rows

@@ -21,6 +21,7 @@ static phx_result_record_t mk(const char *pid, const char *assay, float v, int64
     strncpy(r.interpretation_severity, "ok", sizeof(r.interpretation_severity) - 1);
     strncpy(r.interpretation_label, "optimal", sizeof(r.interpretation_label) - 1);
     strncpy(r.reference_range, "4 - 6.5 %", sizeof(r.reference_range) - 1);
+    r.interpretation_status_code = 1;  /* VALID_RANGE (DX365-compatible) */
     return r;
 }
 
@@ -120,6 +121,8 @@ static void test_export_json(void) {
     expect_true(strstr(buf, "\"label\":\"optimal\"") != NULL, "json interpretation label");
     expect_true(strstr(buf, "\"referenceRange\":\"4 - 6.5 %\"") != NULL,
                 "json reference range");
+    expect_true(strstr(buf, "\"statusCode\":1") != NULL,
+                "json DX365-compatible numeric statusCode");
 
     phx_result_record_t q = mk("PT-1", "A\"B", 1.0f, 1700000001);
     strncpy(q.unit, "m\\g", sizeof(q.unit) - 1);

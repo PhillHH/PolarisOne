@@ -70,6 +70,25 @@ class LimsExportTest(unittest.TestCase):
         self.assertEqual(normalized["qc"]["overall"], "pass")
         self.assertEqual(normalized["device"]["id"], "reader")
 
+    def test_interpretation_status_code_passthrough(self):
+        """DX365-compatible numeric status flows raw -> normalized -> CSV (C-126/C-130)."""
+        raw = {
+            "event": "MEASURE_DONE",
+            "device": "reader",
+            "concentration": 5.4,
+            "unit": "%",
+            "error": "OK",
+            "interpretation": {"status": "normal", "statusCode": 1,
+                               "referenceRange": "4 - 6.5 %"},
+        }
+        normalized = lims.normalize_result(raw)
+        meas = normalized["measurements"][0]
+        self.assertEqual(meas.get("statusCode"), 1)
+        self.assertEqual(meas.get("interpretationStatus"), "normal")
+        rows = list(csv.DictReader(io.StringIO(lims.render_csv(normalized))))
+        self.assertEqual(rows[0]["status_code"], "1")
+        self.assertEqual(rows[0]["interpretation_status"], "normal")
+
     def test_qc_fail_is_blocked_by_default(self):
         failed = copy.deepcopy(self.result)
         failed["qc"] = {

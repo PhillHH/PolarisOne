@@ -98,6 +98,7 @@ uint32_t phx_results_add(const phx_result_record_t *rec) {
     copy_bounded(slot->interpretation_label, sizeof(slot->interpretation_label),
                  rec->interpretation_label);
     copy_bounded(slot->reference_range, sizeof(slot->reference_range), rec->reference_range);
+    slot->interpretation_status_code = rec->interpretation_status_code;
     s_count++;
 
     results_persist();
@@ -214,7 +215,7 @@ int phx_results_export_json(const phx_result_record_t *rec, char *buf, size_t ca
         "\"value\":%.3f,\"unit\":\"%s\",\"resultCode\":%u,\"qc\":\"%s\","
         "\"reportable\":%s,"
         "\"interpretation\":{\"status\":\"%s\",\"severity\":\"%s\","
-        "\"label\":\"%s\",\"referenceRange\":\"%s\"}}",
+        "\"label\":\"%s\",\"referenceRange\":\"%s\",\"statusCode\":%u}}",
         (unsigned)rec->record_id,
         (long long)rec->ts_unix,
         patient,
@@ -227,5 +228,6 @@ int phx_results_export_json(const phx_result_record_t *rec, char *buf, size_t ca
         status,
         severity,
         label,
-        range);
+        range,
+        (unsigned)rec->interpretation_status_code);
 }
