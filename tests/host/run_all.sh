@@ -159,6 +159,10 @@ run_c i18n -I"$DM/ui" -I"$SP" \
     "$H/test_i18n.c" \
     "$DM/ui/phx_i18n.c"
 
+run_c results_view -I"$DM/ui" -I"$SP" \
+    "$H/test_results_view.c" \
+    "$DM/ui/phx_results_view.c"
+
 # ---- python host tools (best-effort; SKIP if interpreter/deps missing) ----
 if command -v python3 >/dev/null 2>&1; then
     pylog="$TMP/ota_tool.log"
@@ -214,11 +218,23 @@ if command -v python3 >/dev/null 2>&1; then
         FAIL=$((FAIL + 1))
         FAILED_NAMES="$FAILED_NAMES phoenix_host_cli.py"
     fi
+
+    pylog="$TMP/hardware_bringup.log"
+    if python3 "$H/test_hardware_bringup.py" >"$pylog" 2>&1; then
+        printf '  \033[32mPASS\033[0m  hardware_bringup.py\n'
+        PASS=$((PASS + 1))
+    else
+        printf '  \033[31mFAIL\033[0m  hardware_bringup.py\n'
+        sed 's/^/        /' "$pylog"
+        FAIL=$((FAIL + 1))
+        FAILED_NAMES="$FAILED_NAMES hardware_bringup.py"
+    fi
 else
     printf '  \033[33mSKIP\033[0m  ota_tool.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  lims_export.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  report_tool.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  phoenix_host_cli.py (no python3)\n'
+    printf '  \033[33mSKIP\033[0m  hardware_bringup.py (no python3)\n'
 fi
 
 echo ""

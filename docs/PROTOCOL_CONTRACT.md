@@ -123,6 +123,23 @@ Reader user settings include `locale`, `timezone`, `dateFormat`, `timeFormat`,
 settings namespace, limited to the advertised `employeeNameMaxLen` bytes, and
 also accepts the write alias `operatorName`.
 
+## Reader to Display Result Link
+
+The internal Reader->Display UART keeps result UI traffic compact so it fits on
+the display MCU without a full host-envelope parser:
+
+- `{"op":"result_detail",...}` is emitted after `MEASURE` stores a record.
+  Fields: `recordId`, `assay`, `value`, `unit`, `qc`, `status`, `severity`,
+  `label`, `referenceRange`, and `reportable`.
+- `{"op":"results_list",...}` is emitted when the display sends
+  `{"op":"ui_action","action":"results"}`. It carries `count`, `page`,
+  `totalPages`, and up to four compact records as `r0Id`, `r0Assay`,
+  `r0Value`, `r0Unit`, `r0Qc`, `r0Severity`, `r0Label`, `r0Reportable`
+  through `r3...`.
+
+These messages mirror the host `phx_results_*` contract but are display-only
+transport frames; they must not replace the host API.
+
 ## Event Contract
 
 The current Dx Care source exposes 23 subscribable events. Earlier notes counted
@@ -207,7 +224,20 @@ Result:
 - `status`: one status per concentration value.
 - `interpretation`: deterministic assay-defined result status, severity,
   display label, and reference range text.
+- `qc`: verdict (`PASS`/`WARN`/`FAIL`), 0..1 score, machine-readable flags
+  bitmask, operator hint, and `blockReportableResult`. The flags include a
+  dedicated **synthetic-frame** flag: when a real optical read is required,
+  a non-camera frame sets it and forces `qc.verdict = FAIL`.
+- `reportable`: boolean; `true` only when QC did not block the result.
+- `resultRecordId`: id of the stored history record for this run.
 - `files`: saved image/color-chart paths.
+
+**Reportability safety rule (IVDR Class A):** a result is reportable ONLY
+when `acquisition.source == "camera"`. For `synthetic` or `none`,
+`reportable` must be `false` and `qc.verdict` must be `FAIL` — the reader
+never presents a non-camera frame as a real result. The bring-up tool
+`phoenix_hardware_bringup.py` asserts this (a `source != camera` with
+`reportable = true` is a hard SAFETY VIOLATION).
 
 Control markers must be first in the result ordering. Test markers follow in
 assay order.

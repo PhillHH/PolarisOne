@@ -1,0 +1,32 @@
+# Polaris One — reader production partition table (16 MB flash).
+#
+# Proposal aligned to the verified device flash layout
+# (otadata / phy_init / factory / store / store1 / coredump / reserved,
+# see docs/DX365_FULL_FOLDER_HEX_REVIEW.md "Re-check 2026-05-29"), adapted
+# so Polaris One's signed A/B OTA (esp_ota) works: factory is replaced by
+# ota_0 + ota_1.
+#
+# NOT yet the active table — the dev build uses the 2 MB single-app default.
+# To activate: set ESPTOOLPY_FLASHSIZE=16MB, PARTITION_TABLE_CUSTOM=y and
+# CUSTOM_FILENAME=partitions_production.csv, then `idf.py build` (needs the
+# 16 MB module + an on-target check). Clean-room: layout only; no bytes,
+# labels-as-intent, no proprietary content copied from DX365.
+#
+# Data mapping:
+#   nvs       device/operation config (settings, calibration, audit, RTC, wifi)
+#   store     results history (pseudonymous records; only when persistence is
+#             enabled for a privacy-reviewed build — see phx_results_store.h)
+#   store1    secondary/backup data area
+#   coredump  crash core dumps for field diagnostics
+#   reserved  spare for future data partitions / wear-levelling headroom
+#
+# Name,     Type, SubType,  Offset,    Size,      Flags
+nvs,        data, nvs,      0x9000,    0x6000,
+otadata,    data, ota,      0xF000,    0x2000,
+phy_init,   data, phy,      0x11000,   0x1000,
+ota_0,      app,  ota_0,    0x20000,   0x300000,
+ota_1,      app,  ota_1,    0x320000,  0x300000,
+store,      data, nvs,      0x620000,  0x200000,
+store1,     data, nvs,      0x820000,  0x200000,
+coredump,   data, coredump, 0xA20000,  0x40000,
+reserved,   data, 0x40,     0xA60000,  0x5A0000,

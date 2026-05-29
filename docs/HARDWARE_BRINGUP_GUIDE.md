@@ -232,6 +232,45 @@ fixtures, not clinical assay definitions.
 
 ---
 
+## 4a. Reader bring-up & safety validation (`phoenix_hardware_bringup.py`)
+
+Runs the whole sequence (HELLO → STATUS → SELFTEST → BATTERY → NFC_READ →
+CAPTURE → MEASURE → results-list) and prints **PASS / WARN / FAIL** per step,
+with the Class-A safety rule enforced on MEASURE.
+
+```sh
+python3 host_tools/phoenix_hardware_bringup.py --port <READER_PORT>
+python3 host_tools/phoenix_hardware_bringup.py --port <READER_PORT> --strict-camera
+python3 host_tools/phoenix_hardware_bringup.py --port <READER_PORT> --allow-synthetic
+```
+
+What the MEASURE step checks in the result JSON:
+- `acquisition.source` present and one of `camera` / `synthetic` / `none`;
+- `qc`, `reportable`, `interpretation` (status/severity/label/referenceRange)
+  and `resultRecordId` all present;
+- **the safety rule** (see below).
+
+### When is a result actually reportable?
+
+| `acquisition.source` | Meaning | `reportable` | MEASURE verdict |
+|---|---|---|---|
+| `camera` | real OV9281 optical frame | `true` (if QC ok) | PASS (WARN if `qc.verdict=WARN`) |
+| `synthetic` | bring-up fallback frame (NOT a real read) | must be `false`, `qc.verdict=FAIL` | FAIL by default; WARN with `--allow-synthetic`; FAIL with `--strict-camera` |
+| `none` | no usable frame captured | must be `false`, `qc.verdict=FAIL` | FAIL |
+
+**Hard safety failure:** if `source != camera` but `reportable=true`, or the
+QC verdict is not `FAIL`, the tool reports a `SAFETY VIOLATION` FAIL — a
+non-camera frame must never be presented as a real, reportable result
+(IVDR Class A; see `phx_qc` `require_real_frame` and `phx_acquire`).
+
+Use `--strict-camera` for production acceptance (a real frame is mandatory)
+and `--allow-synthetic` during bench bring-up before the camera is fitted
+(synthetic frames pass as WARN, but only while still correctly
+non-reportable). The validation logic is unit-tested in
+`tests/host/test_hardware_bringup.py` (no device required).
+
+---
+
 ## 5. Known bring-up caveats (from the firmware today)
 
 - `MEASURE` still synthesises a bright-strip frame as a fallback if real
