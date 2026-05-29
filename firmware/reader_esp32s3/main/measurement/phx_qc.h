@@ -55,10 +55,12 @@ typedef enum {
     PHX_QC_FLAG_CRITICAL_BATTERY    = 1u << 8,  /* FAIL: brownout risk */
     PHX_QC_FLAG_HARDWARE_FAULT      = 1u << 9,  /* FAIL: required self-test probe failed */
     PHX_QC_FLAG_SYNTHETIC_FRAME     = 1u << 10, /* FAIL: frame not from real optics (when a real read is required) */
-    PHX_QC_FLAG_LOW_CONTROL_SNR     = 1u << 11, /* WARN: control weak */
-    PHX_QC_FLAG_CALIBRATION_STALE   = 1u << 12, /* WARN: curve old */
-    PHX_QC_FLAG_CALIBRATION_UNSAVED = 1u << 13, /* WARN: valid but not persisted */
-    PHX_QC_FLAG_LOW_BATTERY         = 1u << 14, /* WARN: low (not critical) */
+    PHX_QC_FLAG_ENV_TEMP_FAIL       = 1u << 11, /* FAIL: ambient temp outside absolute operating range */
+    PHX_QC_FLAG_LOW_CONTROL_SNR     = 1u << 12, /* WARN: control weak */
+    PHX_QC_FLAG_CALIBRATION_STALE   = 1u << 13, /* WARN: curve old */
+    PHX_QC_FLAG_CALIBRATION_UNSAVED = 1u << 14, /* WARN: valid but not persisted */
+    PHX_QC_FLAG_LOW_BATTERY         = 1u << 15, /* WARN: low (not critical) */
+    PHX_QC_FLAG_ENV_TEMP_WARN       = 1u << 16, /* WARN: ambient temp outside recommended range */
 } phx_qc_flag_t;
 
 /* Single most-actionable operator hint. */
@@ -70,6 +72,7 @@ typedef enum {
     PHX_QC_HINT_CHARGE_BATTERY,
     PHX_QC_HINT_SERVICE_REQUIRED,
     PHX_QC_HINT_RERUN_TEST,
+    PHX_QC_HINT_CHECK_ENVIRONMENT,
 } phx_qc_hint_t;
 
 /* Flat, primitive inputs — reader_main.c fills these from the live
@@ -124,6 +127,17 @@ typedef struct {
      * (default true) then blocks it from being reportable. */
     bool    frame_synthetic;
     bool    require_real_frame;
+
+    /* Environmental conditions (OPTIONAL ambient-temperature sensor; see
+     * phx_temp_comp). When `environment_checked` is false — i.e. the reader
+     * has no temperature sensor, or none was read this cycle — the
+     * environment never affects the verdict (results are NOT withheld on a
+     * sensor-less reader). When checked: out-of-absolute-range => FAIL,
+     * marginal (outside recommended but within absolute) => WARN. The caller
+     * derives these two bools from phx_temp_comp_classify_env(). */
+    bool    environment_checked;
+    bool    environment_out_of_range;   /* env_status == PHX_ENV_FAIL */
+    bool    environment_marginal;       /* env_status == PHX_ENV_WARN */
 } phx_qc_input_t;
 
 typedef struct {

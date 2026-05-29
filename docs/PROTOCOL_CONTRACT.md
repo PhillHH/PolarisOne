@@ -222,6 +222,14 @@ Result:
 - `acquisition`: frame source (`camera`, `synthetic`, or `none`), camera
   attempts, and frame statistics. Synthetic frames are allowed only for
   bring-up and are marked non-reportable.
+- `environment` (OPTIONAL — only when an ambient-temperature sensor is
+  present): `{ "tempC": <float>, "exposure": <float>, "envStatus":
+  "ok"|"warn"|"fail", "tempFactor": <float>, "exposureFactor": <float> }`.
+  Produced by `phx_temp_comp`. `tempFactor`/`exposureFactor` are the
+  deterministic first-order normalisations applied to the raw signal before
+  5PL inversion (1.0 = no correction). `envStatus` classifies `tempC` against
+  the operating window (recommended 15–30 °C, absolute 10–40 °C by default).
+  Omit the whole object on readers without a temperature sensor.
 - `histogram`: optional debug histogram.
 - `peaks`: ordered control/test peak data.
 - `concentration`: ordered numeric results when concentration is requested.
@@ -231,7 +239,12 @@ Result:
 - `qc`: verdict (`PASS`/`WARN`/`FAIL`), 0..1 score, machine-readable flags
   bitmask, operator hint, and `blockReportableResult`. The flags include a
   dedicated **synthetic-frame** flag: when a real optical read is required,
-  a non-camera frame sets it and forces `qc.verdict = FAIL`.
+  a non-camera frame sets it and forces `qc.verdict = FAIL`. They also
+  include an **environment** pair: when an ambient reading is supplied
+  (`environment_checked`), a temperature outside the absolute range sets
+  `ENV_TEMP_FAIL` (→ `FAIL`) and one outside the recommended range sets
+  `ENV_TEMP_WARN` (→ `WARN`). On a reader without a temperature sensor the
+  environment never gates the verdict.
 - `reportable`: boolean; `true` only when QC did not block the result.
 - `resultRecordId`: id of the stored history record for this run.
 - `files`: saved image/color-chart paths.

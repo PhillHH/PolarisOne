@@ -85,6 +85,10 @@ run_c interpret -I"$RM/measurement" \
     "$H/test_interpret.c" \
     "$RM/measurement/phx_interpret.c" -lm
 
+run_c temp_comp -I"$RM/measurement" \
+    "$H/test_temp_comp.c" \
+    "$RM/measurement/phx_temp_comp.c" -lm
+
 run_c acquire -I"$RM/measurement" \
     "$H/test_acquire.c" \
     "$RM/measurement/phx_acquire.c" -lm

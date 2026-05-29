@@ -28,6 +28,7 @@ static phx_qc_hint_t pick_hint(uint32_t f) {
     if (f & PHX_QC_FLAG_HARDWARE_FAULT)    return PHX_QC_HINT_SERVICE_REQUIRED;
     if (f & PHX_QC_FLAG_SYNTHETIC_FRAME)   return PHX_QC_HINT_RERUN_TEST;
     if (f & PHX_QC_FLAG_OPTICAL_DRIFT)     return PHX_QC_HINT_SERVICE_REQUIRED;
+    if (f & PHX_QC_FLAG_ENV_TEMP_FAIL)     return PHX_QC_HINT_CHECK_ENVIRONMENT;
     if (f & PHX_QC_FLAG_CRITICAL_BATTERY)  return PHX_QC_HINT_CHARGE_BATTERY;
     if (f & PHX_QC_FLAG_IMAGE_QUALITY)     return PHX_QC_HINT_RECAPTURE_IMAGE;
     if (f & (PHX_QC_FLAG_CARTRIDGE_MISSING |
@@ -38,6 +39,7 @@ static phx_qc_hint_t pick_hint(uint32_t f) {
     if (f & (PHX_QC_FLAG_CALIBRATION_INVALID |
              PHX_QC_FLAG_CALIBRATION_STALE |
              PHX_QC_FLAG_CALIBRATION_UNSAVED)) return PHX_QC_HINT_RECALIBRATE;
+    if (f & PHX_QC_FLAG_ENV_TEMP_WARN)     return PHX_QC_HINT_CHECK_ENVIRONMENT;
     if (f & PHX_QC_FLAG_LOW_BATTERY)       return PHX_QC_HINT_CHARGE_BATTERY;
     if (f & PHX_QC_FLAG_LOW_CONTROL_SNR)   return PHX_QC_HINT_RERUN_TEST;
     return PHX_QC_HINT_NONE;
@@ -84,6 +86,11 @@ phx_qc_result_t phx_qc_evaluate(const phx_qc_input_t *in) {
     if (in->require_real_frame && in->frame_synthetic) {
         flags |= PHX_QC_FLAG_SYNTHETIC_FRAME; fail = true;
     }
+    /* Environment (only gates when an ambient reading was evaluated). An
+     * out-of-absolute-range temperature makes the result untrustworthy. */
+    if (in->environment_checked && in->environment_out_of_range) {
+        flags |= PHX_QC_FLAG_ENV_TEMP_FAIL; fail = true;
+    }
 
     /* ---------- WARN conditions (reportable, but flagged) ---------- */
     if (in->control_detected && in->control_snr < min_snr) { flags |= PHX_QC_FLAG_LOW_CONTROL_SNR; warn = true; }
@@ -92,6 +99,10 @@ phx_qc_result_t phx_qc_evaluate(const phx_qc_input_t *in) {
     if (in->battery_valid && !in->charging &&
         in->battery_pct > crit_b && in->battery_pct <= low_b) {
         flags |= PHX_QC_FLAG_LOW_BATTERY; warn = true;
+    }
+    if (in->environment_checked && !in->environment_out_of_range &&
+        in->environment_marginal) {
+        flags |= PHX_QC_FLAG_ENV_TEMP_WARN; warn = true;
     }
 
     r.flags = flags;
@@ -116,9 +127,18 @@ phx_qc_result_t phx_qc_evaluate(const phx_qc_input_t *in) {
     else                                                      pow_term = 1.0f;
     float hw_term = hw_fault ? 0.0f : 1.0f;
 
-    r.qc_score = clampf(0.25f * img_term + 0.22f * snr_term + 0.18f * cal_term
+    /* Environment is a multiplicative penalty rather than a re-weighting, so
+     * the score is unchanged when no ambient reading was evaluated (the
+     * weights above already sum to 1.0). */
+    float env_penalty = 1.0f;
+    if (in->environment_checked) {
+        if (in->environment_out_of_range)  env_penalty = 0.0f;
+        else if (in->environment_marginal) env_penalty = 0.85f;
+    }
+
+    r.qc_score = clampf((0.25f * img_term + 0.22f * snr_term + 0.18f * cal_term
                       + 0.10f * opt_term + 0.10f * cart_term + 0.07f * pow_term
-                      + 0.08f * hw_term, 0.0f, 1.0f);
+                      + 0.08f * hw_term) * env_penalty, 0.0f, 1.0f);
     return r;
 }
 
@@ -140,6 +160,7 @@ const char *phx_qc_hint_str(phx_qc_hint_t h) {
         case PHX_QC_HINT_CHARGE_BATTERY:   return "charge_battery";
         case PHX_QC_HINT_SERVICE_REQUIRED: return "service_required";
         case PHX_QC_HINT_RERUN_TEST:       return "rerun_test";
+        case PHX_QC_HINT_CHECK_ENVIRONMENT:return "check_environment";
         default:                           return "none";
     }
 }

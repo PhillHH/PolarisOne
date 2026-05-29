@@ -216,6 +216,33 @@ requirements:
       cheaply; phx_deconv refines overlapping/weak lines when those peaks are too close
       to separate by thresholding (find_peaks output can seed the deconv init components).
 
+  - id: PO-REQ-023
+    text: "Normalise the raw signal for ambient temperature and exposure before quantification (deterministic first-order correction, no learning)."
+    design: firmware/reader_esp32s3/main/measurement/phx_temp_comp.c
+    verification: { kind: host-test, evidence: tests/host/test_temp_comp.c }
+    iec62304_class: B
+    risk_ref: H-01
+    status: verified
+    notes: >
+      temp_factor = 1/(1+k·ΔT), exposure_factor = exposure_ref/exposure_meas, both
+      clamped to [0.1,10]; disabled stages contribute 1.0. Closes the DX365 re-check
+      gap: the predecessor stored temperature/exposure in its assay+calibration
+      records. Reader-side feed (ambient sensor → phx_temp_comp_apply before
+      phx_quantify) is hardware-dependent and completed during bring-up wiring.
+
+  - id: PO-REQ-024
+    text: "Classify ambient temperature against an operating window and gate the result when out of range — OPT-IN: never blocks a reader without a temperature sensor."
+    design: firmware/reader_esp32s3/main/measurement/phx_qc.c   # environment_checked gate + ENV_TEMP_* flags
+    verification: { kind: host-test, evidence: tests/host/test_qc.c }
+    iec62304_class: B
+    risk_ref: H-01
+    status: verified
+    notes: >
+      Out-of-absolute-range => QC FAIL (non-reportable); outside-recommended => WARN.
+      Gating is active only when environment_checked is true, so a sensor-less reader
+      is unaffected (verified by test_environment_not_checked_ignored). Classification
+      window lives in phx_temp_comp (phx_temp_comp_classify_env).
+
 open_items:
   - "PO-REQ-010 camera capture: verify on target once A-02 (OV9281 module) is confirmed."
   - "PO-REQ-019 haptic/audio: physical effect pending a haptic motor / audio path on the PCB."

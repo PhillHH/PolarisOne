@@ -183,6 +183,43 @@ static void test_synthetic_frame_not_reportable(void) {
     expect_true(r.verdict != PHX_QC_FAIL, "bring-up synthetic can pass");
 }
 
+static void test_environment_out_of_range_fails(void) {
+    phx_qc_input_t in = good_input();
+    in.environment_checked      = true;
+    in.environment_out_of_range = true;   /* temp outside absolute range */
+    phx_qc_result_t r = phx_qc_evaluate(&in);
+    expect_true(r.verdict == PHX_QC_FAIL, "env out-of-range -> FAIL");
+    expect_true(r.block_reportable_result, "env out-of-range blocks result");
+    expect_true((r.flags & PHX_QC_FLAG_ENV_TEMP_FAIL) != 0, "env-temp-fail flag");
+    expect_true(r.hint == PHX_QC_HINT_CHECK_ENVIRONMENT, "env fail -> check-environment hint");
+}
+
+static void test_environment_marginal_warns(void) {
+    phx_qc_input_t in = good_input();
+    in.environment_checked  = true;
+    in.environment_marginal = true;       /* outside recommended, within absolute */
+    phx_qc_result_t r = phx_qc_evaluate(&in);
+    expect_true(r.verdict == PHX_QC_WARN, "env marginal -> WARN");
+    expect_true(!r.block_reportable_result, "env marginal still reportable");
+    expect_true((r.flags & PHX_QC_FLAG_ENV_TEMP_WARN) != 0, "env-temp-warn flag");
+    expect_true(r.qc_score < 0.9f, "env marginal lowers score");
+}
+
+static void test_environment_not_checked_ignored(void) {
+    /* A reader without a temperature sensor (environment_checked == false)
+     * must not have results withheld, even if the out-of-range bool happens
+     * to be set. */
+    phx_qc_input_t in = good_input();
+    in.environment_checked      = false;
+    in.environment_out_of_range = true;
+    in.environment_marginal     = true;
+    phx_qc_result_t r = phx_qc_evaluate(&in);
+    expect_true(r.verdict == PHX_QC_PASS, "env not checked -> ignored, PASS");
+    expect_true((r.flags & (PHX_QC_FLAG_ENV_TEMP_FAIL | PHX_QC_FLAG_ENV_TEMP_WARN)) == 0,
+                "no env flags when not checked");
+    expect_true(r.qc_score > 0.9f, "score unaffected when env not checked");
+}
+
 int main(void) {
     test_good_result_passes();
     test_bad_image_fails();
@@ -197,6 +234,9 @@ int main(void) {
     test_null_is_fail();
     test_default_is_fail_closed();
     test_synthetic_frame_not_reportable();
+    test_environment_out_of_range_fails();
+    test_environment_marginal_warns();
+    test_environment_not_checked_ignored();
     if (failures) {
         fprintf(stderr, "%d QC test(s) failed\n", failures);
         return 1;

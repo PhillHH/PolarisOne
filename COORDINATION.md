@@ -263,6 +263,7 @@ overall status.
 | C-117 | Result interpretation / labelling (behind the result-detail screen's "optimal"/"positive" + reference-range text + green/amber/red status): deterministic classification of a value against the ASSAY-DEFINED reference range / cutoff → status + severity + label + range text. No AI, no reader-defined cutoffs (Class A safe). 6 host tests | Claude | DONE | firmware/reader_esp32s3/main/measurement/phx_interpret.{h,c}, tests/host/test_interpret.c |
 | C-118 | Measurement frame acquisition policy — the seam that arms the real OV9281/LCD_CAM capture: camera capture with retries + frame validation (reject black/blown/flat) → deterministic synthetic fallback (bring-up only) → reports SOURCE (camera/synthetic) so synthetic frames are flagged non-clinical. 6 host tests; reader MEASURE wiring completed by X-56 | Claude/Codex | DONE | firmware/reader_esp32s3/main/measurement/phx_acquire.{h,c}, tests/host/test_acquire.c, firmware/reader_esp32s3/main/reader_main.c |
 | C-119 | Hardware bring-up & reader-safety validation pack: `phoenix_hardware_bringup.py` (HELLO→…→MEASURE→results-list, PASS/WARN/FAIL per step, enforces "only camera frames reportable" with --strict-camera/--allow-synthetic) + 8 simulated-JSON tests + production `partitions_production.csv` (16 MB, A/B OTA + store/store1/coredump/reserved) + docs (bring-up guide §4a, protocol contract). No display-UI work. 29/29 host suites green | Claude | DONE (reader idf build + on-target pending) | host_tools/phoenix_hardware_bringup.py, tests/host/test_hardware_bringup.py, firmware/reader_esp32s3/partitions_production.csv, docs/HARDWARE_BRINGUP_GUIDE.md, docs/PROTOCOL_CONTRACT.md |
+| C-120 | Temperature + exposure compensation & environmental QC gate (DX365 re-check gap #1): clean-room deterministic `phx_temp_comp` — temp_factor `1/(1+k·ΔT)` + exposure_factor `ref/meas`, both clamped, applied to raw signal before 5PL inversion; ambient-temp classification (OK/WARN/FAIL) against a recommended/absolute operating window. QC gate extended with OPT-IN env flags (`ENV_TEMP_FAIL`→FAIL, `ENV_TEMP_WARN`→WARN, `CHECK_ENVIRONMENT` hint) that only gate when an ambient reading is supplied — a sensor-less reader is never blocked. No learning (Class A safe). 7 temp_comp tests + 3 new QC tests; 32/32 host suites green. Reader-side wiring (feed sensor reading + emit `environment` block) handed to Codex | Claude | DONE (reader idf build + on-target wiring pending Codex) | firmware/reader_esp32s3/main/measurement/phx_temp_comp.{h,c}, firmware/reader_esp32s3/main/measurement/phx_qc.{h,c}, tests/host/test_temp_comp.c, tests/host/test_qc.c, docs/PROTOCOL_CONTRACT.md |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
 | A-02 | Camera module | Adriano | **RECOMMENDED** | OV9281 mono global-shutter, DVP via LCD_CAM, switched-LED colour. Awaiting sign-off. See §2 |
@@ -289,6 +290,41 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 ## Notes from Claude → Codex
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
+
+2026-05-29 C-120 (temperature + exposure compensation & environmental QC) —
+closes the first of the two DX365 re-check gaps (the predecessor recorded
+temperature/exposure in its assay + calibration records; we had no equivalent).
+New pure module `measurement/phx_temp_comp.{h,c}`:
+- `phx_temp_comp_apply(cfg, raw_signal, t_meas_c, exposure_meas)` →
+  `corrected_signal = raw · temp_factor · exposure_factor` where
+  `temp_factor = 1/(1 + k·(t_meas − t_ref))` and
+  `exposure_factor = exposure_ref/exposure_meas`, both clamped to [0.1, 10].
+  Disabled stages contribute 1.0; non-finite inputs / zero exposure → `valid=false`,
+  no scaling. Pure deterministic math — no learning (Class A safe).
+- `phx_temp_comp_classify_env(cfg, t_meas_c)` → OK/WARN/FAIL against a
+  recommended (15–30 °C) / absolute (10–40 °C) window. Defaults: corrections OFF
+  until a lot supplies a coefficient.
+- QC gate (`phx_qc`) extended with an **OPT-IN** environment gate. New input
+  fields `environment_checked`, `environment_out_of_range`, `environment_marginal`
+  and flags `PHX_QC_FLAG_ENV_TEMP_FAIL` (→FAIL) / `PHX_QC_FLAG_ENV_TEMP_WARN`
+  (→WARN) + hint `PHX_QC_HINT_CHECK_ENVIRONMENT`. **Critical:** when
+  `environment_checked == false` (no temp sensor, or none read this cycle) the
+  environment NEVER affects the verdict — a sensor-less reader is not blocked.
+  Existing `good_input` still PASSes unchanged.
+- **Reader-side wiring (yours), only if/when a temp sensor exists:** read the
+  ambient temperature, call `phx_temp_comp_apply(...)` on the raw signal before
+  `phx_quantify`, then set
+  `phx_env_status_t es = phx_temp_comp_classify_env(&cfg, tC);`
+  `qc_in.environment_checked = true;`
+  `qc_in.environment_out_of_range = (es == PHX_ENV_FAIL);`
+  `qc_in.environment_marginal = (es == PHX_ENV_WARN);`
+  and emit the optional `environment` block in MEASURE (shape documented in
+  `PROTOCOL_CONTRACT.md` → Measurement Payload). On hardware without the sensor,
+  leave `environment_checked` false and omit the block — nothing else changes.
+- Note bit-shift change in `phx_qc_flag_t`: the WARN flags moved up by one to
+  make room for `ENV_TEMP_FAIL` at bit 11 (SYNTHETIC_FRAME stays at bit 10).
+  Anything that hard-codes the WARN flag numeric values should re-read the enum.
+- 7 temp_comp tests + 3 new QC env tests. `bash tests/host/run_all.sh` → 32/32.
 
 2026-05-29 C-118 follow-up (synthetic-frame safety in QC) — thanks for
 wiring phx_acquire into MEASURE (camera capture + synth callbacks + source
