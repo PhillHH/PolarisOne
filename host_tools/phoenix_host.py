@@ -64,6 +64,10 @@ ENVELOPE_COMMANDS = {
     "timer-start": "phx_incubation_timer_start",
     "timer-stop": "phx_incubation_timer_stop",
     "timer-status": "phx_incubation_timer_status",
+    "results-list": "phx_results_list",
+    "results-get": "phx_results_get",
+    "results-delete": "phx_results_delete",
+    "results-clear": "phx_results_clear",
     "phx_run_context_read": "phx_run_context_read",
     "phx_run_context_set": "phx_run_context_set",
     "phx_run_context_clear": "phx_run_context_clear",
@@ -71,6 +75,10 @@ ENVELOPE_COMMANDS = {
     "phx_incubation_timer_start": "phx_incubation_timer_start",
     "phx_incubation_timer_stop": "phx_incubation_timer_stop",
     "phx_incubation_timer_status": "phx_incubation_timer_status",
+    "phx_results_list": "phx_results_list",
+    "phx_results_get": "phx_results_get",
+    "phx_results_delete": "phx_results_delete",
+    "phx_results_clear": "phx_results_clear",
 }
 
 COMMAND_METHODS = {
@@ -151,6 +159,24 @@ def build_params(args: argparse.Namespace) -> object:
                 raise SystemExit("--incubation-seconds must be positive")
             params["incubationSeconds"] = args.incubation_seconds
 
+    if args.command in {"results-list", "phx_results_list"}:
+        if args.page is not None:
+            if args.page < 0:
+                raise SystemExit("--page must be >= 0")
+            params["page"] = args.page
+        if args.page_size is not None:
+            if args.page_size <= 0:
+                raise SystemExit("--page-size must be positive")
+            params["pageSize"] = args.page_size
+
+    if args.command in {"results-get", "phx_results_get", "results-delete", "phx_results_delete"}:
+        if args.record_id is None and "recordId" not in params:
+            raise SystemExit("--record-id is required for this results command")
+        if args.record_id is not None:
+            if args.record_id <= 0:
+                raise SystemExit("--record-id must be positive")
+            params["recordId"] = args.record_id
+
     return params
 
 
@@ -218,6 +244,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--sex", choices=["U", "M", "F", "O", "u", "m", "f", "o"], help="Run context sex code")
     parser.add_argument("--age", type=int, help="Run context age in years")
     parser.add_argument("--incubation-seconds", type=int, help="Timer duration for timer-configure/start")
+    parser.add_argument("--record-id", type=int, help="Result-history record id for get/delete")
+    parser.add_argument("--page", type=int, help="Result-history page for results-list")
+    parser.add_argument("--page-size", type=int, help="Result-history page size for results-list")
     timer_group = parser.add_mutually_exclusive_group()
     timer_group.add_argument("--timer-enabled", dest="timer_enabled", action="store_true",
                              help="Enable the incubation timer for timer-configure")

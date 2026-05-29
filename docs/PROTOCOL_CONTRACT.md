@@ -112,6 +112,10 @@ forms below.
 | Phoenix workflow extension | `phx_incubation_timer_start` | optional incubation seconds | timer status or invalid-param error |
 | Phoenix workflow extension | `phx_incubation_timer_stop` | none | timer status |
 | Phoenix workflow extension | `phx_incubation_timer_status` | none | timer status |
+| Phoenix workflow extension | `phx_results_list` | page, pageSize | RAM-only result-history page, newest first |
+| Phoenix workflow extension | `phx_results_get` | recordId | one result-history record |
+| Phoenix workflow extension | `phx_results_delete` | recordId | deletes one RAM-only record |
+| Phoenix workflow extension | `phx_results_clear` | none | clears RAM-only result history |
 
 ## Event Contract
 

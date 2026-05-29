@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -35,6 +36,7 @@
 #include "phx_qc.h"
 #include "phx_roi_detect.h"
 #include "phx_run_context.h"
+#include "phx_results_store.h"
 #include "phx_timer.h"
 #include "phx_rtc.h"
 #include "phx_settings_store.h"
@@ -556,6 +558,27 @@ static void run_measurement_task(void *arg) {
      * persisted on the device (phx_run_context.h). */
     char rc_json[96];
     phx_run_context_to_json(&s_run_ctx, rc_json, sizeof(rc_json));
+    phx_result_record_t stored_result = {
+        .ts_unix = phx_rtc_now_unix(),
+        .value = result.concentration,
+        .result_code = (uint8_t)(result.error_code == PHX_MEAS_OK ? 0 : result.error_code),
+        .reportable = reportable,
+    };
+    snprintf(stored_result.assay_code, sizeof(stored_result.assay_code), "%s",
+             (qc_cart.metadata_present &&
+              qc_cart.metadata.strip_count > 0 &&
+              qc_cart.metadata.strips[0].assay_count > 0 &&
+              qc_cart.metadata.strips[0].assays[0].code[0])
+                 ? qc_cart.metadata.strips[0].assays[0].code
+                 : "TEST");
+    snprintf(stored_result.unit, sizeof(stored_result.unit), "%s", "arb");
+    snprintf(stored_result.qc_verdict, sizeof(stored_result.qc_verdict), "%s",
+             phx_qc_verdict_str(qc.verdict));
+    if (s_run_ctx.present) {
+        snprintf(stored_result.patient_number, sizeof(stored_result.patient_number), "%s",
+                 s_run_ctx.patient_number);
+    }
+    uint32_t result_record_id = phx_results_add(&stored_result);
 
     measurement_busy = false;
     phx_power_set_measurement_active(false);
@@ -579,7 +602,7 @@ static void run_measurement_task(void *arg) {
            "\"test\":{\"detected\":%s,\"pos\":%u,\"depth\":%.3f,\"area\":%.3f,\"snr\":%.3f,\"fwhm\":%.3f},"
            "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\","
            "\"qc\":{\"verdict\":\"%s\",\"score\":%.3f,\"flags\":%u,\"hint\":\"%s\","
-           "\"blockReportableResult\":%s},\"reportable\":%s,"
+           "\"blockReportableResult\":%s},\"reportable\":%s,\"resultRecordId\":%u,"
            "\"runContext\":%s,"
            "\"calibrated\":%s,\"uptime_ms\":%lld}\n",
            PHX_EVT_MEASURE_DONE,
@@ -618,6 +641,7 @@ static void run_measurement_task(void *arg) {
            phx_qc_hint_str(qc.hint),
            qc.block_reportable_result ? "true" : "false",
            reportable ? "true" : "false",
+           (unsigned)result_record_id,
            rc_json,
            calibration.valid ? "true" : "false",
            (long long)uptime_ms());
@@ -1381,6 +1405,82 @@ static void make_settings_write_result(const phx_request_t *req, char *buf, size
 
 static void make_run_context_result(char *buf, size_t cap) {
     phx_run_context_to_json(&s_run_ctx, buf, cap);
+}
+
+static bool append_json(char *buf, size_t cap, size_t *pos, const char *fmt, ...) {
+    if (!buf || !pos || *pos >= cap) return false;
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(&buf[*pos], cap - *pos, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t)n >= cap - *pos) {
+        if (cap > 0) buf[cap - 1] = 0;
+        return false;
+    }
+    *pos += (size_t)n;
+    return true;
+}
+
+static void make_results_list_result(const phx_request_t *req, char *buf, size_t cap) {
+    uint32_t page_u32 = 0;
+    uint32_t page_size_u32 = 10;
+    request_get_u32_param(req, "page", &page_u32);
+    request_get_u32_param(req, "pageSize", &page_size_u32);
+    if (page_size_u32 == 0) page_size_u32 = 10;
+    if (page_size_u32 > 12) page_size_u32 = 12;
+
+    phx_result_record_t records[12];
+    uint16_t total_pages = 1;
+    uint16_t written = phx_results_page((uint16_t)page_u32,
+                                        (uint16_t)page_size_u32,
+                                        records,
+                                        (uint16_t)(sizeof(records) / sizeof(records[0])),
+                                        &total_pages);
+    size_t pos = 0;
+    if (!append_json(buf, cap, &pos,
+                     "{\"count\":%u,\"page\":%u,\"pageSize\":%u,"
+                     "\"totalPages\":%u,\"persistence\":\"%s\",\"records\":[",
+                     (unsigned)phx_results_count(),
+                     (unsigned)page_u32,
+                     (unsigned)page_size_u32,
+                     (unsigned)total_pages,
+                     phx_results_persistence_enabled() ? "nvs" : "ram")) {
+        return;
+    }
+
+    for (uint16_t i = 0; i < written; ++i) {
+        char rec_json[320];
+        phx_results_export_json(&records[i], rec_json, sizeof(rec_json));
+        if (!append_json(buf, cap, &pos, "%s%s", i ? "," : "", rec_json)) {
+            return;
+        }
+    }
+    append_json(buf, cap, &pos, "]}");
+}
+
+static bool make_results_get_result(const phx_request_t *req, char *buf, size_t cap) {
+    uint32_t record_id = 0;
+    if (!request_get_u32_param(req, "recordId", &record_id)) {
+        return false;
+    }
+    phx_result_record_t rec;
+    if (!phx_results_get_by_id(record_id, &rec)) {
+        return false;
+    }
+    return phx_results_export_json(&rec, buf, cap) > 0;
+}
+
+static bool make_results_delete_result(const phx_request_t *req, char *buf, size_t cap) {
+    uint32_t record_id = 0;
+    if (!request_get_u32_param(req, "recordId", &record_id)) {
+        return false;
+    }
+    bool deleted = phx_results_delete_by_id(record_id);
+    snprintf(buf, cap, "{\"deleted\":%s,\"recordId\":%u,\"count\":%u}",
+             deleted ? "true" : "false",
+             (unsigned)record_id,
+             (unsigned)phx_results_count());
+    return deleted;
 }
 
 static bool make_run_context_set_result(const phx_request_t *req, char *buf, size_t cap,
@@ -2172,6 +2272,26 @@ static void handle_host_envelope(const char *line) {
         phx_timer_stop(&s_incubation_timer);
         make_timer_status_result(result, sizeof(result));
         envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RESULTS_LIST) == 0) {
+        make_results_list_result(&req, result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RESULTS_GET) == 0) {
+        if (!make_results_get_result(&req, result, sizeof(result))) {
+            envelope_put_error(req.req_id, PHX_ERR_INVALID_PARAM,
+                               "missing or unknown recordId");
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RESULTS_DELETE) == 0) {
+        if (!make_results_delete_result(&req, result, sizeof(result))) {
+            envelope_put_error(req.req_id, PHX_ERR_INVALID_PARAM,
+                               "missing or unknown recordId");
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RESULTS_CLEAR) == 0) {
+        phx_results_delete_all();
+        envelope_put_response(req.req_id, "{\"cleared\":true,\"count\":0}");
     } else if (strcmp(req.method, PHX_M_RTC_WRITE) == 0) {
         int64_t unix_seconds = 0;
         if (!get_i64_param_alias(&req, "unix_seconds", "unixSeconds", &unix_seconds)) {
@@ -2613,6 +2733,7 @@ void app_main(void) {
     phx_power_init(NULL, power_apply_backend, NULL);
     phx_run_context_clear(&s_run_ctx);
     phx_timer_init(&s_incubation_timer, true);   /* enabled; operator may switch off */
+    phx_results_init();                          /* RAM-only by default */
     phx_power_notify_activity((uint32_t)uptime_ms());
     phx_nfc_install_mock_backend(s_nfc_mock_buffer, sizeof(s_nfc_mock_buffer));
     phx_nfc_init();

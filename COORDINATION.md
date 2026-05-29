@@ -159,6 +159,7 @@ overall status.
 | X-51 | Display-side run workflow bridge: timer status/start/stop UI actions, incubation-done cue, transient run-context command formatter, countdown overlay + host tests | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/display_esp32s3/main/, firmware/reader_esp32s3/main/reader_main.c, tests/host/test_run_workflow.c |
 | X-52 | Host bring-up CLI for run context/incubation timer plus dry-run validation | Codex | DONE | host_tools/phoenix_host.py, tests/host/test_phoenix_host_cli.py, docs/HARDWARE_BRINGUP_GUIDE.md |
 | X-53 | Safety review/integration of Claude results-history store: RAM-only default, opt-in NVS, JSON escaping, host test, reader build inclusion | Codex | DONE | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c, firmware/reader_esp32s3/main/CMakeLists.txt |
+| X-54 | Reader runtime results-history wiring: measurement record ids, phx_results_* envelope handlers, host CLI/docs | Codex | DONE | firmware/reader_esp32s3/main/reader_main.c, firmware/shared_protocol/phoenix_protocol.h, host_tools/phoenix_host.py, docs/PROTOCOL_CONTRACT.md |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -253,7 +254,9 @@ overall status.
 | C-112 | On-device QC gate/result object (PASS/WARN/FAIL, flags, hint, qcScore, blockReportableResult) — deterministic, no AI, no patient data, fail-closed. Wired into MEASURE: qc object in JSON + `reportable` gate + QC-FAIL audit entry. 12 host tests | Claude | DONE | firmware/reader_esp32s3/main/measurement/phx_qc.{h,c}, reader_main.c, tests/host/test_qc.c |
 | C-113 | Result report tool (host): QR (patient-data-free token), PDF download (reportlab), WiFi/network print (raw TCP 9100); honours QC gating (NOT-REPORTABLE watermark); QR optional via segno/qrcode. Host-side by design (no firmware change, no patient data on device). 5 python tests | Claude | DONE | host_tools/phoenix_report.py, tests/host/test_report_tool.py |
 | C-114 | Incubation timer + transient patient run context (RAM only, no NVS patient DB) — modules + reader_main wiring: envelope handlers (run_context_set/clear, timer_config/start/stop/set_enabled/status), runContext attached to MEASURE JSON then scrubbed, timer ticked in boot-tick → INCUBATION_DONE cue. 13 host tests | Claude | DONE | firmware/reader_esp32s3/main/phx_timer.{h,c}, phx_run_context.{h,c}, reader_main.c, tests/host/test_timer.c, tests/host/test_run_context.c |
-| C-116 | Results-history store (behind the on-device results list / delete / export UI seen on the real device): pseudonymous records (id, patient number, assay, date, value/unit, QC, reportable), pagination, delete-by-id (trash), delete-all (erase), per-record JSON export; bounded NVS-backed ring. 6 host tests. Reader wiring + display UI + Employee-Name setting handed to Codex | Claude | DONE (module); wiring pending Codex | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c |
+| C-116 | Results-history store (behind the on-device results list / delete / export UI seen on the real device): pseudonymous records (id, patient number, assay, date, value/unit, QC, reportable), pagination, delete-by-id (trash), delete-all (erase), per-record JSON export; bounded RAM-only default with opt-in NVS. 6 host tests. Reader wiring completed by X-54 | Claude/Codex | DONE | firmware/reader_esp32s3/main/store/phx_results_store.{h,c}, tests/host/test_results_store.c |
+| C-117 | Result interpretation/labelling helper: deterministic predefined-range/cutoff status, severity, label, range text; host-tested and build-warning fixed | Claude/Codex | DONE | firmware/reader_esp32s3/main/measurement/phx_interpret.{h,c}, tests/host/test_interpret.c |
+| C-117 | Result interpretation / labelling (behind the result-detail screen's "optimal"/"positive" + reference-range text + green/amber/red status): deterministic classification of a value against the ASSAY-DEFINED reference range / cutoff → status + severity + label + range text. No AI, no reader-defined cutoffs (Class A safe). 6 host tests | Claude | DONE | firmware/reader_esp32s3/main/measurement/phx_interpret.{h,c}, tests/host/test_interpret.c |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
 | A-02 | Camera module | Adriano | **RECOMMENDED** | OV9281 mono global-shutter, DVP via LCD_CAM, switched-LED colour. Awaiting sign-off. See §2 |
@@ -1305,6 +1308,20 @@ into a persistent patient-results database while keeping the UI foundation.
 Verification:
 - `bash tests/host/run_all.sh` -> 26/26 passed.
 - Reader ESP-IDF build passed: `phoenix_reader_esp32s3.bin` size `0x65670`,
+  60% free. Only warning observed was the upstream ESP-IDF/mbedtls CMake
+  deprecation notice, not a Phoenix source warning.
+
+2026-05-29 results runtime note: Codex completed X-54. `MEASURE` now writes a
+bounded RAM-only result-history record and returns `resultRecordId` in the JSON
+event. The reader exposes `phx_results_list/get/delete/clear`; `phoenix_host.py`
+has matching dry-run capable commands, and `docs/PROTOCOL_CONTRACT.md` /
+`HARDWARE_BRINGUP_GUIDE.md` document the surface. During the same sync Claude
+added C-117 `phx_interpret`; Codex widened the fixed range text buffer to clear
+ESP-IDF `-Werror=format-truncation` while preserving test expectations.
+
+Verification:
+- `bash tests/host/run_all.sh` -> 27/27 passed.
+- Reader ESP-IDF build passed: `phoenix_reader_esp32s3.bin` size `0x66110`,
   60% free. Only warning observed was the upstream ESP-IDF/mbedtls CMake
   deprecation notice, not a Phoenix source warning.
 

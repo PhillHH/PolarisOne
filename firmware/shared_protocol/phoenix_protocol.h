@@ -131,6 +131,10 @@
 #define PHX_M_INCUBATION_TIMER_START        "phx_incubation_timer_start"
 #define PHX_M_INCUBATION_TIMER_STOP         "phx_incubation_timer_stop"
 #define PHX_M_INCUBATION_TIMER_STATUS       "phx_incubation_timer_status"
+#define PHX_M_RESULTS_LIST                  "phx_results_list"
+#define PHX_M_RESULTS_GET                   "phx_results_get"
+#define PHX_M_RESULTS_DELETE                "phx_results_delete"
+#define PHX_M_RESULTS_CLEAR                 "phx_results_clear"
 
 /* ---------- Phoenix event names ---------- */
 

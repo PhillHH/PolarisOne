@@ -92,7 +92,7 @@ Implemented methods include: `phx_device_hello/status`, `phx_battery_read`,
 `phx_cartridge_status`, `phx_led_indication`,
 `phx_firmware_status/upload/apply`, `phx_assay_list/get`,
 `phx_settings_read/write`, `phx_rtc_read/write`, `phx_wifi_*`,
-`phx_run_context_*`, and `phx_incubation_timer_*`.
+`phx_run_context_*`, `phx_incubation_timer_*`, and `phx_results_*`.
 
 **Via the host tool:**
 ```sh
@@ -104,6 +104,8 @@ python3 host_tools/phoenix_host.py --port <READER_PORT> \
         run-context-set --patient-number PT-001 --sex F --age 42
 python3 host_tools/phoenix_host.py --port <READER_PORT> \
         timer-start --incubation-seconds 900
+python3 host_tools/phoenix_host.py --port <READER_PORT> \
+        results-list --page-size 4
 ```
 
 **Automated reader smoke test:**

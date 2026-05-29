@@ -71,6 +71,28 @@ def test_low_level_display_timer() -> None:
     expect(proc.stdout.strip() == "DISPLAY_UI_TIMER_STATUS", "low-level timer status")
 
 
+def test_results_list_and_get() -> None:
+    proc = run_cli(
+        "--dry-run",
+        "--req-id",
+        "results-1",
+        "results-list",
+        "--page",
+        "1",
+        "--page-size",
+        "4",
+    )
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_results_list", "results list method mapped")
+    expect(wire["params"]["page"] == 1, "results page mapped")
+    expect(wire["params"]["pageSize"] == 4, "results page size mapped")
+
+    proc = run_cli("--dry-run", "results-get", "--record-id", "7")
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_results_get", "results get method mapped")
+    expect(wire["params"]["recordId"] == 7, "record id mapped")
+
+
 def test_invalid_age_rejected() -> None:
     proc = run_cli(
         "--dry-run",
@@ -88,6 +110,7 @@ def main() -> int:
     test_run_context_set()
     test_timer_start()
     test_low_level_display_timer()
+    test_results_list_and_get()
     test_invalid_age_rejected()
     print("phoenix_host CLI tests passed")
     return 0

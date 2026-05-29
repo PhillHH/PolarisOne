@@ -49,3 +49,5 @@ Thumbs.db
 .idea/
 .vscode/
 tests/host/test_results_store
+tests/host/test_interpret
+tests/host/test_interpret
