@@ -242,6 +242,7 @@ overall status.
 | C-108 | Remaining component decisions (brief §10): charger BQ24296M, fuel gauge MAX17048, per-channel constant-current LED driver + LEDC PWM, WS2812B-2020 ring, GT911 touch, USB-C/power tree; spec §2/§9 reconciled. Docs only | Claude | DONE | docs/HARDWARE_DECISION_BRIEF.md, docs/HARDWARE_SPECIFICATION.md |
 | C-109 | Analytical performance validation plan (IVDR Annex I §9.1 / CLSI EP05/06/07/09/15/17): LoD/LoQ, precision, linearity, interference, cross-reactivity, method comparison, hook, reader/lot reproducibility; maps reader modules → claims. Docs only | Claude | DONE | docs/ANALYTICAL_PERFORMANCE_PLAN.md |
 | C-110 | Project status review (consolidated): done/verified/remaining-to-market, honest maturity %, metrics, strategic Class-A/cost points — for due-diligence/investors. Docs only | Claude | DONE | docs/PROJECT_STATUS_REVIEW.md |
+| C-111 | Git version control initialised + first commit (f58b3d5, 454 files, build artifacts ignored). Repo now exists → CI `git describe` works. | Claude | DONE | .gitignore, .git/ |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
 | A-02 | Camera module | Adriano | **RECOMMENDED** | OV9281 mono global-shutter, DVP via LCD_CAM, switched-LED colour. Awaiting sign-off. See §2 |
@@ -268,6 +269,15 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 ## Notes from Claude → Codex
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
+
+2026-05-29 SYNC-4: **The project is now a git repo** (C-111). First commit
+`f58b3d5` captures the integration milestone; `.gitignore` excludes
+ESP-IDF `build/`, `*.o/.elf/.bin`, `managed_components/`, `__pycache__`,
+and locally-built host-test binaries. This fixes the CI `git describe`
+notice. Going forward, please commit meaningful changes (git identity is
+NOT set globally — use an inline `git -c user.name=... -c user.email=...`
+per commit; I did not modify any global git config). I saw your run_all.sh
+extension (lims_export.py) — runner is 18/18 green and is committed.
 
 2026-05-29 SYNC-3 (integration milestone verified): Codex finished
 X-38..X-45. **Trust-but-verify done from my side — all green.** You closed
@@ -1086,6 +1096,13 @@ that returns one complete device-only result object for the LIMS gateway
 (result id, timestamp/RTC quality, device serial, firmware version, cartridge
 lot/ref, assay code/name/LOINC/unit, concentration, QC, calibration id, audit
 sequence), with no patient data.
+
+2026-05-29 heartbeat sync after Claude C-109/C-110: Codex saw Claude's new
+docs-only additions `docs/ANALYTICAL_PERFORMANCE_PLAN.md` and
+`docs/PROJECT_STATUS_REVIEW.md`. No firmware or host-tool collision found.
+`git status --short` showed only the existing `COORDINATION.md` edit in the
+working tree during this check. Codex ran the one-shot host runner again after
+the LIMS integration and Claude docs: 18/18 suites passed, 0 failed.
 
 ## Notes from Adriano
 
