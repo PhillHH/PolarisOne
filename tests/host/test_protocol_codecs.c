@@ -5,6 +5,7 @@
 #include "phx_cartridge_metadata.h"
 
 static int failures;
+enum { PHX_CART_TEST_DETECTION_BYTE_OFFSET = 50 };
 
 static void expect_true(int condition, const char *name) {
     if (!condition) {
@@ -44,17 +45,22 @@ static void test_cartridge_metadata(void) {
     strncpy(meta.ref_number, "R1", sizeof(meta.ref_number) - 1);
     meta.expiration_year = 26;
     meta.expiration_month = 12;
+    meta.cartridge_family = PHX_CART_FAMILY_DIPSTICK;
+    meta.detection_family = PHX_DETECTION_FLUORESCENCE;
     meta.strip_count = 1;
     meta.strips[0].control_marker_count = 1;
-    meta.strips[0].controls[0] = (phx_cart_marker_t){ .left = 180, .deviation = 12, .size = 20 };
+    meta.strips[0].controls[0] = (phx_cart_marker_t){ .left = 181, .deviation = 12, .size = 20 };
     meta.strips[0].roi_w_mm100 = 6000;
     meta.strips[0].roi_h_mm100 = 800;
     meta.strips[0].assay_count = 1;
     phx_cart_assay_t *assay = &meta.strips[0].assays[0];
     strncpy(assay->code, "T", sizeof(assay->code) - 1);
+    assay->algorithm = phx_cart_algorithm_pack(PHX_CART_ALGO_KIND_5PL,
+                                               PHX_CART_ALGO_CHANNEL_BLUE,
+                                               true);
     assay->coefficients[0] = 1.0f;
     assay->test_marker_count = 1;
-    assay->test_markers[0] = (phx_cart_marker_t){ .left = 70, .deviation = 12, .size = 20 };
+    assay->test_markers[0] = (phx_cart_marker_t){ .left = 71, .deviation = 12, .size = 21 };
     assay->range_count = 1;
     assay->ranges[0] = (phx_cart_range_t){
         .high_boundary = 1.0f,
@@ -68,6 +74,12 @@ static void test_cartridge_metadata(void) {
     phx_cart_status_t st = phx_cart_metadata_encode(&meta, encoded, sizeof(encoded), &written);
     expect_true(st == PHX_CART_OK, "cartridge encode");
     expect_true(written > 20, "cartridge encoded length");
+    expect_true(encoded[PHX_CART_TEST_DETECTION_BYTE_OFFSET] ==
+                    (uint8_t)(PHX_CART_CAMERA_BRIGHTNESS_CART_DIPSTICK |
+                              PHX_CART_CAMERA_BRIGHTNESS_DET_FLUORESCENCE),
+                "cartridge exact cameraBrightness byte");
+    expect_true(phx_cart_algorithm_valid(assay->algorithm),
+                "cartridge bit-encoded algorithm valid");
 
     size_t header_len = 0;
     st = phx_cart_metadata_total_length_from_header(encoded, written, &header_len);
@@ -83,7 +95,23 @@ static void test_cartridge_metadata(void) {
     st = phx_cart_metadata_decode(encoded, written, &decoded);
     expect_true(st == PHX_CART_OK, "cartridge decode");
     expect_true(strcmp(decoded.name, "PHX") == 0, "cartridge name roundtrip");
+    expect_true(decoded.cartridge_family == PHX_CART_FAMILY_DIPSTICK,
+                "cartridge family exact decode");
+    expect_true(decoded.detection_family == PHX_DETECTION_FLUORESCENCE,
+                "cartridge detection exact decode");
     expect_true(decoded.strip_count == 1, "cartridge strip count");
+    expect_true(decoded.strips[0].controls[0].left == 182,
+                "cartridge marker left force even");
+    expect_true(decoded.strips[0].controls[0].deviation == 30,
+                "cartridge marker deviation from size");
+    expect_true(decoded.strips[0].assays[0].algorithm == (uint8_t)0x8E,
+                "cartridge algorithm byte roundtrip");
+    expect_true(decoded.strips[0].assays[0].test_markers[0].left == 72,
+                "cartridge test marker left force even");
+    expect_true(decoded.strips[0].assays[0].test_markers[0].deviation == 32,
+                "cartridge test marker deviation rounded even");
+    expect_true(decoded.strips[0].assays[0].test_markers[0].size == 22,
+                "cartridge test marker size force even");
     expect_true(decoded.strips[0].assays[0].ranges[0].is_normal, "cartridge result flag");
     expect_true(decoded.strips[0].assays[0].ranges[0].hide_concentration,
                 "cartridge hide concentration flag");
@@ -101,6 +129,25 @@ static void test_cartridge_metadata(void) {
     encoded[written - 1] ^= 0x55;
     st = phx_cart_metadata_decode(encoded, written, &decoded);
     expect_true(st == PHX_CART_ERR_CRC, "cartridge crc failure");
+
+    meta.cartridge_family = PHX_CART_FAMILY_DRY_CHEMISTRY;
+    meta.detection_family = PHX_DETECTION_TIME_RESOLVED_FLUORESCENCE;
+    st = phx_cart_metadata_encode(&meta, encoded, sizeof(encoded), &written);
+    expect_true(st == PHX_CART_OK, "cartridge dry chemistry encode");
+    expect_true(encoded[PHX_CART_TEST_DETECTION_BYTE_OFFSET] ==
+                    (uint8_t)(PHX_CART_CAMERA_BRIGHTNESS_CART_DRY_CHEM |
+                              PHX_CART_CAMERA_BRIGHTNESS_DET_TRF),
+                "cartridge dry chemistry exact cameraBrightness byte");
+    st = phx_cart_metadata_decode(encoded, written, &decoded);
+    expect_true(st == PHX_CART_OK, "cartridge dry chemistry decode");
+    expect_true(decoded.strips[0].controls[0].deviation == 0,
+                "cartridge dry chemistry marker deviation zero");
+
+    meta.cartridge_family = PHX_CART_FAMILY_DIPSTICK;
+    meta.detection_family = PHX_DETECTION_FLUORESCENCE;
+    assay->algorithm = 0x72;
+    st = phx_cart_metadata_encode(&meta, encoded, sizeof(encoded), &written);
+    expect_true(st == PHX_CART_ERR_RANGE, "cartridge invalid algorithm rejected");
 }
 
 int main(void) {

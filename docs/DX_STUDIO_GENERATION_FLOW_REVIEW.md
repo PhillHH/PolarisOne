@@ -109,6 +109,8 @@ Assay encoding:
 - algorithm `2` means 5PL,
 - algorithm `1` means cutoff,
 - the high algorithm bit marks the signal variant,
+- bits `2..3` carry the active channel (`all`, `red`, `green`, `blue`) in the
+  newer export path; reserved bits `4..6` stay zero,
 - coefficient fields are five little-endian float32 values.
 
 Interpretation result byte:
@@ -122,6 +124,9 @@ Phoenix status:
 - The V4 codec, CRC check, and round-trip tests are implemented.
 - The result-byte bit layout has been corrected to match the Studio-generated
   layout.
+- C-125 aligns generated `cameraBrightness` detection bits, algorithm channel
+  bits, and marker even/deviation rules with the observed Studio/Care export
+  path.
 - A Studio-exported golden vector should still be added when a known-good
   project export is selected.
 
@@ -164,4 +169,3 @@ Phoenix status:
    manifest fields.
 5. Keep dry chemistry and microfluidic marker interpretation explicit in tests,
    because their ROI semantics differ from lateral-flow strips.
-

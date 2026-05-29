@@ -30,6 +30,37 @@ extern "C" {
 #define PHX_CART_MAX_TEST_MARKERS      8u
 #define PHX_CART_MAX_RANGES            8u
 
+#define PHX_CART_CAMERA_BRIGHTNESS_CART_CASSETTE     0x00u
+#define PHX_CART_CAMERA_BRIGHTNESS_CART_DIPSTICK     0x08u
+#define PHX_CART_CAMERA_BRIGHTNESS_CART_DRY_CHEM     0x10u
+#define PHX_CART_CAMERA_BRIGHTNESS_CART_MICROFLUIDIC 0x18u
+#define PHX_CART_CAMERA_BRIGHTNESS_CART_MASK         0x18u
+
+#define PHX_CART_CAMERA_BRIGHTNESS_DET_TRF          0x01u
+#define PHX_CART_CAMERA_BRIGHTNESS_DET_FLUORESCENCE 0x02u
+#define PHX_CART_CAMERA_BRIGHTNESS_DET_COLORIMETRIC 0x04u
+#define PHX_CART_CAMERA_BRIGHTNESS_DET_MASK         0x07u
+
+/*
+ * DX Studio/Care V4 algorithm byte:
+ * bit7 = signal selector, bits2..3 = RGB channel, bits0..1 = observed
+ * algorithm kind for cutoff/5PL. Bits4..6 are reserved and must stay zero.
+ */
+#define PHX_CART_ALGO_KIND_MASK    0x03u
+#define PHX_CART_ALGO_KIND_CUTOFF  0x01u
+#define PHX_CART_ALGO_KIND_5PL     0x02u
+
+#define PHX_CART_ALGO_CHANNEL_ALL   0x00u
+#define PHX_CART_ALGO_CHANNEL_RED   0x04u
+#define PHX_CART_ALGO_CHANNEL_GREEN 0x08u
+#define PHX_CART_ALGO_CHANNEL_BLUE  0x0Cu
+#define PHX_CART_ALGO_CHANNEL_MASK  0x0Cu
+
+#define PHX_CART_ALGO_SIGNAL_RATIO  0x00u
+#define PHX_CART_ALGO_SIGNAL_RAW_TL 0x80u
+#define PHX_CART_ALGO_SIGNAL_MASK   0x80u
+#define PHX_CART_ALGO_RESERVED_MASK 0x70u
+
 typedef enum {
     PHX_CART_OK = 0,
     PHX_CART_ERR_NULL,
@@ -108,6 +139,10 @@ typedef struct {
 } phx_cart_metadata_t;
 
 void phx_cart_metadata_init(phx_cart_metadata_t *meta);
+
+uint8_t phx_cart_algorithm_pack(uint8_t kind, uint8_t channel, bool raw_signal);
+
+bool phx_cart_algorithm_valid(uint8_t algorithm);
 
 phx_cart_status_t phx_cart_metadata_validate(const phx_cart_metadata_t *meta);
 

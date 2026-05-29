@@ -63,8 +63,10 @@ All numeric fields are little-endian.
 
 The host reuses one byte as a compact bit field:
 
-- bits `3..4`: cartridge family.
-- bits `0..2`: detection family.
+- bits `3..4`: cartridge family (`cassette = 0x00`, `dipstick = 0x08`,
+  `dry_chemistry = 0x10`, `microfluidic = 0x18`).
+- bits `0..2`: detection family (`time_resolved_fluorescence = 0x01`,
+  `fluorescence = 0x02`, `colorimetric = 0x04`).
 
 Phoenix should expose explicit fields in JSON and only pack them at the storage
 boundary.
@@ -108,6 +110,9 @@ Normalization:
   spot-field ROI; per-assay test markers may encode spot centers for
   `phx_microarray` analysis.
 - Marker size is scaled before normalization; the observed factor is `5`.
+- Encoded marker values are even. For lateral-flow style markers, encoded
+  deviation is derived from the marker size as `round(size * 1.5)` and then
+  forced even. Dry-chemistry metadata keeps encoded deviation at zero.
 
 Phoenix should keep full precision in its internal structs and only quantize
 for NFC/storage compatibility.
@@ -147,6 +152,18 @@ store this as structured data:
 - bit `7`: `is_normal`
 
 Then pack it into one byte only for NFC/storage export.
+
+Algorithm byte:
+
+- bit `7`: signal selector (`0 = ratio/background-relative`, `1 = raw TL`).
+- bits `2..3`: channel selector (`0 = all`, `1 = red`, `2 = green`,
+  `3 = blue`).
+- bits `0..1`: observed algorithm kind (`1 = cutoff`, `2 = 5PL`).
+- bits `4..6`: reserved; must be zero in newly generated metadata.
+
+Phoenix also accepts the observed legacy values `1..5` and `129..133` when
+reading older project exports, but newly generated binary should use the
+structured bit layout above.
 
 ## Phoenix JSON Schema
 

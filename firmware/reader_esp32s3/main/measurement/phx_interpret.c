@@ -109,3 +109,45 @@ const char *phx_interp_severity_str(phx_interp_severity_t s) {
         default:                   return "alert";
     }
 }
+
+/* ---- A7: device-compatible status code + reference band ----------------- */
+
+phx_interp_band_t phx_interp_range_band(float value, float low, float high) {
+    if (!(high > low)) return PHX_INTERP_RANGE_IN;   /* no usable window */
+    if (value >= low && value <= high) return PHX_INTERP_RANGE_IN;
+    float band = (high - low) * 0.10f;
+    if (value >= low - band && value <= high + band) return PHX_INTERP_RANGE_BOUNDARY;
+    return PHX_INTERP_RANGE_OUT;
+}
+
+phx_conc_status_t phx_interp_status_code(const phx_interp_t *r,
+                                         const phx_interp_input_t *in,
+                                         bool control_below_threshold) {
+    if (control_below_threshold) return PHX_CONC_STATUS_CONTROL_BELOW_THRESHOLD;
+    if (!r || !in) return PHX_CONC_STATUS_NOT_VALID;
+    if (!r->reportable || r->status == PHX_INTERP_INVALID)
+        return PHX_CONC_STATUS_NOT_VALID;
+    /* A valid qualitative read does not use the quantitative range codes;
+     * map it to VALID_RANGE ("a valid measurement"). */
+    if (in->qualitative) return PHX_CONC_STATUS_VALID_RANGE;
+    /* Quantitative. Order matters: the lower-bound/zero case wins first. */
+    if (in->value <= 0.0f || in->value == in->low)
+        return PHX_CONC_STATUS_EQUALS_LOWER_OR_ZERO;
+    if (in->high > in->low) {
+        if (in->value < in->low)  return PHX_CONC_STATUS_BELOW_LOWER_BOUND;
+        if (in->value > in->high) return PHX_CONC_STATUS_ABOVE_UPPER_BOUND;
+        return PHX_CONC_STATUS_VALID_RANGE;
+    }
+    return PHX_CONC_STATUS_VALID_RANGE;   /* no window: a valid number */
+}
+
+const char *phx_conc_status_str(phx_conc_status_t s) {
+    switch (s) {
+        case PHX_CONC_STATUS_VALID_RANGE:             return "valid_range";
+        case PHX_CONC_STATUS_BELOW_LOWER_BOUND:       return "below_lower";
+        case PHX_CONC_STATUS_EQUALS_LOWER_OR_ZERO:    return "equals_lower_or_zero";
+        case PHX_CONC_STATUS_ABOVE_UPPER_BOUND:       return "above_upper";
+        case PHX_CONC_STATUS_CONTROL_BELOW_THRESHOLD: return "control_below_threshold";
+        default:                                      return "not_valid";
+    }
+}

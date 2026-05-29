@@ -110,23 +110,110 @@ static phx_cart_status_t get_fixed_string(phx_reader_t *r, char *out,
     return PHX_CART_OK;
 }
 
+uint8_t phx_cart_algorithm_pack(uint8_t kind, uint8_t channel, bool raw_signal) {
+    uint8_t out = (uint8_t)(kind & PHX_CART_ALGO_KIND_MASK);
+    out |= (uint8_t)(channel & PHX_CART_ALGO_CHANNEL_MASK);
+    if (raw_signal) out |= PHX_CART_ALGO_SIGNAL_RAW_TL;
+    return out;
+}
+
+bool phx_cart_algorithm_valid(uint8_t algorithm) {
+    if (algorithm == 0u) return true; /* Internal unset value used by old fixtures. */
+
+    switch (algorithm) {
+        case 1u:
+        case 2u:
+        case 3u:
+        case 4u:
+        case 5u:
+        case 129u:
+        case 130u:
+        case 131u:
+        case 132u:
+        case 133u:
+            return true;
+        default:
+            break;
+    }
+
+    if ((algorithm & PHX_CART_ALGO_RESERVED_MASK) != 0u) return false;
+    uint8_t kind = (uint8_t)(algorithm & PHX_CART_ALGO_KIND_MASK);
+    return kind == PHX_CART_ALGO_KIND_CUTOFF || kind == PHX_CART_ALGO_KIND_5PL;
+}
+
 static uint8_t pack_detection_byte(phx_cart_family_t cartridge,
                                    phx_detection_family_t detection) {
-    return (uint8_t)(((uint8_t)cartridge & 0x03u) << 3) |
-           (uint8_t)((uint8_t)detection & 0x07u);
+    uint8_t packed = 0u;
+    switch (cartridge) {
+        case PHX_CART_FAMILY_CASSETTE:
+            packed |= PHX_CART_CAMERA_BRIGHTNESS_CART_CASSETTE;
+            break;
+        case PHX_CART_FAMILY_DIPSTICK:
+            packed |= PHX_CART_CAMERA_BRIGHTNESS_CART_DIPSTICK;
+            break;
+        case PHX_CART_FAMILY_DRY_CHEMISTRY:
+            packed |= PHX_CART_CAMERA_BRIGHTNESS_CART_DRY_CHEM;
+            break;
+        case PHX_CART_FAMILY_MICROFLUIDIC:
+            packed |= PHX_CART_CAMERA_BRIGHTNESS_CART_MICROFLUIDIC;
+            break;
+        default:
+            break;
+    }
+
+    switch (detection) {
+        case PHX_DETECTION_TIME_RESOLVED_FLUORESCENCE:
+            packed |= PHX_CART_CAMERA_BRIGHTNESS_DET_TRF;
+            break;
+        case PHX_DETECTION_FLUORESCENCE:
+            packed |= PHX_CART_CAMERA_BRIGHTNESS_DET_FLUORESCENCE;
+            break;
+        case PHX_DETECTION_COLORIMETRIC:
+        default:
+            packed |= PHX_CART_CAMERA_BRIGHTNESS_DET_COLORIMETRIC;
+            break;
+    }
+    return packed;
 }
 
 static phx_cart_status_t unpack_detection_byte(uint8_t packed,
                                                phx_cart_family_t *cartridge,
                                                phx_detection_family_t *detection) {
-    uint8_t cart = (uint8_t)((packed >> 3) & 0x03u);
-    uint8_t det = (uint8_t)(packed & 0x07u);
-    if (cart > PHX_CART_FAMILY_MICROFLUIDIC ||
-        det > PHX_DETECTION_TIME_RESOLVED_FLUORESCENCE) {
+    if ((packed & (uint8_t)~(PHX_CART_CAMERA_BRIGHTNESS_CART_MASK |
+                            PHX_CART_CAMERA_BRIGHTNESS_DET_MASK)) != 0u) {
         return PHX_CART_ERR_RANGE;
     }
-    *cartridge = (phx_cart_family_t)cart;
-    *detection = (phx_detection_family_t)det;
+
+    switch (packed & PHX_CART_CAMERA_BRIGHTNESS_CART_MASK) {
+        case PHX_CART_CAMERA_BRIGHTNESS_CART_CASSETTE:
+            *cartridge = PHX_CART_FAMILY_CASSETTE;
+            break;
+        case PHX_CART_CAMERA_BRIGHTNESS_CART_DIPSTICK:
+            *cartridge = PHX_CART_FAMILY_DIPSTICK;
+            break;
+        case PHX_CART_CAMERA_BRIGHTNESS_CART_DRY_CHEM:
+            *cartridge = PHX_CART_FAMILY_DRY_CHEMISTRY;
+            break;
+        case PHX_CART_CAMERA_BRIGHTNESS_CART_MICROFLUIDIC:
+            *cartridge = PHX_CART_FAMILY_MICROFLUIDIC;
+            break;
+        default:
+            return PHX_CART_ERR_RANGE;
+    }
+
+    switch (packed & PHX_CART_CAMERA_BRIGHTNESS_DET_MASK) {
+        case PHX_CART_CAMERA_BRIGHTNESS_DET_TRF:
+            *detection = PHX_DETECTION_TIME_RESOLVED_FLUORESCENCE;
+            break;
+        case PHX_CART_CAMERA_BRIGHTNESS_DET_FLUORESCENCE:
+            *detection = PHX_DETECTION_FLUORESCENCE;
+            break;
+        case PHX_CART_CAMERA_BRIGHTNESS_DET_COLORIMETRIC:
+            *detection = PHX_DETECTION_COLORIMETRIC;
+            break;
+        default:
+            return PHX_CART_ERR_RANGE;
+    }
     return PHX_CART_OK;
 }
 
@@ -164,6 +251,9 @@ static phx_cart_status_t validate_counts(const phx_cart_metadata_t *m) {
             const phx_cart_assay_t *a = &s->assays[ai];
             if (a->test_marker_count > PHX_CART_MAX_TEST_MARKERS ||
                 a->range_count > PHX_CART_MAX_RANGES) {
+                return PHX_CART_ERR_RANGE;
+            }
+            if (!phx_cart_algorithm_valid(a->algorithm)) {
                 return PHX_CART_ERR_RANGE;
             }
             for (uint8_t ri = 0; ri < a->range_count; ++ri) {
@@ -216,12 +306,30 @@ phx_cart_status_t phx_cart_metadata_encoded_size(const phx_cart_metadata_t *meta
     return PHX_CART_OK;
 }
 
-static phx_cart_status_t encode_marker(phx_writer_t *w, const phx_cart_marker_t *m) {
-    phx_cart_status_t s = put_u8(w, m->left);
+static uint8_t force_even_u8(uint8_t value) {
+    if ((value & 1u) == 0u) return value;
+    if (value >= 254u) return 254u;
+    return (uint8_t)(value + 1u);
+}
+
+static uint8_t marker_deviation_from_size(uint8_t size) {
+    uint16_t rounded = (uint16_t)(((uint16_t)size * 3u + 1u) / 2u);
+    if ((rounded & 1u) != 0u) rounded++;
+    if (rounded > 254u) rounded = 254u;
+    return (uint8_t)rounded;
+}
+
+static phx_cart_status_t encode_marker(phx_writer_t *w,
+                                       const phx_cart_marker_t *m,
+                                       phx_cart_family_t cartridge_family) {
+    phx_cart_status_t s = put_u8(w, force_even_u8(m->left));
     if (s != PHX_CART_OK) return s;
-    s = put_u8(w, m->deviation);
+    uint8_t deviation = cartridge_family == PHX_CART_FAMILY_DRY_CHEMISTRY
+                            ? 0u
+                            : marker_deviation_from_size(m->size);
+    s = put_u8(w, deviation);
     if (s != PHX_CART_OK) return s;
-    return put_u8(w, m->size);
+    return put_u8(w, force_even_u8(m->size));
 }
 
 static phx_cart_status_t decode_marker(phx_reader_t *r, phx_cart_marker_t *m) {
@@ -282,7 +390,7 @@ phx_cart_status_t phx_cart_metadata_encode(const phx_cart_metadata_t *meta,
         s = put_u16(&w, strip->threshold);
         if (s != PHX_CART_OK) return s;
         for (uint8_t ci = 0; ci < strip->control_marker_count; ++ci) {
-            s = encode_marker(&w, &strip->controls[ci]);
+            s = encode_marker(&w, &strip->controls[ci], meta->cartridge_family);
             if (s != PHX_CART_OK) return s;
         }
         s = put_u8(&w, strip->assay_count);
@@ -304,7 +412,7 @@ phx_cart_status_t phx_cart_metadata_encode(const phx_cart_metadata_t *meta,
             s = put_u8(&w, assay->test_marker_count);
             if (s != PHX_CART_OK) return s;
             for (uint8_t ti = 0; ti < assay->test_marker_count; ++ti) {
-                s = encode_marker(&w, &assay->test_markers[ti]);
+                s = encode_marker(&w, &assay->test_markers[ti], meta->cartridge_family);
                 if (s != PHX_CART_OK) return s;
             }
             s = put_f32(&w, assay->low_boundary);

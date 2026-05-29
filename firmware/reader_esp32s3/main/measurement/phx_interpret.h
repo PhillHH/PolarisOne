@@ -71,6 +71,46 @@ phx_interp_t phx_interpret(const phx_interp_input_t *in);
 const char *phx_interp_status_str(phx_interp_status_t s);
 const char *phx_interp_severity_str(phx_interp_severity_t s);
 
+/* ---- Device-compatible status code + reference band (A7 alignment) ------ *
+ * Additive helpers that expose the DX365-compatible quantitative status code
+ * and a reference-window membership band, WITHOUT changing phx_interpret()'s
+ * display verdict. They let the protocol/report layer emit the same status
+ * taxonomy the predecessor used. Pure, deterministic, no inference/AI. */
+
+/* Our own explicit re-derivation of the observed DX365 ConcentrationStatusEnum
+ * (behaviour/contract only — no source copied). */
+typedef enum {
+    PHX_CONC_STATUS_NOT_VALID               = 0, /* invalid / not reportable */
+    PHX_CONC_STATUS_VALID_RANGE             = 1, /* within the reference window */
+    PHX_CONC_STATUS_BELOW_LOWER_BOUND       = 2, /* below reference low */
+    PHX_CONC_STATUS_EQUALS_LOWER_OR_ZERO    = 3, /* == low boundary, or value <= 0 */
+    PHX_CONC_STATUS_ABOVE_UPPER_BOUND       = 4, /* above reference high */
+    PHX_CONC_STATUS_CONTROL_BELOW_THRESHOLD = 5, /* control line invalid */
+} phx_conc_status_t;
+
+/* Reference-window membership with a +/-10% boundary band:
+ *   band = (high - low) * 0.10
+ *   IN       : low <= value <= high
+ *   BOUNDARY : within one band-width just outside an edge (a marginal result)
+ *   OUT      : further than band-width outside the window
+ * With no usable window (high <= low) returns IN ("no verdict"). Pure. */
+typedef enum {
+    PHX_INTERP_RANGE_IN = 0,
+    PHX_INTERP_RANGE_BOUNDARY,
+    PHX_INTERP_RANGE_OUT,
+} phx_interp_band_t;
+
+phx_interp_band_t phx_interp_range_band(float value, float low, float high);
+
+/* Map an interpretation (+ its input) to the device-compatible 0..5 code.
+ * `control_below_threshold` distinguishes code 5 from a plain invalid (0);
+ * pass false when not applicable. */
+phx_conc_status_t phx_interp_status_code(const phx_interp_t *r,
+                                         const phx_interp_input_t *in,
+                                         bool control_below_threshold);
+
+const char *phx_conc_status_str(phx_conc_status_t s);
+
 #ifdef __cplusplus
 }
 #endif

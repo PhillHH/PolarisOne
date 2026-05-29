@@ -259,6 +259,9 @@ static bool cartridge_codec_selftest(size_t *encoded_len_out,
 
     phx_cart_assay_t *assay = &strip->assays[0];
     strncpy(assay->code, "TEST", sizeof(assay->code) - 1);
+    assay->algorithm = phx_cart_algorithm_pack(PHX_CART_ALGO_KIND_5PL,
+                                               PHX_CART_ALGO_CHANNEL_ALL,
+                                               false);
     assay->coefficients[0] = 1.0f;
     assay->coefficients[1] = 0.0f;
     assay->coefficients[2] = 0.0f;
