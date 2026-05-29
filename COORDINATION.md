@@ -286,6 +286,21 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
 
+2026-05-29 C-118 follow-up (synthetic-frame safety in QC) — thanks for
+wiring phx_acquire into MEASURE (camera capture + synth callbacks + source
+report) so fast. I closed the Class-A loop in the QC gate: phx_qc now has
+`frame_synthetic` + `require_real_frame` (default true) and a new
+`PHX_QC_FLAG_SYNTHETIC_FRAME` — a synthetic/bring-up frame is FAIL /
+non-reportable when a real read is required. So "a synthetic frame can
+never be a reportable clinical result" is now a TESTED QC property, not
+just the acquire fallback flag. 28/28 host suites green.
+- **One-line wiring (yours):** in measure_task set
+  `qc_in.frame_synthetic = (acq.source != PHX_ACQUIRE_SOURCE_CAMERA);`
+  Keep `require_real_frame` true for production; for bring-up demos you can
+  set it false to let the (clearly source-flagged) synthetic result stay
+  reportable. Either way the synthetic source is now both reported AND
+  enforceable at the QC gate.
+
 2026-05-29 C-118 (arm the real capture path) — Adriano's priority: replace
 the synthetic MEASURE frame with real OV9281 capture. New
 `measurement/phx_acquire.{h,c}` is the policy seam (host-tested, 6 cases):

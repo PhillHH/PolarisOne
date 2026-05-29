@@ -54,10 +54,11 @@ typedef enum {
     PHX_QC_FLAG_OPTICAL_DRIFT       = 1u << 7,  /* FAIL: colour-chart QC failed */
     PHX_QC_FLAG_CRITICAL_BATTERY    = 1u << 8,  /* FAIL: brownout risk */
     PHX_QC_FLAG_HARDWARE_FAULT      = 1u << 9,  /* FAIL: required self-test probe failed */
-    PHX_QC_FLAG_LOW_CONTROL_SNR     = 1u << 10, /* WARN: control weak */
-    PHX_QC_FLAG_CALIBRATION_STALE   = 1u << 11, /* WARN: curve old */
-    PHX_QC_FLAG_CALIBRATION_UNSAVED = 1u << 12, /* WARN: valid but not persisted */
-    PHX_QC_FLAG_LOW_BATTERY         = 1u << 13, /* WARN: low (not critical) */
+    PHX_QC_FLAG_SYNTHETIC_FRAME     = 1u << 10, /* FAIL: frame not from real optics (when a real read is required) */
+    PHX_QC_FLAG_LOW_CONTROL_SNR     = 1u << 11, /* WARN: control weak */
+    PHX_QC_FLAG_CALIBRATION_STALE   = 1u << 12, /* WARN: curve old */
+    PHX_QC_FLAG_CALIBRATION_UNSAVED = 1u << 13, /* WARN: valid but not persisted */
+    PHX_QC_FLAG_LOW_BATTERY         = 1u << 14, /* WARN: low (not critical) */
 } phx_qc_flag_t;
 
 /* Single most-actionable operator hint. */
@@ -116,6 +117,13 @@ typedef struct {
     uint8_t critical_battery_pct;   /* default 5 */
     bool    require_cartridge;      /* a normal patient run requires one */
     bool    require_metadata;
+
+    /* Frame provenance: a reportable clinical result must come from a real
+     * optical read (see phx_acquire). `frame_synthetic` is set when the
+     * frame came from the bring-up synthetic fallback; `require_real_frame`
+     * (default true) then blocks it from being reportable. */
+    bool    frame_synthetic;
+    bool    require_real_frame;
 } phx_qc_input_t;
 
 typedef struct {

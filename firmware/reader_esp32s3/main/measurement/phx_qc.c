@@ -19,12 +19,14 @@ phx_qc_input_t phx_qc_input_default(void) {
     in.critical_battery_pct = 5;
     in.require_cartridge    = true;
     in.require_metadata     = true;
+    in.require_real_frame   = true;   /* synthetic frame is not a reportable result */
     return in;
 }
 
 static phx_qc_hint_t pick_hint(uint32_t f) {
     /* Most urgent / most-actionable first. */
     if (f & PHX_QC_FLAG_HARDWARE_FAULT)    return PHX_QC_HINT_SERVICE_REQUIRED;
+    if (f & PHX_QC_FLAG_SYNTHETIC_FRAME)   return PHX_QC_HINT_RERUN_TEST;
     if (f & PHX_QC_FLAG_OPTICAL_DRIFT)     return PHX_QC_HINT_SERVICE_REQUIRED;
     if (f & PHX_QC_FLAG_CRITICAL_BATTERY)  return PHX_QC_HINT_CHARGE_BATTERY;
     if (f & PHX_QC_FLAG_IMAGE_QUALITY)     return PHX_QC_HINT_RECAPTURE_IMAGE;
@@ -78,6 +80,10 @@ phx_qc_result_t phx_qc_evaluate(const phx_qc_input_t *in) {
                  || (in->require_cartridge && !in->nfc_ok)
                  || (!in->battery_probe_ok && !in->charging);
     if (hw_fault) { flags |= PHX_QC_FLAG_HARDWARE_FAULT; fail = true; }
+    /* A synthetic (bring-up) frame is never a reportable clinical result. */
+    if (in->require_real_frame && in->frame_synthetic) {
+        flags |= PHX_QC_FLAG_SYNTHETIC_FRAME; fail = true;
+    }
 
     /* ---------- WARN conditions (reportable, but flagged) ---------- */
     if (in->control_detected && in->control_snr < min_snr) { flags |= PHX_QC_FLAG_LOW_CONTROL_SNR; warn = true; }

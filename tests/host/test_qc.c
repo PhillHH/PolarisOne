@@ -164,6 +164,25 @@ static void test_default_is_fail_closed(void) {
     expect_true(r.verdict == PHX_QC_FAIL, "default input fail-closed");
 }
 
+static void test_synthetic_frame_not_reportable(void) {
+    /* An otherwise-perfect run from a SYNTHETIC frame must not be reportable
+     * when a real optical read is required (production / Class A). */
+    phx_qc_input_t in = good_input();
+    in.frame_synthetic = true;       /* came from the bring-up fallback */
+    in.require_real_frame = true;
+    phx_qc_result_t r = phx_qc_evaluate(&in);
+    expect_true(r.verdict == PHX_QC_FAIL, "synthetic frame -> FAIL");
+    expect_true(r.block_reportable_result, "synthetic frame blocks reportable result");
+    expect_true((r.flags & PHX_QC_FLAG_SYNTHETIC_FRAME) != 0, "synthetic-frame flag set");
+
+    /* Bring-up may explicitly allow it (require_real_frame = false). */
+    in.require_real_frame = false;
+    r = phx_qc_evaluate(&in);
+    expect_true((r.flags & PHX_QC_FLAG_SYNTHETIC_FRAME) == 0,
+                "synthetic allowed when real frame not required");
+    expect_true(r.verdict != PHX_QC_FAIL, "bring-up synthetic can pass");
+}
+
 int main(void) {
     test_good_result_passes();
     test_bad_image_fails();
@@ -177,6 +196,7 @@ int main(void) {
     test_hardware_and_optical_fail();
     test_null_is_fail();
     test_default_is_fail_closed();
+    test_synthetic_frame_not_reportable();
     if (failures) {
         fprintf(stderr, "%d QC test(s) failed\n", failures);
         return 1;
