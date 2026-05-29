@@ -105,6 +105,13 @@ forms below.
 | `downloadLogs` | `phx_logs_download` | destination path or stream id | download completion |
 | `lftInfoStorageStoreBinary` | `phx_cartridge_store_binary` | binary cartridge metadata | acknowledgement |
 | `lftInfoStorageClearAll` | `phx_cartridge_clear_storage` | device id | acknowledgement |
+| Phoenix workflow extension | `phx_run_context_set` | pseudonymous patient number, sex, optional age | RAM-only run context acknowledgement |
+| Phoenix workflow extension | `phx_run_context_read` | none | current RAM-only run context |
+| Phoenix workflow extension | `phx_run_context_clear` | none | clears RAM-only run context |
+| Phoenix workflow extension | `phx_incubation_timer_configure` | enabled flag, incubation seconds | timer status |
+| Phoenix workflow extension | `phx_incubation_timer_start` | optional incubation seconds | timer status or invalid-param error |
+| Phoenix workflow extension | `phx_incubation_timer_stop` | none | timer status |
+| Phoenix workflow extension | `phx_incubation_timer_status` | none | timer status |
 
 ## Event Contract
 

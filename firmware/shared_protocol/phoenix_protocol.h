@@ -114,6 +114,13 @@
 #define PHX_M_WIFI_CONNECT                  "phx_wifi_connect"
 #define PHX_M_WIFI_DISCONNECT               "phx_wifi_disconnect"
 #define PHX_M_WIFI_CREDENTIALS_CLEAR        "phx_wifi_credentials_clear"
+#define PHX_M_RUN_CONTEXT_SET               "phx_run_context_set"
+#define PHX_M_RUN_CONTEXT_READ              "phx_run_context_read"
+#define PHX_M_RUN_CONTEXT_CLEAR             "phx_run_context_clear"
+#define PHX_M_INCUBATION_TIMER_CONFIGURE    "phx_incubation_timer_configure"
+#define PHX_M_INCUBATION_TIMER_START        "phx_incubation_timer_start"
+#define PHX_M_INCUBATION_TIMER_STOP         "phx_incubation_timer_stop"
+#define PHX_M_INCUBATION_TIMER_STATUS       "phx_incubation_timer_status"
 
 /* ---------- Phoenix event names ---------- */
 

@@ -2,6 +2,8 @@ idf_component_register(
     SRCS
         "reader_main.c"
         "phx_power.c"
+        "phx_timer.c"
+        "phx_run_context.c"
         "phx_boot.c"
         "phx_factory.c"
         "phx_cmd_handlers.c"

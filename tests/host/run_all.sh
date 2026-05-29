@@ -103,10 +103,18 @@ run_c measurement_extensions -I"$RM" -I"$RM/measurement" -I"$H" \
     "$RM/measurement/phx_concentration.c" \
     "$RM/measurement/phx_cal_correct.c" -lm
 
-# ---- power ----
+# ---- power / workflow ----
 run_c power -I"$RM" \
     "$H/test_power.c" \
     "$RM/phx_power.c" -lm
+
+run_c timer -I"$RM" \
+    "$H/test_timer.c" \
+    "$RM/phx_timer.c" -lm
+
+run_c run_context -I"$RM" \
+    "$H/test_run_context.c" \
+    "$RM/phx_run_context.c" -lm
 
 # ---- OTA / stores / security ----
 run_c ota -I"$RM/ota" \

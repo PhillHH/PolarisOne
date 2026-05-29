@@ -34,6 +34,8 @@
 #include "phx_power.h"
 #include "phx_qc.h"
 #include "phx_roi_detect.h"
+#include "phx_run_context.h"
+#include "phx_timer.h"
 #include "phx_rtc.h"
 #include "phx_settings_store.h"
 #include "network/phx_wifi.h"
@@ -57,6 +59,10 @@ static bool measurement_busy = false;
 static bool calibration_busy = false;
 static phx_calibration_t calibration;
 static phx_led_engine_t *led_engine;
+/* Transient patient run context (RAM only, never persisted to NVS — see
+ * phx_run_context.h) and the per-test incubation timer. */
+static phx_run_context_t s_run_ctx;
+static phx_timer_t       s_incubation_timer;
 static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
 
 static void power_apply_backend(phx_power_mode_t mode, void *user) {
@@ -417,6 +423,11 @@ static void boot_tick_task(void *arg) {
         phx_factory_tick(now);
         phx_power_set_measurement_active(measurement_busy || calibration_busy);
         phx_power_tick(now, false, 100, false);
+        if (phx_timer_tick(&s_incubation_timer, now)) {
+            /* Incubation elapsed — cue the operator to read the strip. */
+            json_event("INCUBATION_DONE", "ready_to_read");
+            phx_timer_ack_fired(&s_incubation_timer);
+        }
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
@@ -525,6 +536,12 @@ static void run_measurement_task(void *arg) {
     phx_qc_result_t qc = phx_qc_evaluate(&qc_in);
     bool reportable = !qc.block_reportable_result;
 
+    /* Transient run context (pseudonymous patient number / sex / age) is
+     * attached to the emitted result, then scrubbed from RAM — it is never
+     * persisted on the device (phx_run_context.h). */
+    char rc_json[96];
+    phx_run_context_to_json(&s_run_ctx, rc_json, sizeof(rc_json));
+
     measurement_busy = false;
     phx_power_set_measurement_active(false);
     phx_audit_append(PHX_AUDIT_MEASUREMENT_DONE,
@@ -548,6 +565,7 @@ static void run_measurement_task(void *arg) {
            "\"ratio\":%.6f,\"concentration\":%.3f,\"quality\":%u,\"error\":\"%s\","
            "\"qc\":{\"verdict\":\"%s\",\"score\":%.3f,\"flags\":%u,\"hint\":\"%s\","
            "\"blockReportableResult\":%s},\"reportable\":%s,"
+           "\"runContext\":%s,"
            "\"calibrated\":%s,\"uptime_ms\":%lld}\n",
            PHX_EVT_MEASURE_DONE,
            image_quality.passed ? "true" : "false",
@@ -585,9 +603,12 @@ static void run_measurement_task(void *arg) {
            phx_qc_hint_str(qc.hint),
            qc.block_reportable_result ? "true" : "false",
            reportable ? "true" : "false",
+           rc_json,
            calibration.valid ? "true" : "false",
            (long long)uptime_ms());
     fflush(stdout);
+    /* Scrub the patient run context now that it has been emitted. */
+    phx_run_context_clear(&s_run_ctx);
     display_set_state(PHX_DISPLAY_STATE_IDLE);
     vTaskDelete(NULL);
 }
@@ -1343,6 +1364,103 @@ static void make_settings_write_result(const phx_request_t *req, char *buf, size
              written > 0 ? (int)first_err : (int)ESP_ERR_INVALID_ARG);
 }
 
+static void make_run_context_result(char *buf, size_t cap) {
+    phx_run_context_to_json(&s_run_ctx, buf, cap);
+}
+
+static bool make_run_context_set_result(const phx_request_t *req, char *buf, size_t cap,
+                                        const char **error_code,
+                                        char *error_message,
+                                        size_t error_message_cap) {
+    char patient_number[PHX_PATIENT_NUMBER_MAX] = {0};
+    char sex[8] = {0};
+    uint32_t age = 0;
+
+    if (!request_get_string_param(req, "patientNumber", patient_number, sizeof(patient_number)) &&
+        !request_get_string_param(req, "patient_number", patient_number, sizeof(patient_number))) {
+        if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "missing patientNumber");
+        }
+        return false;
+    }
+
+    request_get_string_param(req, "sex", sex, sizeof(sex));
+    bool age_set = request_get_u32_param(req, "age", &age) ||
+                   request_get_u32_param(req, "ageYears", &age);
+    if (age > UINT16_MAX) age_set = false;
+
+    if (!phx_run_context_set(&s_run_ctx, patient_number, phx_sex_from_str(sex),
+                             (uint16_t)age, age_set)) {
+        if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap,
+                     "invalid pseudonymous patient number");
+        }
+        return false;
+    }
+
+    char ctx_json[128];
+    phx_run_context_to_json(&s_run_ctx, ctx_json, sizeof(ctx_json));
+    snprintf(buf, cap, "{\"accepted\":true,\"runContext\":%s}", ctx_json);
+    return true;
+}
+
+static void make_timer_status_result(char *buf, size_t cap) {
+    uint32_t now = (uint32_t)uptime_ms();
+    snprintf(buf, cap,
+             "{\"enabled\":%s,\"state\":\"%s\",\"durationMs\":%u,"
+             "\"elapsedMs\":%u,\"remainingMs\":%u,\"fired\":%s}",
+             s_incubation_timer.enabled ? "true" : "false",
+             phx_timer_state_str(phx_timer_state(&s_incubation_timer)),
+             (unsigned)s_incubation_timer.duration_ms,
+             (unsigned)phx_timer_elapsed_ms(&s_incubation_timer, now),
+             (unsigned)phx_timer_remaining_ms(&s_incubation_timer, now),
+             s_incubation_timer.fired_latched ? "true" : "false");
+}
+
+static void make_timer_configure_result(const phx_request_t *req, char *buf, size_t cap) {
+    bool enabled = false;
+    uint32_t seconds = 0;
+
+    if (request_get_bool_param(req, "enabled", &enabled)) {
+        phx_timer_set_enabled(&s_incubation_timer, enabled);
+    }
+    if (request_get_u32_param(req, "incubationSeconds", &seconds) ||
+        request_get_u32_param(req, "seconds", &seconds)) {
+        phx_timer_configure(&s_incubation_timer, seconds);
+    }
+
+    char status[160];
+    make_timer_status_result(status, sizeof(status));
+    snprintf(buf, cap, "{\"accepted\":true,\"timer\":%s}", status);
+}
+
+static bool make_timer_start_result(const phx_request_t *req, char *buf, size_t cap,
+                                    const char **error_code,
+                                    char *error_message,
+                                    size_t error_message_cap) {
+    uint32_t seconds = 0;
+    if (request_get_u32_param(req, "incubationSeconds", &seconds) ||
+        request_get_u32_param(req, "seconds", &seconds)) {
+        phx_timer_configure(&s_incubation_timer, seconds);
+    }
+
+    if (!phx_timer_start(&s_incubation_timer, (uint32_t)uptime_ms())) {
+        if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap,
+                     "timer disabled or incubationSeconds missing");
+        }
+        return false;
+    }
+
+    char status[160];
+    make_timer_status_result(status, sizeof(status));
+    snprintf(buf, cap, "{\"accepted\":true,\"timer\":%s}", status);
+    return true;
+}
+
 static void make_wifi_status_result(char *buf, size_t cap) {
     phx_wifi_status_t st = phx_wifi_get_status();
     char ssid_json[PHX_WIFI_SSID_MAX_LEN * 2 + 2];
@@ -2003,6 +2121,42 @@ static void handle_host_envelope(const char *line) {
         phx_audit_append(PHX_AUDIT_SETTING_CHANGED, PHX_AUDIT_SEVERITY_INFO, 0,
                          "settings write");
         envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RUN_CONTEXT_READ) == 0) {
+        make_run_context_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RUN_CONTEXT_SET) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "run context rejected";
+        if (!make_run_context_set_result(&req, result, sizeof(result),
+                                         &error_code, error_message,
+                                         sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_RUN_CONTEXT_CLEAR) == 0) {
+        phx_run_context_clear(&s_run_ctx);
+        envelope_put_response(req.req_id, "{\"accepted\":true,\"runContext\":{\"present\":false}}");
+    } else if (strcmp(req.method, PHX_M_INCUBATION_TIMER_STATUS) == 0) {
+        make_timer_status_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_INCUBATION_TIMER_CONFIGURE) == 0) {
+        make_timer_configure_result(&req, result, sizeof(result));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_INCUBATION_TIMER_START) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "timer start rejected";
+        if (!make_timer_start_result(&req, result, sizeof(result),
+                                     &error_code, error_message,
+                                     sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_INCUBATION_TIMER_STOP) == 0) {
+        phx_timer_stop(&s_incubation_timer);
+        make_timer_status_result(result, sizeof(result));
+        envelope_put_response(req.req_id, result);
     } else if (strcmp(req.method, PHX_M_RTC_WRITE) == 0) {
         int64_t unix_seconds = 0;
         if (!get_i64_param_alias(&req, "unix_seconds", "unixSeconds", &unix_seconds)) {
@@ -2057,6 +2211,66 @@ static void handle_host_envelope(const char *line) {
         envelope_put_response(req.req_id, result);
     } else if (strcmp(req.method, PHX_M_SYSTEM_FACTORY_RESET) == 0) {
         envelope_put_response(req.req_id, "{\"accepted\":false,\"reason\":\"not_enabled_in_stub\"}");
+    } else if (strcmp(req.method, "phx_run_context_set") == 0) {
+        /* Transient, pseudonymous run labelling — RAM only, never to NVS. */
+        char num[PHX_PATIENT_NUMBER_MAX] = {0};
+        char sexs[8] = {0};
+        uint32_t age = 0;
+        bool have_num = request_get_string_param(&req, "patientNumber", num, sizeof(num));
+        request_get_string_param(&req, "sex", sexs, sizeof(sexs));
+        bool have_age = request_get_u32_param(&req, "age", &age);
+        bool ok = have_num && phx_run_context_set(&s_run_ctx, num,
+                        phx_sex_from_str(sexs),
+                        (uint16_t)(age > 150 ? 150 : age), have_age);
+        if (!ok) {
+            envelope_put_error(req.req_id, PHX_ERR_INVALID_PARAM,
+                               "invalid or missing patientNumber");
+            return;
+        }
+        int n = phx_run_context_to_json(&s_run_ctx, result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, "phx_run_context_clear") == 0) {
+        phx_run_context_clear(&s_run_ctx);
+        envelope_put_response(req.req_id, "{\"present\":false}");
+    } else if (strcmp(req.method, "phx_timer_config") == 0) {
+        uint32_t secs = 0;
+        if (!request_get_u32_param(&req, "incubationSeconds", &secs)) {
+            envelope_put_error(req.req_id, PHX_ERR_INVALID_PARAM, "missing incubationSeconds");
+            return;
+        }
+        phx_timer_configure(&s_incubation_timer, secs);
+        snprintf(result, sizeof(result),
+                 "{\"configured\":true,\"incubationSeconds\":%u}", (unsigned)secs);
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, "phx_timer_start") == 0) {
+        uint32_t now = (uint32_t)uptime_ms();
+        bool started = phx_timer_start(&s_incubation_timer, now);
+        snprintf(result, sizeof(result),
+                 "{\"started\":%s,\"state\":\"%s\",\"remainingMs\":%u}",
+                 started ? "true" : "false",
+                 phx_timer_state_str(phx_timer_state(&s_incubation_timer)),
+                 (unsigned)phx_timer_remaining_ms(&s_incubation_timer, now));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, "phx_timer_stop") == 0) {
+        phx_timer_stop(&s_incubation_timer);
+        envelope_put_response(req.req_id, "{\"stopped\":true}");
+    } else if (strcmp(req.method, "phx_timer_set_enabled") == 0) {
+        bool enabled = true;
+        request_get_bool_param(&req, "enabled", &enabled);
+        phx_timer_set_enabled(&s_incubation_timer, enabled);
+        snprintf(result, sizeof(result), "{\"enabled\":%s,\"state\":\"%s\"}",
+                 enabled ? "true" : "false",
+                 phx_timer_state_str(phx_timer_state(&s_incubation_timer)));
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, "phx_timer_status") == 0) {
+        uint32_t now = (uint32_t)uptime_ms();
+        snprintf(result, sizeof(result),
+                 "{\"state\":\"%s\",\"enabled\":%s,\"remainingMs\":%u,\"elapsedMs\":%u}",
+                 phx_timer_state_str(phx_timer_state(&s_incubation_timer)),
+                 s_incubation_timer.enabled ? "true" : "false",
+                 (unsigned)phx_timer_remaining_ms(&s_incubation_timer, now),
+                 (unsigned)phx_timer_elapsed_ms(&s_incubation_timer, now));
+        envelope_put_response(req.req_id, result);
     } else if (strcmp(req.method, PHX_M_DEVICE_UNSELECT) == 0 ||
                strcmp(req.method, PHX_M_PROGRESS_SUBSCRIBE) == 0 ||
                strcmp(req.method, PHX_M_PROGRESS_UNSUBSCRIBE) == 0) {
@@ -2296,6 +2510,8 @@ void app_main(void) {
 
     led_engine = phx_led_engine_create(PHX_READER_STATUS_RING_PIXELS, led_dummy_backend, NULL);
     phx_power_init(NULL, power_apply_backend, NULL);
+    phx_run_context_clear(&s_run_ctx);
+    phx_timer_init(&s_incubation_timer, true);   /* enabled; operator may switch off */
     phx_power_notify_activity((uint32_t)uptime_ms());
     phx_nfc_install_mock_backend(s_nfc_mock_buffer, sizeof(s_nfc_mock_buffer));
     phx_nfc_init();

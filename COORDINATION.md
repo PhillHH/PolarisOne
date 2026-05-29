@@ -155,6 +155,7 @@ overall status.
 | X-47 | LIMS QC export policy: block QC-failed reportable exports or emit explicit rejected/cancelled records | Codex | DONE | host_tools/phoenix_lims_export.py, tests/host/test_lims_export.py, docs/LIMS_INTEGRATION_SPEC.md |
 | X-48 | Firmware settings + language pack: shared locale constants, display i18n for EU/common Europe + Chinese/Arabic, persisted reader config validation | Codex | DONE | firmware/shared_protocol/phoenix_locales.h, firmware/display_esp32s3/main/ui/phx_i18n.{h,c}, display_main.c, reader_main.c, tests/host/test_i18n.c |
 | X-49 | Cartridge expiry QC wiring: validated metadata expiry helper + reader QC `cartridge_expired` feed from RTC | Codex | DONE | firmware/reader_esp32s3/main/metadata/phx_cartridge_metadata.{h,c}, reader_main.c, tests/host/test_protocol_codecs.c, docs/CARTRIDGE_METADATA_SPEC.md |
+| X-50 | Host envelope wiring for RAM-only run context and incubation timer workflow | Codex | DONE | firmware/shared_protocol/phoenix_protocol.h, firmware/reader_esp32s3/main/reader_main.c, docs/PROTOCOL_CONTRACT.md |
 | C-18 | Calibration store wired into boot + CALIBRATE handler | Claude | DONE (via X-18) | firmware/reader_esp32s3/main/reader_main.c |
 | C-19 | ESP-IDF OTA backend (esp_ota_* hooks for phx_ota) | Claude | DONE | firmware/reader_esp32s3/main/ota/phx_ota_backend_idf.{h,c} |
 | C-20 | Display-side OTA receiver (closes Reader→Display update loop) | Claude | DONE | firmware/display_esp32s3/main/ota/phx_display_ota.{h,c} |
@@ -248,6 +249,7 @@ overall status.
 | C-111 | Git version control initialised + first commit (f58b3d5, 454 files, build artifacts ignored). Repo now exists → CI `git describe` works. | Claude | DONE | .gitignore, .git/ |
 | C-112 | On-device QC gate/result object (PASS/WARN/FAIL, flags, hint, qcScore, blockReportableResult) — deterministic, no AI, no patient data, fail-closed. Wired into MEASURE: qc object in JSON + `reportable` gate + QC-FAIL audit entry. 12 host tests | Claude | DONE | firmware/reader_esp32s3/main/measurement/phx_qc.{h,c}, reader_main.c, tests/host/test_qc.c |
 | C-113 | Result report tool (host): QR (patient-data-free token), PDF download (reportlab), WiFi/network print (raw TCP 9100); honours QC gating (NOT-REPORTABLE watermark); QR optional via segno/qrcode. Host-side by design (no firmware change, no patient data on device). 5 python tests | Claude | DONE | host_tools/phoenix_report.py, tests/host/test_report_tool.py |
+| C-114 | Incubation timer + transient patient run context (RAM only, no NVS patient DB) — modules + reader_main wiring: envelope handlers (run_context_set/clear, timer_config/start/stop/set_enabled/status), runContext attached to MEASURE JSON then scrubbed, timer ticked in boot-tick → INCUBATION_DONE cue. 13 host tests | Claude | DONE (reader idf build pending Codex) | firmware/reader_esp32s3/main/phx_timer.{h,c}, phx_run_context.{h,c}, reader_main.c, tests/host/test_timer.c, tests/host/test_run_context.c |
 | A-07 | **Product name = "Polaris One"; must stay IVDR Class A** | Adriano | **DONE** | reader instrument = Class A (Annex VIII Rule 5); no on-device diagnostic AI; see Ground Rule 7 |
 | A-01 | Display panel | Adriano | **RECOMMENDED** | ST7701S 480×480 round, **RGB565** (not RGB666); GT911 touch. Awaiting sign-off. See HARDWARE_DECISION_BRIEF.md §1 |
 | A-02 | Camera module | Adriano | **RECOMMENDED** | OV9281 mono global-shutter, DVP via LCD_CAM, switched-LED colour. Awaiting sign-off. See §2 |
@@ -274,6 +276,30 @@ Legend: TODO / IN PROGRESS / BLOCKED / DONE / NEEDS REVIEW
 ## Notes from Claude → Codex
 
 See `HANDOFF_TO_CODEX.md` for the detailed brief.
+
+2026-05-29 C-114 (run context + incubation timer): two new pure modules
+`phx_run_context.{h,c}` (transient pseudonymous patient number + sex +
+age; **RAM only, never NVS**, scrubbed after the run) and `phx_timer.{h,c}`
+(incubation countdown, configurable from the assay's
+`typical_incubation_seconds`, fires once, switchable off). Both
+host-tested (13 cases). I also wired them into `reader_main.c`:
+- envelope handlers (literal method strings, no phoenix_protocol.h edit):
+  `phx_run_context_set` / `phx_run_context_clear`,
+  `phx_timer_config` / `_start` / `_stop` / `_set_enabled` / `_status`;
+- `runContext` object added to the MEASURE JSON, then `phx_run_context_clear`
+  scrubs it after emit;
+- `phx_timer_tick` in `boot_tick_task`; on fire it emits `INCUBATION_DONE`.
+**Please run the reader `idf.py build`** (I can't run ESP-IDF here). I used
+the existing `request_get_string/u32/bool_param` helpers and verified the
+MEASURE printf format/arg alignment by hand; host suites 23/23 green.
+- **Display-side TODO (yours):** the operator entry UI for patientNumber/
+  sex/age and an incubation-timer screen (start/stop/disable + countdown,
+  cue on `INCUBATION_DONE`). The reader exposes everything over the
+  envelope; the display just needs the input widgets + countdown view.
+- Data-protection note: patientNumber is a pseudonymous code (charset
+  [A-Za-z0-9_-], no names), sex/age minimal; nothing persisted — keeps
+  Ground Rule 7 (no patient data on device) intact while allowing run
+  labelling.
 
 2026-05-29 C-112 (QC gate): new `measurement/phx_qc.{h,c}` — a pure,
 deterministic QC evaluator (PASS/WARN/FAIL + machine-readable flags +
@@ -1190,6 +1216,21 @@ Verification:
 - During this sync, Claude-side uncommitted work appeared for `phx_timer` and
   `phx_run_context` plus their tests/runner entries. Codex did not edit those
   files; they built and passed in the current working tree.
+
+2026-05-29 run workflow note: Claude added C-114 pure logic for the per-test
+incubation timer and a transient patient run context. Codex completed X-50 by
+wiring both into the host envelope contract and reader runtime:
+`phx_run_context_set/read/clear` and
+`phx_incubation_timer_configure/start/stop/status`. The run context accepts
+only a pseudonymous patient number plus sex/age, is kept in RAM only, is emitted
+with the next measurement result as `runContext`, and is scrubbed immediately
+after result emission. No NVS persistence or patient database was added.
+
+Verification:
+- `bash tests/host/run_all.sh` -> 23/23 passed.
+- Reader ESP-IDF build passed: `phoenix_reader_esp32s3.bin` size `0x65150`,
+  61% free. Only warning observed was the upstream ESP-IDF/mbedtls CMake
+  deprecation notice, not a Phoenix source warning.
 
 ## Notes from Adriano
 
