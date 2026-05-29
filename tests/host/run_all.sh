@@ -131,6 +131,10 @@ run_c a11y -I"$DM/ui" \
     "$H/test_a11y.c" \
     "$DM/ui/phx_a11y.c"
 
+run_c i18n -I"$DM/ui" -I"$SP" \
+    "$H/test_i18n.c" \
+    "$DM/ui/phx_i18n.c"
+
 # ---- python host tools (best-effort; SKIP if interpreter/deps missing) ----
 if command -v python3 >/dev/null 2>&1; then
     pylog="$TMP/ota_tool.log"
@@ -159,9 +163,26 @@ if command -v python3 >/dev/null 2>&1; then
         FAIL=$((FAIL + 1))
         FAILED_NAMES="$FAILED_NAMES lims_export.py"
     fi
+
+    # report tool self-skips (exit 0) if reportlab is absent
+    pylog="$TMP/report_tool.log"
+    if python3 "$H/test_report_tool.py" >"$pylog" 2>&1; then
+        if grep -qi "SKIP" "$pylog"; then
+            printf '  \033[33mSKIP\033[0m  report_tool.py (reportlab not installed)\n'
+        else
+            printf '  \033[32mPASS\033[0m  report_tool.py\n'
+            PASS=$((PASS + 1))
+        fi
+    else
+        printf '  \033[31mFAIL\033[0m  report_tool.py\n'
+        sed 's/^/        /' "$pylog"
+        FAIL=$((FAIL + 1))
+        FAILED_NAMES="$FAILED_NAMES report_tool.py"
+    fi
 else
     printf '  \033[33mSKIP\033[0m  ota_tool.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  lims_export.py (no python3)\n'
+    printf '  \033[33mSKIP\033[0m  report_tool.py (no python3)\n'
 fi
 
 echo ""

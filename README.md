@@ -14,6 +14,10 @@ can be developed, tested, and certified under its own product identity.
 - `firmware/reader_esp32s3/main/metadata`: Cartridge metadata binary codec
   with CRC16/XMODEM validation, ready for NFC or USB fallback storage.
 - `host_tools/phoenix_host.py`: USB serial host tool for bring-up tests.
+- `host_tools/phoenix_report.py`: result report tool — QR (patient-data-free
+  token), PDF download, and network/WiFi printing (raw TCP 9100). Example:
+  `python3 host_tools/phoenix_report.py --result run.json --pdf report.pdf --print 192.168.1.50`
+  (QR needs `pip install segno`; PDF needs `reportlab`).
 - `docs/ARCHITECTURE.md`: System architecture and build path.
 - `docs/CLEAN_ROOM_RULES.md`: IP and compliance guardrails.
 - `docs/CE_VALIDATION_REVIEW.md`: CE/RED/EMC/safety/software validation review
