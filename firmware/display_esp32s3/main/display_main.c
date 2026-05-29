@@ -20,16 +20,19 @@
 #include "phx_a11y.h"
 #include "phx_i18n.h"
 #include "phx_run_workflow.h"
+#include "phx_results_view.h"
 #include "phx_display.h"
 #include "ota/phx_display_ota.h"
 #include "esp_heap_caps.h"
 
 static const char *TAG = "phoenix_display";
+#define PHX_DISPLAY_READER_LINE_MAX 1024u
 static char current_state[32] = "boot";
 static phx_ui_state_t current_ui_state = PHX_UI_BOOT;
 static phx_cmenu_t s_menu;
 static phx_a11y_t s_a11y;
 static phx_run_workflow_t s_workflow;
+static phx_results_view_t s_results;
 
 static int64_t uptime_ms(void) {
     return esp_timer_get_time() / 1000;
@@ -59,6 +62,7 @@ static const char *menu_label_for_id(uint8_t id) {
         case 3: return phx_i18n_get(PHX_STR_MENU_STATUS);
         case 4: return phx_i18n_get(PHX_STR_MENU_SETTINGS);
         case 5: return "Timer";
+        case 6: return "Results";
         default: return "Menu";
     }
 }
@@ -70,6 +74,7 @@ static const char *menu_action_for_id(uint8_t id) {
         case 3: return PHX_UI_ACTION_STATUS;
         case 4: return PHX_UI_ACTION_SETTINGS;
         case 5: return PHX_UI_ACTION_TIMER_STATUS;
+        case 6: return PHX_UI_ACTION_RESULTS;
         default: return "";
     }
 }
@@ -98,6 +103,9 @@ static void send_reader_ui_action(uint8_t item_id) {
 static void menu_action(uint8_t item_id, void *user) {
     (void)user;
     const char *label = menu_label_for_id(item_id);
+    if (item_id != 6) {
+        phx_results_view_clear(&s_results);
+    }
     send_reader_ui_action(item_id);
     json_event("UI_ACTION", label);
     phx_a11y_confirm(&s_a11y, label);
@@ -191,11 +199,16 @@ static void ui_interaction_init(void) {
         .id = 5, .label = "Timer", .icon = -1, .enabled = true,
         .on_select = menu_action, .user = NULL,
     };
+    phx_cmenu_item_t results = {
+        .id = 6, .label = "Results", .icon = -1, .enabled = true,
+        .on_select = menu_action, .user = NULL,
+    };
     phx_cmenu_add(&s_menu, &start);
     phx_cmenu_add(&s_menu, &calibrate);
     phx_cmenu_add(&s_menu, &status);
     phx_cmenu_add(&s_menu, &settings);
     phx_cmenu_add(&s_menu, &timer);
+    phx_cmenu_add(&s_menu, &results);
 
     phx_touch_router_init(800, 70);
     phx_touch_router_set_callback(ui_touch_event, NULL);
@@ -347,6 +360,14 @@ static void handle_reader_line(char *line) {
         return;
     }
 
+    if (phx_results_view_apply_reader_line(&s_results, line)) {
+        const char *mode = phx_results_view_mode_str(s_results.mode);
+        phx_a11y_on_focus(&s_a11y,
+                          s_results.mode == PHX_RESULTS_VIEW_DETAIL ? "Result" : "Results");
+        json_event("RESULT_VIEW", mode);
+        return;
+    }
+
     if (strstr(line, "\"op\":\"set_locale\"") != NULL) {
         char locale[12];
         if (json_get_short_string(line, "locale", locale, sizeof(locale))) {
@@ -390,7 +411,7 @@ static void handle_reader_line(char *line) {
 }
 
 static void reader_line_feed_byte(uint8_t byte, char *line, size_t *pos) {
-    if (byte == '\n' || *pos >= 159) {
+    if (byte == '\n' || *pos >= PHX_DISPLAY_READER_LINE_MAX - 1u) {
         line[*pos] = 0;
         handle_reader_line(line);
         *pos = 0;
@@ -402,7 +423,7 @@ static void reader_line_feed_byte(uint8_t byte, char *line, size_t *pos) {
 static void reader_uart_task(void *arg) {
     (void)arg;
     uint8_t byte;
-    char line[160];
+    char line[PHX_DISPLAY_READER_LINE_MAX];
     size_t pos = 0;
     bool ota_stream = false;
     uint8_t magic_buf[4];
@@ -482,7 +503,11 @@ static void ui_render_task(void *arg) {
         if (s_framebuffer) {
             phx_ui_state_t ui_state = phx_ui_state_from_str(current_state);
             phx_ui_render(ui_state, s_framebuffer, tick);
-            phx_ui_render_circular_menu(&s_menu, s_framebuffer);
+            if (phx_results_view_visible(&s_results)) {
+                phx_ui_render_results_view(&s_results, s_framebuffer);
+            } else {
+                phx_ui_render_circular_menu(&s_menu, s_framebuffer);
+            }
             if (s_workflow.timer_visible) {
                 phx_ui_render_timer_overlay(s_framebuffer,
                                             s_workflow.timer_remaining_ms,
@@ -549,6 +574,7 @@ void app_main(void) {
     configure_reader_uart();
     ESP_ERROR_CHECK(phx_display_ota_init());
     phx_run_workflow_init(&s_workflow);
+    phx_results_view_init(&s_results);
     ui_interaction_init();
 
     /* Display driver init. GPIOs are placeholders for the eventual

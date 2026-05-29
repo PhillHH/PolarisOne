@@ -71,6 +71,8 @@ static phx_timer_t       s_incubation_timer;
 static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
 
 static void make_timer_status_result(char *buf, size_t cap);
+static void display_send_result_detail(const phx_result_record_t *rec);
+static void display_send_results_list_page(uint16_t page);
 
 static void power_apply_backend(phx_power_mode_t mode, void *user) {
     (void)user;
@@ -704,6 +706,7 @@ static void run_measurement_task(void *arg) {
                  s_run_ctx.patient_number);
     }
     uint32_t result_record_id = phx_results_add(&stored_result);
+    stored_result.record_id = result_record_id;
 
     measurement_busy = false;
     phx_power_set_measurement_active(false);
@@ -717,6 +720,7 @@ static void run_measurement_task(void *arg) {
                          qc.flags, "QC FAIL: result not reportable");
     }
     display_set_state(PHX_DISPLAY_STATE_DONE);
+    display_send_result_detail(&stored_result);
     printf("{\"device\":\"reader\",\"event\":\"%s\","
            "\"acquisition\":{\"source\":\"%s\",\"ok\":%s,\"cameraAttempts\":%u,"
            "\"mean\":%.3f,\"stddev\":%.3f},"
@@ -1585,6 +1589,103 @@ static bool append_json(char *buf, size_t cap, size_t *pos, const char *fmt, ...
     }
     *pos += (size_t)n;
     return true;
+}
+
+static void display_send_result_detail(const phx_result_record_t *rec) {
+    if (!rec) return;
+
+    char assay[PHX_RESULTS_ASSAY_LEN * 2 + 2];
+    char unit[PHX_RESULTS_UNIT_LEN * 2 + 2];
+    char qc[PHX_RESULTS_QC_LEN * 2 + 2];
+    char status[PHX_RESULTS_STATUS_LEN * 2 + 2];
+    char severity[PHX_RESULTS_STATUS_LEN * 2 + 2];
+    char label[PHX_RESULTS_LABEL_LEN * 2 + 2];
+    char range[PHX_RESULTS_RANGE_LEN * 2 + 2];
+    json_escape_value(rec->assay_code, assay, sizeof(assay));
+    json_escape_value(rec->unit, unit, sizeof(unit));
+    json_escape_value(rec->qc_verdict, qc, sizeof(qc));
+    json_escape_value(rec->interpretation_status, status, sizeof(status));
+    json_escape_value(rec->interpretation_severity, severity, sizeof(severity));
+    json_escape_value(rec->interpretation_label, label, sizeof(label));
+    json_escape_value(rec->reference_range, range, sizeof(range));
+
+    char line[512];
+    int n = snprintf(line, sizeof(line),
+                     "{\"op\":\"" PHX_DISPLAY_OP_RESULT_DETAIL "\","
+                     "\"recordId\":%u,\"assay\":\"%s\",\"value\":%.3f,"
+                     "\"unit\":\"%s\",\"qc\":\"%s\",\"status\":\"%s\","
+                     "\"severity\":\"%s\",\"label\":\"%s\","
+                     "\"referenceRange\":\"%s\",\"reportable\":%s}",
+                     (unsigned)rec->record_id,
+                     assay,
+                     (double)rec->value,
+                     unit,
+                     qc,
+                     status,
+                     severity,
+                     label,
+                     range,
+                     rec->reportable ? "true" : "false");
+    if (n > 0 && n < (int)sizeof(line)) {
+        display_send_line(line);
+    }
+}
+
+static void display_send_results_list_page(uint16_t page) {
+    phx_result_record_t records[4];
+    uint16_t total_pages = 1;
+    uint16_t written = phx_results_page(page,
+                                        (uint16_t)(sizeof(records) / sizeof(records[0])),
+                                        records,
+                                        (uint16_t)(sizeof(records) / sizeof(records[0])),
+                                        &total_pages);
+    char line[896];
+    size_t pos = 0;
+    bool ok = append_json(line, sizeof(line), &pos,
+                          "{\"op\":\"" PHX_DISPLAY_OP_RESULTS_LIST "\","
+                          "\"count\":%u,\"page\":%u,\"totalPages\":%u",
+                          (unsigned)phx_results_count(),
+                          (unsigned)page,
+                          (unsigned)total_pages);
+
+    for (uint16_t i = 0; ok && i < written; ++i) {
+        char assay[PHX_RESULTS_ASSAY_LEN * 2 + 2];
+        char unit[PHX_RESULTS_UNIT_LEN * 2 + 2];
+        char qc[PHX_RESULTS_QC_LEN * 2 + 2];
+        char severity[PHX_RESULTS_STATUS_LEN * 2 + 2];
+        char label[PHX_RESULTS_LABEL_LEN * 2 + 2];
+        json_escape_value(records[i].assay_code, assay, sizeof(assay));
+        json_escape_value(records[i].unit, unit, sizeof(unit));
+        json_escape_value(records[i].qc_verdict, qc, sizeof(qc));
+        json_escape_value(records[i].interpretation_severity, severity, sizeof(severity));
+        json_escape_value(records[i].interpretation_label, label, sizeof(label));
+        ok = append_json(line, sizeof(line), &pos,
+                         ",\"r%uId\":%u,\"r%uAssay\":\"%s\","
+                         "\"r%uValue\":%.3f,\"r%uUnit\":\"%s\","
+                         "\"r%uQc\":\"%s\",\"r%uSeverity\":\"%s\","
+                         "\"r%uLabel\":\"%s\",\"r%uReportable\":%s",
+                         (unsigned)i,
+                         (unsigned)records[i].record_id,
+                         (unsigned)i,
+                         assay,
+                         (unsigned)i,
+                         (double)records[i].value,
+                         (unsigned)i,
+                         unit,
+                         (unsigned)i,
+                         qc,
+                         (unsigned)i,
+                         severity,
+                         (unsigned)i,
+                         label,
+                         (unsigned)i,
+                         records[i].reportable ? "true" : "false");
+    }
+
+    ok = ok && append_json(line, sizeof(line), &pos, "}");
+    if (ok) {
+        display_send_line(line);
+    }
 }
 
 static void make_results_list_result(const phx_request_t *req, char *buf, size_t cap) {
@@ -2593,7 +2694,7 @@ static void handle_host_command(char *line) {
     if (strcmp(line, PHX_CMD_HELLO) == 0) {
         json_event(PHX_EVT_BOOT, "phoenix_reader clean-room firmware " PHX_PROTO_VERSION);
     } else if (strcmp(line, PHX_CMD_HELP) == 0) {
-        puts("{\"commands\":[\"HELLO\",\"HELP\",\"STATUS\",\"SELFTEST\",\"BATTERY\",\"CALIBRATE\",\"CAPTURE\",\"MEASURE\",\"NFC_READ\",\"LED_TEST\",\"PING_DISPLAY\",\"DISPLAY_IDLE\",\"DISPLAY_BUSY\",\"DISPLAY_UI_STATUS\",\"DISPLAY_UI_SETTINGS\",\"DISPLAY_UI_CALIBRATE\",\"DISPLAY_UI_MEASURE\"]}");
+        puts("{\"commands\":[\"HELLO\",\"HELP\",\"STATUS\",\"SELFTEST\",\"BATTERY\",\"CALIBRATE\",\"CAPTURE\",\"MEASURE\",\"NFC_READ\",\"LED_TEST\",\"PING_DISPLAY\",\"DISPLAY_IDLE\",\"DISPLAY_BUSY\",\"DISPLAY_UI_STATUS\",\"DISPLAY_UI_SETTINGS\",\"DISPLAY_UI_CALIBRATE\",\"DISPLAY_UI_MEASURE\",\"DISPLAY_UI_RESULTS\",\"DISPLAY_UI_TIMER_STATUS\",\"DISPLAY_UI_TIMER_START\",\"DISPLAY_UI_TIMER_STOP\"]}");
     } else if (strcmp(line, PHX_CMD_STATUS) == 0) {
         print_status_json();
     } else if (strcmp(line, PHX_CMD_SELFTEST) == 0) {
@@ -2680,6 +2781,8 @@ static void handle_host_command(char *line) {
         handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_CALIBRATE "\"}");
     } else if (strcmp(line, PHX_CMD_DISPLAY_UI_MEASURE) == 0) {
         handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_MEASURE "\"}");
+    } else if (strcmp(line, PHX_CMD_DISPLAY_UI_RESULTS) == 0) {
+        handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_RESULTS "\"}");
     } else if (strcmp(line, PHX_CMD_DISPLAY_UI_TIMER_STATUS) == 0) {
         handle_display_ui_action("{\"op\":\"" PHX_DISPLAY_OP_UI_ACTION "\",\"action\":\"" PHX_UI_ACTION_TIMER_STATUS "\"}");
     } else if (strcmp(line, PHX_CMD_DISPLAY_UI_TIMER_START) == 0) {
@@ -2742,6 +2845,17 @@ static void handle_display_ui_action(const char *line) {
         fflush(stdout);
         display_send_timer_status();
         display_send_ui_ack(PHX_UI_ACTION_TIMER_STATUS, true, "timer_status_emitted");
+        return;
+    }
+
+    if (json_has_action(line, PHX_UI_ACTION_RESULTS)) {
+        display_send_results_list_page(0);
+        printf("{\"device\":\"reader\",\"event\":\"DISPLAY_UI_RESULTS\","
+               "\"count\":%u,\"uptime_ms\":%lld}\n",
+               (unsigned)phx_results_count(),
+               (long long)uptime_ms());
+        fflush(stdout);
+        display_send_ui_ack(PHX_UI_ACTION_RESULTS, true, "results_emitted");
         return;
     }
 

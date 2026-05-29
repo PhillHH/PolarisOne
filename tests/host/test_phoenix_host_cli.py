@@ -70,6 +70,9 @@ def test_low_level_display_timer() -> None:
     proc = run_cli("--dry-run", "display-ui-timer-status")
     expect(proc.stdout.strip() == "DISPLAY_UI_TIMER_STATUS", "low-level timer status")
 
+    proc = run_cli("--dry-run", "display-ui-results")
+    expect(proc.stdout.strip() == "DISPLAY_UI_RESULTS", "low-level results view")
+
 
 def test_results_list_and_get() -> None:
     proc = run_cli(
