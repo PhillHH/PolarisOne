@@ -165,6 +165,10 @@ run_c qc_validity -I"$RM" \
     "$H/test_qc_validity.c" \
     "$RM/phx_qc_validity.c"
 
+run_c thermal_chamber -I"$RM" \
+    "$H/test_thermal_chamber.c" \
+    "$RM/phx_thermal_chamber.c" -lm
+
 run_c power -I"$RM" \
     "$H/test_power.c" \
     "$RM/phx_power.c" -lm

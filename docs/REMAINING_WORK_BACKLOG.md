@@ -3,7 +3,7 @@
 **Date:** 2026-05-29 · supersedes the "remaining 30%" section of
 `PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116...C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **42/42 host suites green**; reader `idf.py`
+snapshot). Current host status: **44/44 host suites green**; reader `idf.py`
 build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
@@ -35,6 +35,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A16 | **Median-baseline + 1st-derivative peak extractor** (sliding median win=15 → zero-crossing peak → boundary expansion to baseline → height/integral/width), matching the original device's actual peak method (deterministic; complements Gaussian deconv) | `phx_measurement` | M | ★★ (Nova mining; touches Codex measurement — coordinate) |
 | A17 | **Per-channel linear colour calibration with R² acceptance gate (~>98%)** — offset/slope per channel from the 11-patch chart (`x,y,w,h,r,g,b`), not a 3×3 matrix; this is what the factory tool's `Main diagonal`/`R^2` log actually does | `phx_color_chart` | M | ★★ (Nova mining; touches Codex/color path — coordinate) |
 | A18 | **DONE in C-137:** 2-point linear runtime quantitation mode (slope/offset from low/high QC anchors, clamp ≥0) + selectable `phx_quant_mode_t {5PL_RAW, 5PL_ADAPTIVE, LINEAR_2POINT}`; new pure module + host tests | `phx_linear_quant` (new) | S | ★★ (Nova mining) |
+| A19 | **DONE in C-144:** heated cartridge-channel control policy for a future 40 C adapter/measurement chamber: PREHEAT/STABILIZING/READY/HOLDING/FAULT, proportional heater duty, chamber + safety sensor fail-closed gates, hard overtemperature and preheat-timeout latch | `phx_thermal_chamber` | S | ★★ heated-adapter foundation |
 
 \* A10 effort is small *once a real DX Studio project export is available*.
 A16–A18 are net-new items distilled from the Nova/Gemini design chat (see the
@@ -68,6 +69,7 @@ golden vectors (A10).)
 | B8 | Activate **16 MB `partitions_production.csv`** + the SD-card bulk-storage tier on-target |
 | B9 | **Bench calibration**: chart capture → solve `x_bias/y_bias/scale_factor` + color matrix + per-channel temp; persist per-unit |
 | B10 | **Factory QC jig + tool** implementing the 13-step procedure (mirrors C-119/C-121) for production — *software workflow `phx_factory_qc` done in C-138; the physical jig + real per-step probes + host driver/report remain hardware-gated* |
+| B11 | **Heated cartridge channel hardware**: heater foil/PTC, MOSFET/PWM driver, chamber NTC + safety NTC near battery/electronics, thermal isolation from camera/display/battery, bench thermal profile. Firmware policy landed in C-144; real backend and enclosure validation remain hardware-gated |
 
 ## C. Validation & regulatory
 

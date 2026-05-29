@@ -95,6 +95,7 @@ optical and digital domains.
 | Status ring (12 LEDs full white) | 200 mA | 720 mA |
 | Camera streaming | 60 mA | 120 mA |
 | Measurement LEDs (one channel max) | 20 mA | 200 mA |
+| Heated cartridge channel (optional) | TBD | TBD |
 | NFC field on (PN5180) | 80 mA | 250 mA |
 | WiFi TX | — | 350 mA |
 | **Total typical** | ~700 mA @ 3.7 V | |
@@ -105,6 +106,9 @@ optical and digital domains.
 To be defined per A-01 panel choice. Constraints:
 
 - Cartridge slot with mechanical latch.
+- Optional heated cartridge channel: heat the adapter/reaction zone only, not
+  the whole device interior. Thermal isolation from the battery, camera and
+  display is mandatory.
 - USB-C side port.
 - Status ring visible through clear annular bezel.
 - Side button: power / wake / context.
@@ -118,6 +122,9 @@ To be defined per A-01 panel choice. Constraints:
 - LED illumination: white + red + green + blue + UV (5 channels).
 - Optical baffles between LEDs and camera path to avoid stray light.
 - Replaceable color-chart adapter for calibration.
+- Optional heated adapter/chamber target: 40 °C controlled at the cartridge
+  channel. Requires a chamber NTC and a second safety NTC near the
+  electronics/battery zone; firmware policy is `phx_thermal_chamber`.
 
 ## 7. Safety Compliance Targets
 
@@ -151,6 +158,8 @@ remaining items need physical parts / layout.
 - [x] Charger — **BQ24296M** (brief §10.1)
 - [x] Status ring — **WS2812B-2020 ×12** (brief §10.4)
 - [x] USB / power tree — USB-C sink + BQ24296 path + 3V3 buck + load switch (brief §10.6)
+- [~] Heated cartridge channel — firmware policy done in C-144; needs heater
+      foil/PTC, MOSFET/PWM, chamber NTC, safety NTC, thermal bench validation
 - [ ] PCB layer count + manufacturer
 - [ ] Final enclosure CAD
 - [ ] EMC pre-scan results
