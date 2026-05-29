@@ -1,14 +1,14 @@
 # Polaris One — Remaining-Work Backlog ("was noch zu tun ist")
 
 **Date:** 2026-05-29 · supersedes the "remaining 30%" section of
-`PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116…C-121, the
+`PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116...C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **37/37 host suites green**; reader `idf.py`
+snapshot). Current host status: **38/38 host suites green**; reader `idf.py`
 build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
-Three buckets: **A = software we can do now** (host-testable, no PCB) ·
-**B = hardware-gated** (needs the board/parts) · **C = validation & regulatory**.
+Three buckets: **A = software we can do now** (host-testable, no PCB) -
+**B = hardware-gated** (needs the board/parts) - **C = validation & regulatory**.
 Effort: S = hours, M = 1–3 days, L = a week+.
 
 ---
@@ -30,19 +30,21 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A11 | **DONE in C-132:** Legacy Care numeric → Polaris error mapping + compat aliases in `error.compat` | protocol/errors | S | ★ |
 | A12 | **DONE in C-127:** multi-strip result ordering & validation — new pure `phx_result_order` (controls-first per strip, count = controls+assays, fail on invalid control / missing test) + host tests | `phx_result_order` (new) | S | ★★ |
 | A13 | **DONE in C-129:** LED indication state names (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states with host tests | `phx_led` | S | ★ |
-| A14 | **SD/FAT bulk-storage tier** design (raw images + audit), host-stubbed behind a backend iface | new store backend | M | ★★ (real benefit on HW) |
-| A15 | **GPIO-2 conflict resolution proposal** (status-LED vs camera/RGB data line) in the pinmap | docs/pinmap | S | ★★ blocks PCB |
+| A14 | **DONE in C-136:** SD/FAT bulk-storage tier design (raw images + audit/logs), bounded RAM fallback + FAT backend behind a backend iface | `phx_bulk_store` | M | ★★ (real benefit on HW) |
+| A15 | **DONE in C-134:** GPIO-2 conflict resolved (GPIO 2 = camera/RGB data line; reader status LED -> GPIO 47, display status LED -> GPIO 44) | docs/pinmap | S | ★★ unblocks PCB |
 
 \* A10 effort is small *once a real DX Studio project export is available*.
 
-**Recommended near-term order (software-now):** A14 → A4 → A15.
-(A5 is landed; defer the large 2D-decode A4 until storage/pinmap work is settled.)
+**Recommended near-term order (software-now):** A4 -> A10 -> factory/periodic QC
+software mode from `READER_QC_KIWA_STEP_REVIEW.md`.
+(A5, A14 and A15 are landed; the next software gap with high DX365 parity value
+is barcode/UDI decode plus real Studio-export golden vectors.)
 
 ## B. Hardware-gated — needs the PCB / parts
 
 | # | Item |
 |---|---|
-| B1 | **A-01/A-02/A-03 sign-off** (ST7701S 480×480 / OV9281 / ST25R3916) + **resolve the GPIO-2 conflict** before routing the data bus |
+| B1 | **A-01/A-02/A-03 sign-off** (ST7701S 480×480 / OV9281 / ST25R3916) + confirm the C-134 final pinout before routing the data bus |
 | B2 | **Real OV9281 LCD_CAM DVP capture backend** — replace the synthetic frame (the single biggest "proof" gap) |
 | B3 | **Illumination**: RGBW status ring **+ UV-fluorescence high/low channels**, constant-current drivers, deterministic pulse timing |
 | B4 | **Real NFC frontend** (ST25R3916) driver + tag capacity/clear policy |
