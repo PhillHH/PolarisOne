@@ -52,6 +52,7 @@ idf_component_register(
         "drivers/phx_nfc.c"
         "metadata/phx_cartridge_metadata.c"
         "metadata/phx_identity.c"
+        "metadata/phx_metadata_cache.c"
         "ota/phx_ota.c"
         "ota/phx_ota_backend_idf.c"
         "ota/phx_sig_verify.c"

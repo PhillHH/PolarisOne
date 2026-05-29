@@ -81,6 +81,10 @@ matter for Polaris One:
 
 - C-139/C-140 identity parsing and Factory-QC barcode role checks align with
   the IFU's barcode/QR/Data Matrix dependency.
+- C-143 adds the LOT/REF/test metadata-cache policy: a decoded cartridge
+  identity misses into "cloud/import needed", verified metadata can populate
+  the local cache, later matching runs can proceed offline, and unsupported,
+  expired or mismatched metadata blocks measurement.
 - C-138 Factory/Periodic/Service QC workflow aligns with the IFU's one-year QC
   validity model, but the persistent QC-valid-until setting still needs to be
   wired into settings/results once the RTC policy is finalized.
@@ -90,8 +94,8 @@ matter for Polaris One:
 ## Remaining Clean-Room Work
 
 1. Add the real barcode/image-decoder bridge that feeds `phx_identity`.
-2. Add metadata cache policy keyed by LOT/REF/test identity: first run can
-   require cloud/host import; later runs can use locally stored metadata.
+2. Add runtime persistence and a real host/cloud polling client around the
+   C-143 metadata-cache policy.
 3. Add a QC-valid-until field in settings/about and advance it by one year on
    successful QC.
 4. Add timer/adapter-removal policy: adapter removed for more than 10 seconds
