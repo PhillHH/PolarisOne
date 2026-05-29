@@ -89,6 +89,10 @@ run_c temp_comp -I"$RM/measurement" \
     "$H/test_temp_comp.c" \
     "$RM/measurement/phx_temp_comp.c" -lm
 
+run_c result_order -I"$RM/measurement" \
+    "$H/test_result_order.c" \
+    "$RM/measurement/phx_result_order.c"
+
 run_c acquire -I"$RM/measurement" \
     "$H/test_acquire.c" \
     "$RM/measurement/phx_acquire.c" -lm

@@ -18,6 +18,7 @@ idf_component_register(
         "measurement/phx_qc.c"
         "measurement/phx_interpret.c"
         "measurement/phx_temp_comp.c"
+        "measurement/phx_result_order.c"
         "measurement/phx_acquire.c"
         "measurement/phx_cal_correct.c"
         "measurement/phx_deconv.c"

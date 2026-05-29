@@ -28,7 +28,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A9 | **Full test/control/div(+RGB) 5PL triplet persistence** through assay catalog + import/export | `phx_assay_catalog` | M | ★★ |
 | A10 | **Golden V4 cartridge-metadata vector** (byte-level lock) — needs one real Studio export | tests | S* | ★★ |
 | A11 | **Legacy Care numeric → Polaris error mapping** + compat aliases | protocol/errors | S | ★ |
-| A12 | **Multi-strip result-order tests** vs generated metadata (controls-first, count = controls+assays) | tests | S | ★★ |
+| A12 | **DONE in C-127:** multi-strip result ordering & validation — new pure `phx_result_order` (controls-first per strip, count = controls+assays, fail on invalid control / missing test) + host tests | `phx_result_order` (new) | S | ★★ |
 | A13 | **LED indication state names** (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states | `phx_led` | S | ★ |
 | A14 | **SD/FAT bulk-storage tier** design (raw images + audit), host-stubbed behind a backend iface | new store backend | M | ★★ (real benefit on HW) |
 | A15 | **GPIO-2 conflict resolution proposal** (status-LED vs camera/RGB data line) in the pinmap | docs/pinmap | S | ★★ blocks PCB |
