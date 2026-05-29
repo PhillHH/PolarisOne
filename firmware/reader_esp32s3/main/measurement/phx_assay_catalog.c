@@ -194,3 +194,125 @@ const char *phx_assay_intent_str(phx_assay_intent_t i) {
         default:                                 return "unknown";
     }
 }
+
+/* ===== A9: calibrated-assay model builder + full-fidelity persistence ==== */
+
+bool phx_assay_build_model(const phx_assay_calibration_t *cal,
+                           phx_assay_model_t *out) {
+    if (!cal || !out) return false;
+    memset(out, 0, sizeof(*out));
+    out->signal_type      = cal->signal_type;
+    out->signal_channel   = cal->signal_channel;
+    out->cutoff_mode      = cal->cutoff_mode;
+    out->cutoff_threshold = cal->cutoff_threshold;
+    out->low_boundary     = cal->low_boundary;
+    out->range_count      = (cal->range_count > 8) ? 8 : cal->range_count;
+    for (uint8_t i = 0; i < out->range_count; ++i) out->ranges[i] = cal->ranges[i];
+
+    out->channel_coeffs     = cal->channel_coeffs;   /* full triplet x RGB */
+    out->has_channel_coeffs = true;
+
+    /* Derive the scalar coeffs from each set's `all` channel so the scalar
+     * pipeline paths (phx_compute_signal / phx_quantify) keep working. */
+    out->test_coeff       = cal->channel_coeffs.test.all;
+    out->control_coeff    = cal->channel_coeffs.control.all;
+    out->div_coeff        = cal->channel_coeffs.div.all;
+    out->has_control_coeff = cal->channel_coeffs.control.has_all;
+    out->has_div_coeff     = cal->channel_coeffs.div.has_all;
+    out->has_cal_correction = false;   /* device/assay correction is a separate stage */
+    return true;
+}
+
+/* ---- little-endian pack/unpack helpers ---- */
+static void put_u8(uint8_t **p, uint8_t v)       { (*p)[0] = v; *p += 1; }
+static uint8_t rd_u8(const uint8_t **p)          { uint8_t v = (*p)[0]; *p += 1; return v; }
+static void put_f32(uint8_t **p, float v)        { memcpy(*p, &v, 4); *p += 4; }
+static float rd_f32(const uint8_t **p)           { float v; memcpy(&v, *p, 4); *p += 4; return v; }
+
+static void put_coeff(uint8_t **p, const phx_5pl_coeff_t *c) {
+    put_f32(p, c->a); put_f32(p, c->b); put_f32(p, c->c); put_f32(p, c->d); put_f32(p, c->g);
+}
+static void rd_coeff(const uint8_t **p, phx_5pl_coeff_t *c) {
+    c->a = rd_f32(p); c->b = rd_f32(p); c->c = rd_f32(p); c->d = rd_f32(p); c->g = rd_f32(p);
+}
+static void put_set(uint8_t **p, const phx_5pl_channel_set_t *s) {
+    uint8_t flags = (uint8_t)((s->has_all   ? 1 : 0) | (s->has_red  ? 2 : 0) |
+                              (s->has_green ? 4 : 0) | (s->has_blue ? 8 : 0));
+    put_u8(p, flags);
+    put_coeff(p, &s->all); put_coeff(p, &s->red); put_coeff(p, &s->green); put_coeff(p, &s->blue);
+}
+static void rd_set(const uint8_t **p, phx_5pl_channel_set_t *s) {
+    uint8_t f = rd_u8(p);
+    s->has_all = (f & 1) != 0; s->has_red = (f & 2) != 0;
+    s->has_green = (f & 4) != 0; s->has_blue = (f & 8) != 0;
+    rd_coeff(p, &s->all); rd_coeff(p, &s->red); rd_coeff(p, &s->green); rd_coeff(p, &s->blue);
+}
+
+/* fixed sizes: header(1+3+8+1) + code+unit(32) = 45; ranges rc*7; 4 sets*81 = 324 */
+static int packed_size(uint8_t range_count) {
+    return 45 + 7 * (int)range_count + 324;
+}
+
+int phx_assay_calibration_pack(const phx_assay_calibration_t *cal,
+                               uint8_t *buf, int cap) {
+    if (!cal || !buf) return -1;
+    uint8_t rc = (cal->range_count > 8) ? 8 : cal->range_count;
+    int need = packed_size(rc);
+    if (cap < need) return -1;
+
+    uint8_t *p = buf;
+    put_u8(&p, PHX_ASSAY_CAL_VERSION);
+    put_u8(&p, (uint8_t)cal->signal_type);
+    put_u8(&p, (uint8_t)cal->signal_channel);
+    put_u8(&p, (uint8_t)cal->cutoff_mode);
+    put_f32(&p, cal->cutoff_threshold);
+    put_f32(&p, cal->low_boundary);
+    put_u8(&p, rc);
+    memcpy(p, cal->code, PHX_ASSAY_CODE_MAX_LEN); p += PHX_ASSAY_CODE_MAX_LEN;
+    memcpy(p, cal->unit, PHX_ASSAY_UNIT_MAX_LEN); p += PHX_ASSAY_UNIT_MAX_LEN;
+    for (uint8_t i = 0; i < rc; ++i) {
+        put_f32(&p, cal->ranges[i].high_boundary);
+        put_u8(&p, cal->ranges[i].result_code);
+        put_u8(&p, cal->ranges[i].is_normal ? 1 : 0);
+        put_u8(&p, cal->ranges[i].hide_concentration ? 1 : 0);
+    }
+    put_set(&p, &cal->channel_coeffs.test);
+    put_set(&p, &cal->channel_coeffs.control);
+    put_set(&p, &cal->channel_coeffs.div);
+    put_set(&p, &cal->channel_coeffs.blank_div);
+    return (int)(p - buf);
+}
+
+bool phx_assay_calibration_unpack(const uint8_t *buf, int len,
+                                  phx_assay_calibration_t *out) {
+    if (!buf || !out || len < packed_size(0)) return false;
+    const uint8_t *p = buf;
+    if (rd_u8(&p) != PHX_ASSAY_CAL_VERSION) return false;
+
+    memset(out, 0, sizeof(*out));
+    out->signal_type      = (phx_signal_type_t)rd_u8(&p);
+    out->signal_channel   = (phx_signal_channel_t)rd_u8(&p);
+    out->cutoff_mode      = (phx_cutoff_mode_t)rd_u8(&p);
+    out->cutoff_threshold = rd_f32(&p);
+    out->low_boundary     = rd_f32(&p);
+    uint8_t rc = rd_u8(&p);
+    if (rc > 8 || len < packed_size(rc)) return false;
+
+    memcpy(out->code, p, PHX_ASSAY_CODE_MAX_LEN); p += PHX_ASSAY_CODE_MAX_LEN;
+    out->code[PHX_ASSAY_CODE_MAX_LEN - 1] = '\0';
+    memcpy(out->unit, p, PHX_ASSAY_UNIT_MAX_LEN); p += PHX_ASSAY_UNIT_MAX_LEN;
+    out->unit[PHX_ASSAY_UNIT_MAX_LEN - 1] = '\0';
+
+    out->range_count = rc;
+    for (uint8_t i = 0; i < rc; ++i) {
+        out->ranges[i].high_boundary      = rd_f32(&p);
+        out->ranges[i].result_code        = rd_u8(&p);
+        out->ranges[i].is_normal          = rd_u8(&p) != 0;
+        out->ranges[i].hide_concentration = rd_u8(&p) != 0;
+    }
+    rd_set(&p, &out->channel_coeffs.test);
+    rd_set(&p, &out->channel_coeffs.control);
+    rd_set(&p, &out->channel_coeffs.div);
+    rd_set(&p, &out->channel_coeffs.blank_div);
+    return true;
+}
