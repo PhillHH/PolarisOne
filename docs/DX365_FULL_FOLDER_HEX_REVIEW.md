@@ -262,3 +262,51 @@ The most likely outcome is:
 - Production/medical device: only after independent validation, certification,
   QMS records, and clinical/performance evidence for the Phoenix device itself.
 
+
+---
+
+## Re-check 2026-05-29 (firmware updates revisited)
+
+Re-scanned `01_IGLOO_FIRMWARE/` and `13_ORIGINAL_INSTALLER_BACKUP/` (read-only).
+
+**Inventory confirmed, nothing newer.** 13 S3 update TARs (1.7.29, 1.7.43,
+1.8.16, 1.8.17, 1.8.23, 1.8.37, 1.8.60, 1.8.66, 1.8.68, 1.8.77, 1.8.91,
+1.8.100) + one legacy F4 (1.7.32). Latest remains **v1.8.100**. The
+`v1.8.25` unpacked image still has no matching original TAR.
+
+**Real flash partition table** (from `v1.8.100/esp32_table.raw`, labels only):
+`otadata · phy_init · factory · store · store1 · coredump · reserved`.
+→ The device persists data in dedicated **`store` / `store1`** partitions
+(not a single default `nvs`). This is the ground truth for the Polaris One
+production partition design (answers the storage-layout question): a
+dedicated data/store area + a backup, plus coredump + reserved, on a 16 MB
+budget. (No `ota_0/ota_1` — the updater is the custom component-CRC scheme
+below, applied to the `factory` slot.)
+
+**OTA manifest schema** (`v1.8.100/manifest.bin`, structure only — NOT copied):
+package UUID, "compatible hardware versions" list, firmware/esp32/bootloader
+versions, a "user agreement changed" flag + agreement URL, and per-component
+CRCs (Firmware / esp32_factory / esp32_bootloader / esp32_table).
+→ Requirement evidence for Polaris One OTA: carry a **compatible-hardware
+list** + a **user-agreement-change** signal. (Polaris One already exceeds
+this with per-component SHA-256 + ECDSA-P256 signatures instead of plain
+CRC.) **Clean-room caution:** the original's agreement/cloud URL
+(`dx365.world`) is proprietary and must NOT appear in Polaris One.
+
+**Capability evidence → two genuine Polaris One gaps (requirements):**
+1. **Temperature in measurement/calibration.** Strings show cartridge / tube /
+   adapter temperature readings and `AssayV4 ... exposition=%u temperature=%u`,
+   `CalibrationV4 exposition=%u temperature=%u`. The original carries
+   **exposure + temperature** in the assay/calibration record and does
+   temperature-aware calibration. Polaris One's assay/calibration model does
+   not yet carry exposure/temperature — candidate requirement.
+2. **DataMatrix / barcode optical decode.** Strings `PbDataMatrixGroupCommand`,
+   `BarCodeFacade bar(image)` → the original reads a DataMatrix/barcode from
+   the camera image (cartridge/lot id), complementing NFC. Polaris One has NFC
+   metadata only — candidate requirement (optical cartridge-id fallback).
+
+**Correction to an earlier hunch:** the "hook" strings are
+`MAX_DSLP_HOOKS` (deep-sleep callback hooks), NOT a high-dose/prozone hook
+feature. No prozone-handling evidence was found in the firmware strings;
+prozone remains an analytical-validation item (ANALYTICAL_PERFORMANCE_PLAN
+§3.8), not an observed firmware feature.
