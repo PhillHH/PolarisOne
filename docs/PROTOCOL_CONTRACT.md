@@ -198,12 +198,30 @@ Use stable Phoenix error codes even if compatibility aliases are added:
 - `TIMEOUT`: command accepted but async completion did not arrive.
 - `IO_ERROR`: storage, USB, UART, NFC, or camera transfer failed.
 - `NO_CARTRIDGE`: cartridge-dependent command without cartridge present.
+- `CARTRIDGE_UNSUPPORTED`: cartridge metadata format/version is unsupported.
+- `CARTRIDGE_EXPIRED`: cartridge metadata is valid but past expiry.
+- `CARTRIDGE_MISMATCH`: run is trying to continue with a different cartridge.
 - `CALIBRATION_MISSING`: measurement requested without calibration.
 - `CALIBRATION_INVALID`: calibration values fail sanity checks.
 - `IMAGE_FAILED`: capture, crop, or processing failed.
 - `CONTROL_FAILED`: measurement control marker failed.
 - `UPDATE_INVALID`: update manifest/image verification failed.
 - `UPDATE_FAILED`: install or reboot verification failed.
+
+Compatibility note: Phoenix may include optional
+`error.compat.legacyCode`, `error.compat.legacyAlias`, and
+`error.compat.legacyReason` for host adapters that still understand observed
+Care numeric errors. The primary `error.code` remains the stable Phoenix code.
+Observed mappings implemented in C-132:
+
+| Legacy input | Phoenix `error.code` | Reason |
+|---|---|---|
+| `771`, `unsupportedLftInfoVersion` | `CARTRIDGE_UNSUPPORTED` | unsupported cartridge metadata version |
+| `13059`, `nfcReadTimeout` | `TIMEOUT` | NFC read timed out |
+| `1538`, `1540`, `1541`, `1542`, `cartridgeCannotReadData` | `IO_ERROR` | cartridge data could not be read |
+| `10101`, `cartridgeExpired` | `CARTRIDGE_EXPIRED` | cartridge expired |
+| `measurementAnotherCartridge` | `CARTRIDGE_MISMATCH` | run continued with another cartridge |
+| `noControlLineFound` | `CONTROL_FAILED` | control marker/line missing |
 
 ## Measurement Payload Shape
 

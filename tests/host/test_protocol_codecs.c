@@ -2,6 +2,8 @@
 #include <string.h>
 
 #include "phoenix_envelope.h"
+#include "phoenix_error_compat.h"
+#include "phoenix_protocol.h"
 #include "phx_cartridge_metadata.h"
 
 static int failures;
@@ -31,6 +33,39 @@ static void test_envelope(void) {
     expect_true(strstr(out, "\"reqId\":\"r\\\"2\"") != NULL, "envelope escape req id");
     expect_true(strstr(out, "BAD\\\\CODE") != NULL, "envelope escape code");
     expect_true(strstr(out, "bad\\nmessage") != NULL, "envelope escape message");
+
+    n = phx_envelope_emit_error(out, sizeof(out),
+                                "r3", "771", "unsupported metadata",
+                                "dev1", "reader");
+    expect_true(n > 0, "envelope emit compat error return");
+    expect_true(strstr(out, "\"code\":\"CARTRIDGE_UNSUPPORTED\"") != NULL,
+                "legacy numeric maps to stable error");
+    expect_true(strstr(out, "\"legacyCode\":771") != NULL,
+                "legacy numeric emitted as compatibility metadata");
+    expect_true(strstr(out, "\"legacyAlias\":\"unsupportedLftInfoVersion\"") != NULL,
+                "legacy alias emitted as compatibility metadata");
+}
+
+static void test_error_compat(void) {
+    const phx_error_compat_t *m = phx_error_compat_lookup("13059");
+    expect_true(m && strcmp(m->phoenix_code, PHX_ERR_TIMEOUT) == 0,
+                "legacy NFC timeout maps to TIMEOUT");
+    expect_true(m && m->legacy_code == 13059, "legacy NFC timeout code retained");
+
+    m = phx_error_compat_lookup("cartridgeCannotReadData");
+    expect_true(m && strcmp(m->phoenix_code, PHX_ERR_IO_ERROR) == 0,
+                "legacy cartridge read alias maps to IO_ERROR");
+
+    m = phx_error_compat_lookup("cartridgeExpired");
+    expect_true(m && strcmp(m->phoenix_code, PHX_ERR_CARTRIDGE_EXPIRED) == 0,
+                "legacy cartridge expired alias maps to stable cartridge error");
+
+    expect_true(strcmp(phx_error_stable_code("noControlLineFound"),
+                       PHX_ERR_CONTROL_FAILED) == 0,
+                "legacy no-control alias maps to CONTROL_FAILED");
+    expect_true(strcmp(phx_error_stable_code("SOME_NEW_ERROR"),
+                       "SOME_NEW_ERROR") == 0,
+                "unknown errors pass through unchanged");
 }
 
 static void test_cartridge_metadata(void) {
@@ -152,6 +187,7 @@ static void test_cartridge_metadata(void) {
 
 int main(void) {
     test_envelope();
+    test_error_compat();
     test_cartridge_metadata();
     if (failures) {
         fprintf(stderr, "%d host codec test(s) failed\n", failures);

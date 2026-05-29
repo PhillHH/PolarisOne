@@ -3,7 +3,7 @@
 **Date:** 2026-05-29 · supersedes the "remaining 30%" section of
 `PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116…C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **35/35 host suites green**; reader `idf.py`
+snapshot). Current host status: **36/36 host suites green**; reader `idf.py`
 build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
@@ -25,9 +25,9 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A6 | **DONE in C-124:** 5PL inverse out-of-range guard — return invalid when I ∉ [min(A,D),max(A,D)] | `phx_concentration` | S | ★★ safety/robustness |
 | A7 | **DONE in C-126:** interpretation alignment — status enum (NOT_VALID / VALID_RANGE / BELOW / EQUALS_LOWER_ZERO / ABOVE / CONTROL_BELOW) + +/-10% boundary band | `phx_interpret` | S–M | ★★ |
 | A8 | **DONE in C-125:** V4 codec exactness — algorithm byte RGB-channel field; cameraBrightness enums (cartridge 0x00/dipstick 0x08/dry-chem 0x10; TRF 0x01/fluo 0x02/colorimetric 0x04); marker `deviation=round(size*1.5)`, force-even | `phx_cartridge_metadata` | S | ★★ byte-compat |
-| A9 | **Full test/control/div(+RGB) 5PL triplet persistence** through assay catalog + import/export | `phx_assay_catalog` | M | ★★ |
+| A9 | **DONE in C-131:** Full test/control/div(+RGB) 5PL triplet persistence through assay catalog + import/export | `phx_assay_catalog` | M | ★★ |
 | A10 | **Golden V4 cartridge-metadata vector** (byte-level lock) — needs one real Studio export | tests | S* | ★★ |
-| A11 | **Legacy Care numeric → Polaris error mapping** + compat aliases | protocol/errors | S | ★ |
+| A11 | **DONE in C-132:** Legacy Care numeric → Polaris error mapping + compat aliases in `error.compat` | protocol/errors | S | ★ |
 | A12 | **DONE in C-127:** multi-strip result ordering & validation — new pure `phx_result_order` (controls-first per strip, count = controls+assays, fail on invalid control / missing test) + host tests | `phx_result_order` (new) | S | ★★ |
 | A13 | **DONE in C-129:** LED indication state names (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states with host tests | `phx_led` | S | ★ |
 | A14 | **SD/FAT bulk-storage tier** design (raw images + audit), host-stubbed behind a backend iface | new store backend | M | ★★ (real benefit on HW) |
@@ -35,10 +35,8 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 
 \* A10 effort is small *once a real DX Studio project export is available*.
 
-**Recommended near-term order (software-now):** A9 → A11 →
-A5 → A14 → A4 → A15.
-(Next focus: full assay-catalog/import-export persistence A9; defer the large
-2D-decode A4.)
+**Recommended near-term order (software-now):** A5 → A14 → A4 → A15.
+(Next focus: lens compensation A5; defer the large 2D-decode A4.)
 
 ## B. Hardware-gated — needs the PCB / parts
 

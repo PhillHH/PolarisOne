@@ -13,8 +13,8 @@ level**. It is not yet equivalent to a production DX365 reader on real hardware.
 
 | Area | Phoenix comparability | Reason |
 |---|---:|---|
-| Dx Studio generated data | 75-80% | Calibration geometry, 5PL policy, cartridge V4 binary layout, CRC and OTA intent are implemented or specified. Remaining work is full project import/export, coefficient triplets and golden vectors. |
-| Dx Care reader API workflow | 70-75% | Main settings, Wi-Fi, logs, NFC read/write/store/clear, RTC, OTA status/upload/apply, measurement and progress concepts exist. Remaining work is legacy error mapping, identifier-only cloud metadata cache, result-order tests and real NFC. |
+| Dx Studio generated data | 78-82% | Calibration geometry, 5PL policy, cartridge V4 binary layout, CRC, OTA intent and full RGB coefficient triplet persistence are implemented or specified. Remaining work is full host project import/export flow and golden vectors. |
+| Dx Care reader API workflow | 72-78% | Main settings, Wi-Fi, logs, NFC read/write/store/clear, RTC, OTA status/upload/apply, measurement, progress, numeric interpretation status and legacy error compatibility exist. Remaining work is identifier-only cloud metadata cache, generated multi-strip result-order exercise and real NFC. |
 | Firmware feature family match | 65-70% | Dual ESP32-S3 architecture, OV9281 direction, display target, battery, LEDs, OTA, LFT, dry chemistry, TRF, kinetic and microarray families are represented. Barcode/DataMatrix, session/file-by-type/DC config and real hardware integration are incomplete. |
 | Measurement equivalence | 55-65% | The clean-room pipeline is strong: QC gate, auto ROI, peak finding, filters, 5PL, calibration correction, deconvolution and multi-family assay modules exist. It still runs synthetic bring-up frames until real OV9281 capture, illumination and bench calibration are validated. |
 | Production / clinical equivalence | 20-30% | Requires real hardware, real cartridges, lot-specific calibration, clinical/bench validation, risk controls and locked QC limits. |
@@ -75,8 +75,8 @@ Phoenix match:
 
 Gaps:
 
-- Care-style legacy numeric errors are not yet mapped to stable Phoenix errors
-  with compatibility aliases.
+- C-132 maps observed Care-style legacy numeric errors to stable Phoenix
+  errors with optional compatibility aliases.
 - Identifier-only cartridges need a host-side metadata cache/cloud-resolution
   policy.
 - Multi-strip result ordering needs explicit host tests against generated
@@ -134,4 +134,3 @@ synthetic measurement frame with a real OV9281 capture path and then run:
 3. line/spot measurement;
 4. 5PL / cutoff / dry chemistry / microarray concentration;
 5. cartridge metadata result-order validation.
-

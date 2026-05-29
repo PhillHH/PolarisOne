@@ -51,6 +51,7 @@ idf_component_register(
         "ota/phx_ota_backend_idf.c"
         "ota/phx_sig_verify.c"
         "../../shared_protocol/phoenix_envelope.c"
+        "../../shared_protocol/phoenix_error_compat.c"
     INCLUDE_DIRS
         "."
         "measurement"

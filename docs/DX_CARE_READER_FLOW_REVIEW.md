@@ -80,7 +80,7 @@ Already present in Phoenix:
 - Measurement/concentration modules including colorimetric, dry chemistry,
   microfluidic and fluorescence-related paths.
 
-Firmware gap closed in this pass:
+Firmware gaps closed:
 - `phx_cartridge_store_binary` and `phx_cartridge_nfc_write` now accept
   Care-style `binaryMetadata` byte arrays or base64 payloads.
 - The binary is validated through the Phoenix V4 cartridge codec before storage.
@@ -90,14 +90,16 @@ Firmware gap closed in this pass:
   resets cartridge mount state.
 - Host console input was enlarged so Care-style byte arrays can fit in one JSON
   request during bring-up.
+- C-132 adds a clean compatibility map for the observed Care legacy errors:
+  unsupported cartridge metadata version, NFC timeout, unreadable cartridge
+  data, expired cartridge, cartridge mismatch, and missing control line now map
+  to stable Phoenix `error.code` values while optional `error.compat` metadata
+  preserves the legacy number/alias for host adapters.
 
 Remaining gaps before a comparable reader workflow:
-- Map legacy numeric Care errors into Phoenix stable errors plus optional
-  compatibility aliases.
 - Add host-side cloud calibration cache policy for identifier-only cartridges.
 - Exercise concentration result ordering against generated multi-strip metadata.
 - Replace the mock NFC backend with the selected frontend chip driver and real
   tag capacity limits.
 - Validate dry chemistry, microfluidic and fluorescence pipelines with bench
   data before any clinical claim.
-

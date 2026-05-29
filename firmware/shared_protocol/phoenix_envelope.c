@@ -1,5 +1,7 @@
 #include "phoenix_envelope.h"
 
+#include "phoenix_error_compat.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -169,13 +171,49 @@ int phx_envelope_emit_error(char *buf, size_t cap,
     char req[PHX_ENV_MAX_REQ_ID_LEN * 2];
     char err_code[96];
     char msg[256];
+    char reason[96];
+    char alias[96];
     char dev[96];
     char src[64];
+    const phx_error_compat_t *compat = phx_error_compat_lookup(code);
+    const char *stable_code = compat ? compat->phoenix_code : (code ? code : "IO_ERROR");
     escape_json_string(req_id, req, sizeof(req));
-    escape_json_string(code ? code : "IO_ERROR", err_code, sizeof(err_code));
+    escape_json_string(stable_code, err_code, sizeof(err_code));
     escape_json_string(message, msg, sizeof(msg));
     escape_json_string(device_id, dev, sizeof(dev));
     escape_json_string(source, src, sizeof(src));
+    if (compat) {
+        escape_json_string(compat->legacy_reason, reason, sizeof(reason));
+        escape_json_string(compat->legacy_alias, alias, sizeof(alias));
+        if (compat->legacy_code >= 0) {
+            return snprintf(buf, cap,
+                "{\"reqId\":\"%s\",\"ok\":false,\"result\":null,"
+                "\"error\":{\"code\":\"%s\",\"message\":\"%s\","
+                "\"compat\":{\"legacyCode\":%d,\"legacyAlias\":\"%s\","
+                "\"legacyReason\":\"%s\"}},"
+                "\"meta\":{\"deviceId\":\"%s\",\"source\":\"%s\"}}",
+                req,
+                err_code,
+                msg,
+                (int)compat->legacy_code,
+                alias,
+                reason,
+                dev,
+                src);
+        }
+        return snprintf(buf, cap,
+            "{\"reqId\":\"%s\",\"ok\":false,\"result\":null,"
+            "\"error\":{\"code\":\"%s\",\"message\":\"%s\","
+            "\"compat\":{\"legacyAlias\":\"%s\",\"legacyReason\":\"%s\"}},"
+            "\"meta\":{\"deviceId\":\"%s\",\"source\":\"%s\"}}",
+            req,
+            err_code,
+            msg,
+            alias,
+            reason,
+            dev,
+            src);
+    }
     return snprintf(buf, cap,
         "{\"reqId\":\"%s\",\"ok\":false,\"result\":null,"
         "\"error\":{\"code\":\"%s\",\"message\":\"%s\"},"

@@ -53,11 +53,18 @@ echo "Polaris One host test suites ($CC):"
 run_c protocol_codecs -I"$SP" -I"$RM/metadata" \
     "$H/test_protocol_codecs.c" \
     "$SP/phoenix_envelope.c" \
+    "$SP/phoenix_error_compat.c" \
     "$RM/metadata/phx_cartridge_metadata.c"
 
 # ---- measurement & quantification ----
 run_c concentration -I"$RM" -I"$RM/measurement" \
     "$H/test_concentration.c" \
+    "$RM/measurement/phx_concentration.c" \
+    "$RM/measurement/phx_cal_correct.c" -lm
+
+run_c assay_catalog -I"$RM" -I"$RM/measurement" \
+    "$H/test_assay_catalog.c" \
+    "$RM/measurement/phx_assay_catalog.c" \
     "$RM/measurement/phx_concentration.c" \
     "$RM/measurement/phx_cal_correct.c" -lm
 

@@ -14,6 +14,7 @@ idf_component_register(
         "ui/phx_ui.c"
         "ota/phx_display_ota.c"
         "../../shared_protocol/phoenix_envelope.c"
+        "../../shared_protocol/phoenix_error_compat.c"
         "../../shared_protocol/phx_progress.c"
     INCLUDE_DIRS
         "."
