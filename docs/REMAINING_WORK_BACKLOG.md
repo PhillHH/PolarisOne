@@ -3,7 +3,7 @@
 **Date:** 2026-05-29 · supersedes the "remaining 30%" section of
 `PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116…C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **33/33 host suites green**; reader `idf.py`
+snapshot). Current host status: **35/35 host suites green**; reader `idf.py`
 build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
@@ -18,7 +18,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | # | Item | Module(s) | Effort | Value |
 |---|---|---|---|---|
 | A1 | **DONE in C-128:** blank-referenced signal `tlDivBl = (BL-TL)/BL` + `findCorrespondingBlank` (dry-chem, most-recent blank before test within 7 min) | `phx_concentration` | M | ★★★ real assay capability |
-| A2 | **Per-RGB-channel 5PL coefficient sets** (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
+| A2 | **DONE in C-130:** per-RGB-channel 5PL coefficient sets (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
 | A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
 | A4 | **DataMatrix + Code128 cartridge-ID / UDI decode** (ZXing-class; GTIN `4251766300002` + serial) | new `phx_barcode` + host tool | L (2D) | ★★★ confirmed gap |
 | A5 | **Lens-distortion compensation** (`useLensCompensation`) before ROI | new `phx_lens` | M | ★★ |
@@ -35,10 +35,10 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 
 \* A10 effort is small *once a real DX Studio project export is available*.
 
-**Recommended near-term order (software-now):** A2 → A9 → A11 →
+**Recommended near-term order (software-now):** A9 → A11 →
 A5 → A14 → A4 → A15.
-(Next focus: per-RGB coefficient persistence A2/A9; defer the large 2D-decode
-A4.)
+(Next focus: full assay-catalog/import-export persistence A9; defer the large
+2D-decode A4.)
 
 ## B. Hardware-gated — needs the PCB / parts
 

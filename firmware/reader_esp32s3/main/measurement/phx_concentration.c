@@ -77,6 +77,104 @@ float phx_5pl_invert(const phx_5pl_coeff_t *c, float y) {
     return c->c * root_b;
 }
 
+const phx_5pl_coeff_t *phx_5pl_channel_select(
+    const phx_5pl_channel_set_t *set,
+    phx_signal_channel_t channel) {
+    if (!set) return NULL;
+    switch (channel) {
+        case PHX_SIGNAL_CHANNEL_RED:
+            if (set->has_red) return &set->red;
+            break;
+        case PHX_SIGNAL_CHANNEL_GREEN:
+            if (set->has_green) return &set->green;
+            break;
+        case PHX_SIGNAL_CHANNEL_BLUE:
+            if (set->has_blue) return &set->blue;
+            break;
+        case PHX_SIGNAL_CHANNEL_ALL:
+        default:
+            break;
+    }
+    return set->has_all ? &set->all : NULL;
+}
+
+void phx_5pl_channel_set_all(phx_5pl_channel_set_t *set,
+                             const phx_5pl_coeff_t *coeff) {
+    if (!set || !coeff) return;
+    set->all = *coeff;
+    set->has_all = true;
+}
+
+void phx_5pl_channel_set_one(phx_5pl_channel_set_t *set,
+                             phx_signal_channel_t channel,
+                             const phx_5pl_coeff_t *coeff) {
+    if (!set || !coeff) return;
+    switch (channel) {
+        case PHX_SIGNAL_CHANNEL_RED:
+            set->red = *coeff;
+            set->has_red = true;
+            break;
+        case PHX_SIGNAL_CHANNEL_GREEN:
+            set->green = *coeff;
+            set->has_green = true;
+            break;
+        case PHX_SIGNAL_CHANNEL_BLUE:
+            set->blue = *coeff;
+            set->has_blue = true;
+            break;
+        case PHX_SIGNAL_CHANNEL_ALL:
+        default:
+            phx_5pl_channel_set_all(set, coeff);
+            break;
+    }
+}
+
+static float finite_or_zero(float v) {
+    return isfinite(v) ? v : 0.0f;
+}
+
+phx_rgb_signal_t phx_dry_chem_rgb_signal(float height,
+                                         float value,
+                                         float integral) {
+    return (phx_rgb_signal_t){
+        .r = finite_or_zero(height),
+        .g = finite_or_zero(value),
+        .b = finite_or_zero(integral),
+    };
+}
+
+phx_rgb_signal_t phx_dry_chem_rgb_signal_from_peak(const phx_peak_t *peak) {
+    if (!peak || !peak->detected) {
+        return (phx_rgb_signal_t){0};
+    }
+    float value = peak->baseline_at_peak - peak->depth;
+    return phx_dry_chem_rgb_signal(peak->depth, value, peak->area);
+}
+
+static const phx_5pl_coeff_t *model_channel_coeff(
+    const phx_assay_model_t *model,
+    const phx_5pl_channel_set_t *set,
+    const phx_5pl_coeff_t *fallback,
+    bool fallback_valid) {
+    if (!model) return NULL;
+    if (model->has_channel_coeffs) {
+        const phx_5pl_coeff_t *selected =
+            phx_5pl_channel_select(set, model->signal_channel);
+        if (selected) return selected;
+    }
+    return fallback_valid ? fallback : NULL;
+}
+
+static const phx_5pl_coeff_t *quant_inversion_coeff(
+    const phx_assay_model_t *model) {
+    if (!model) return NULL;
+    const phx_5pl_channel_set_t *set = &model->channel_coeffs.test;
+    if (model->signal_type == PHX_SIGNAL_TEST_DIV_BLANK) {
+        set = &model->channel_coeffs.blank_div;
+    }
+    return model_channel_coeff(model, set, &model->test_coeff, true);
+}
+
 float phx_compute_signal(const phx_assay_model_t *model,
                          const phx_strip_result_t *m) {
     return phx_compute_signal_with_blank(model, m, NULL);
@@ -138,7 +236,10 @@ float phx_compute_signal_with_blank(const phx_assay_model_t *model,
             return test - ctrl;
         case PHX_SIGNAL_TEST_DIV_CTRL_RATIO_5PL: {
             float ratio = (ctrl > 0.0f) ? (test / ctrl) : 0.0f;
-            return model->has_div_coeff ? phx_5pl_eval(&model->div_coeff, ratio) : ratio;
+            const phx_5pl_coeff_t *div_coeff = model_channel_coeff(
+                model, &model->channel_coeffs.div, &model->div_coeff,
+                model->has_div_coeff);
+            return div_coeff ? phx_5pl_eval(div_coeff, ratio) : ratio;
         }
         case PHX_SIGNAL_TEST_DIV_BLANK:
             return (blank && blank->valid)
@@ -448,7 +549,8 @@ phx_quant_result_t phx_quantify_with_blank(const phx_assay_model_t *model,
     }
 
     float signal = phx_compute_signal_with_blank(model, m, blank);
-    float concentration = phx_5pl_invert(&model->test_coeff, signal);
+    const phx_5pl_coeff_t *coeff = quant_inversion_coeff(model);
+    float concentration = phx_5pl_invert(coeff, signal);
 
     if (concentration < 0.0f) {
         out.raw_signal = signal;

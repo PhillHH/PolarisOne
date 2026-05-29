@@ -57,6 +57,13 @@ typedef enum {
 } phx_signal_type_t;
 
 typedef enum {
+    PHX_SIGNAL_CHANNEL_ALL = 0,
+    PHX_SIGNAL_CHANNEL_RED,
+    PHX_SIGNAL_CHANNEL_GREEN,
+    PHX_SIGNAL_CHANNEL_BLUE,
+} phx_signal_channel_t;
+
+typedef enum {
     PHX_CUTOFF_AVERAGE = 0,
     PHX_CUTOFF_THRESHOLD,
     PHX_CUTOFF_NONE,
@@ -71,10 +78,36 @@ typedef struct {
 } phx_range_t;
 
 typedef struct {
+    phx_5pl_coeff_t all;
+    phx_5pl_coeff_t red;
+    phx_5pl_coeff_t green;
+    phx_5pl_coeff_t blue;
+    bool has_all;
+    bool has_red;
+    bool has_green;
+    bool has_blue;
+} phx_5pl_channel_set_t;
+
+typedef struct {
+    phx_5pl_channel_set_t test;
+    phx_5pl_channel_set_t control;
+    phx_5pl_channel_set_t div;
+    phx_5pl_channel_set_t blank_div;
+} phx_5pl_signal_sets_t;
+
+typedef struct {
+    float r; /* dry-chem height channel */
+    float g; /* dry-chem raw value channel */
+    float b; /* dry-chem integral channel */
+} phx_rgb_signal_t;
+
+typedef struct {
     phx_5pl_coeff_t   test_coeff;
     phx_5pl_coeff_t   control_coeff;
     phx_5pl_coeff_t   div_coeff;       /* used when signal_type == DIV_CTRL_RATIO_5PL */
+    phx_5pl_signal_sets_t channel_coeffs;
     phx_signal_type_t signal_type;
+    phx_signal_channel_t signal_channel;
     phx_cutoff_mode_t cutoff_mode;
     float             cutoff_threshold;
     uint8_t           range_count;
@@ -82,6 +115,7 @@ typedef struct {
     float             low_boundary;     /* values below clamp to 0 with code 0 */
     bool              has_control_coeff;
     bool              has_div_coeff;
+    bool              has_channel_coeffs;
     bool              has_cal_correction;
     phx_cal_correction_t cal_correction;
 } phx_assay_model_t;
@@ -116,6 +150,23 @@ typedef struct {
 /* Math primitives. Both work in single precision for ESP32-S3 FPU. */
 float phx_5pl_eval(const phx_5pl_coeff_t *c, float x);
 float phx_5pl_invert(const phx_5pl_coeff_t *c, float y);
+
+const phx_5pl_coeff_t *phx_5pl_channel_select(
+    const phx_5pl_channel_set_t *set,
+    phx_signal_channel_t channel);
+
+void phx_5pl_channel_set_all(phx_5pl_channel_set_t *set,
+                             const phx_5pl_coeff_t *coeff);
+
+void phx_5pl_channel_set_one(phx_5pl_channel_set_t *set,
+                             phx_signal_channel_t channel,
+                             const phx_5pl_coeff_t *coeff);
+
+phx_rgb_signal_t phx_dry_chem_rgb_signal(float height,
+                                         float value,
+                                         float integral);
+
+phx_rgb_signal_t phx_dry_chem_rgb_signal_from_peak(const phx_peak_t *peak);
 
 float phx_compute_signal(const phx_assay_model_t *model,
                          const phx_strip_result_t *measurement);

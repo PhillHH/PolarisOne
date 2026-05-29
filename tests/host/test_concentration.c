@@ -138,6 +138,59 @@ static void test_tl_div_blank_signal(void) {
     expect_true(approx(s, 0.25f, 1e-4f), "compute signal with blank");
 }
 
+static void test_channel_coeff_selection(void) {
+    phx_5pl_channel_set_t set = {0};
+    phx_5pl_coeff_t all = { .a = 1.0f, .b = 1.0f, .c = 1.0f, .d = 0.0f, .g = 1.0f };
+    phx_5pl_coeff_t red = { .a = 1.0f, .b = 1.0f, .c = 2.0f, .d = 0.0f, .g = 1.0f };
+
+    phx_5pl_channel_set_all(&set, &all);
+    phx_5pl_channel_set_one(&set, PHX_SIGNAL_CHANNEL_RED, &red);
+
+    const phx_5pl_coeff_t *selected = phx_5pl_channel_select(&set, PHX_SIGNAL_CHANNEL_RED);
+    expect_true(selected && approx(selected->c, 2.0f, 1e-4f), "red channel coefficient selected");
+    selected = phx_5pl_channel_select(&set, PHX_SIGNAL_CHANNEL_BLUE);
+    expect_true(selected && approx(selected->c, 1.0f, 1e-4f), "channel coefficient falls back to all");
+}
+
+static void test_dry_chem_rgb_signal_mapping(void) {
+    phx_rgb_signal_t rgb = phx_dry_chem_rgb_signal(10.0f, 20.0f, 30.0f);
+    expect_true(approx(rgb.r, 10.0f, 1e-4f), "dry-chem R maps height");
+    expect_true(approx(rgb.g, 20.0f, 1e-4f), "dry-chem G maps value");
+    expect_true(approx(rgb.b, 30.0f, 1e-4f), "dry-chem B maps integral");
+
+    phx_peak_t peak = {
+        .detected = true,
+        .depth = 12.0f,
+        .area = 34.0f,
+        .baseline_at_peak = 56.0f,
+    };
+    rgb = phx_dry_chem_rgb_signal_from_peak(&peak);
+    expect_true(approx(rgb.r, 12.0f, 1e-4f), "peak R maps depth");
+    expect_true(approx(rgb.g, 44.0f, 1e-4f), "peak G maps reconstructed raw value");
+    expect_true(approx(rgb.b, 34.0f, 1e-4f), "peak B maps area");
+}
+
+static void test_channel_div_coeff_transforms_ratio(void) {
+    phx_assay_model_t model = {0};
+    model.signal_type = PHX_SIGNAL_TEST_DIV_CTRL_RATIO_5PL;
+    model.signal_channel = PHX_SIGNAL_CHANNEL_GREEN;
+    model.has_channel_coeffs = true;
+
+    phx_5pl_coeff_t all = { .a = 1.0f, .b = 1.0f, .c = 4.0f, .d = 0.0f, .g = 1.0f };
+    phx_5pl_coeff_t green = { .a = 1.0f, .b = 1.0f, .c = 1.0f, .d = 0.0f, .g = 1.0f };
+    phx_5pl_channel_set_all(&model.channel_coeffs.div, &all);
+    phx_5pl_channel_set_one(&model.channel_coeffs.div, PHX_SIGNAL_CHANNEL_GREEN, &green);
+
+    phx_strip_result_t m = {0};
+    m.control.detected = true;
+    m.control.area = 200.0f;
+    m.test.detected = true;
+    m.test.area = 50.0f;
+
+    float s = phx_compute_signal(&model, &m);
+    expect_true(approx(s, 0.8f, 1e-4f), "green div coefficient transforms ratio");
+}
+
 static void test_find_corresponding_blank(void) {
     phx_blank_reference_t blanks[] = {
         { .measured_at_ms = 100000u, .signal = 200.0f, .valid = true },  /* too old */
@@ -202,6 +255,37 @@ static void test_quantify_with_blank_reference(void) {
     r = phx_quantify_with_blank(&model, &m, NULL);
     expect_true(!r.valid && r.blank_missing && r.hide_concentration,
                 "missing blank blocks quantification");
+}
+
+static void test_quantify_uses_channel_blank_div_coeff(void) {
+    phx_assay_model_t model = {0};
+    model.test_coeff = (phx_5pl_coeff_t){ .a = 1.0f, .b = 1.0f, .c = 1.0f, .d = 0.0f, .g = 1.0f };
+    model.signal_type = PHX_SIGNAL_TEST_DIV_BLANK;
+    model.signal_channel = PHX_SIGNAL_CHANNEL_BLUE;
+    model.has_channel_coeffs = true;
+    model.cutoff_mode = PHX_CUTOFF_NONE;
+    model.range_count = 1;
+    model.ranges[0] = (phx_range_t){ .high_boundary = 10.0f, .result_code = 7, .is_normal = true };
+
+    phx_5pl_coeff_t blank_all = { .a = 1.0f, .b = 1.0f, .c = 1.0f, .d = 0.0f, .g = 1.0f };
+    phx_5pl_coeff_t blank_blue = { .a = 1.0f, .b = 1.0f, .c = 2.0f, .d = 0.0f, .g = 1.0f };
+    phx_5pl_channel_set_all(&model.channel_coeffs.blank_div, &blank_all);
+    phx_5pl_channel_set_one(&model.channel_coeffs.blank_div,
+                             PHX_SIGNAL_CHANNEL_BLUE, &blank_blue);
+
+    phx_strip_result_t m = {0};
+    m.test.detected = true;
+    m.test.area = 150.0f;
+    phx_blank_reference_t blank = {
+        .measured_at_ms = 1000u,
+        .signal = 200.0f,
+        .valid = true,
+    };
+
+    phx_quant_result_t r = phx_quantify_with_blank(&model, &m, &blank);
+    expect_true(r.valid, "blue blank-div quantify valid");
+    expect_true(approx(r.raw_signal, 0.25f, 1e-4f), "blue blank-div raw signal");
+    expect_true(approx(r.concentration, 6.0f, 0.01f), "blue blank-div coefficient used");
 }
 
 static void test_quantify_applies_calibration_correction(void) {
@@ -369,9 +453,13 @@ int main(void) {
     test_classify_guards();
     test_signal_test_div_ctrl();
     test_tl_div_blank_signal();
+    test_channel_coeff_selection();
+    test_dry_chem_rgb_signal_mapping();
+    test_channel_div_coeff_transforms_ratio();
     test_find_corresponding_blank();
     test_quantify_requires_control();
     test_quantify_with_blank_reference();
+    test_quantify_uses_channel_blank_div_coeff();
     test_quantify_applies_calibration_correction();
     test_quantify_rejects_out_of_curve_signal();
     test_5pl_fit_noise_free();
