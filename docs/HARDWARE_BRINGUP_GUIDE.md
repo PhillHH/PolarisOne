@@ -106,6 +106,9 @@ python3 host_tools/phoenix_host.py --port <READER_PORT> \
         timer-start --incubation-seconds 900
 python3 host_tools/phoenix_host.py --port <READER_PORT> \
         results-list --page-size 4
+python3 host_tools/phoenix_host.py --port <READER_PORT> \
+        envelope --method phx_settings_write \
+        --params-json '{"employeeName":"Operator 1"}'
 ```
 
 **Automated reader smoke test:**

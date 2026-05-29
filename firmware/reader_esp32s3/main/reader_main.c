@@ -55,6 +55,7 @@
 #define PHX_FW_SIGNATURE_LEN   64
 #define PHX_NFC_B64_MAX (((PHX_NFC_MAX_PAYLOAD_BYTES + 2) / 3) * 4 + 1)
 #define PHX_HOST_LINE_MAX 8192
+#define PHX_EMPLOYEE_NAME_MAX_LEN 96
 
 static const char *TAG = "phoenix_reader";
 static bool measurement_busy = false;
@@ -1225,6 +1226,15 @@ static void settings_mark_invalid(esp_err_t *first_err, bool *invalid_config) {
     if (first_err && *first_err == ESP_OK) *first_err = ESP_ERR_INVALID_ARG;
 }
 
+static bool settings_text_allowed(const char *value, size_t max_len) {
+    if (!value) return false;
+    for (size_t i = 0; value[i]; ++i) {
+        unsigned char c = (unsigned char)value[i];
+        if (i >= max_len || c < 0x20 || c == 0x7f) return false;
+    }
+    return true;
+}
+
 static void make_settings_result(char *buf, size_t cap) {
     char locale[PHX_SETTINGS_MAX_VALUE_LEN] = PHX_DEFAULT_LOCALE;
     char timezone[PHX_SETTINGS_MAX_VALUE_LEN] = "UTC";
@@ -1232,6 +1242,7 @@ static void make_settings_result(char *buf, size_t cap) {
     char time_format[PHX_SETTINGS_MAX_VALUE_LEN] = "24h";
     char number_format[PHX_SETTINGS_MAX_VALUE_LEN] = "dot";
     char units[PHX_SETTINGS_MAX_VALUE_LEN] = "metric";
+    char employee_name[PHX_SETTINGS_MAX_VALUE_LEN] = {0};
     char qc_date[PHX_SETTINGS_MAX_VALUE_LEN] = {0};
     size_t len = 0;
     uint8_t wifi_enabled = 0;
@@ -1244,6 +1255,7 @@ static void make_settings_result(char *buf, size_t cap) {
     phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "timeFormat", time_format, sizeof(time_format), &len);
     phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "numberFormat", number_format, sizeof(number_format), &len);
     phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "units", units, sizeof(units), &len);
+    phx_settings_get_str(PHX_SETTINGS_GROUP_USER, "employeeName", employee_name, sizeof(employee_name), &len);
     phx_settings_get_str(PHX_SETTINGS_GROUP_QC, "qcDate", qc_date, sizeof(qc_date), &len);
     phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "wifiEnabled", &wifi_enabled);
     phx_settings_get_u8(PHX_SETTINGS_GROUP_USER, "soundEnabled", &sound_enabled);
@@ -1256,6 +1268,7 @@ static void make_settings_result(char *buf, size_t cap) {
     char time_format_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
     char number_format_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
     char units_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
+    char employee_name_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
     char qc_json[PHX_SETTINGS_MAX_VALUE_LEN * 2];
     char qc_field[PHX_SETTINGS_MAX_VALUE_LEN * 2 + 4];
     json_escape_value(locale, locale_json, sizeof(locale_json));
@@ -1264,6 +1277,7 @@ static void make_settings_result(char *buf, size_t cap) {
     json_escape_value(time_format, time_format_json, sizeof(time_format_json));
     json_escape_value(number_format, number_format_json, sizeof(number_format_json));
     json_escape_value(units, units_json, sizeof(units_json));
+    json_escape_value(employee_name, employee_name_json, sizeof(employee_name_json));
     json_escape_value(qc_date, qc_json, sizeof(qc_json));
     if (qc_date[0]) {
         snprintf(qc_field, sizeof(qc_field), "\"%s\"", qc_json);
@@ -1275,10 +1289,12 @@ static void make_settings_result(char *buf, size_t cap) {
              "{\"settings\":{\"locale\":\"%s\",\"timezone\":\"%s\","
              "\"dateFormat\":\"%s\",\"timeFormat\":\"%s\","
              "\"numberFormat\":\"%s\",\"units\":\"%s\","
+             "\"employeeName\":\"%s\","
              "\"qcDate\":%s,\"wifiEnabled\":%s,\"soundEnabled\":%s,"
              "\"displayBrightness\":%u},"
              "\"capabilities\":{\"supportedLocales\":" PHX_SUPPORTED_LOCALES_JSON ","
              "\"rtlLocales\":" PHX_RTL_LOCALES_JSON ","
+             "\"employeeNameMaxLen\":%u,"
              "\"dateFormats\":[\"yyyy-MM-dd\",\"dd.MM.yyyy\",\"dd/MM/yyyy\",\"MM/dd/yyyy\"],"
              "\"timeFormats\":[\"24h\",\"12h\"],"
              "\"numberFormats\":[\"dot\",\"comma\"],"
@@ -1290,10 +1306,12 @@ static void make_settings_result(char *buf, size_t cap) {
              time_format_json,
              number_format_json,
              units_json,
+             employee_name_json,
              qc_field,
              wifi_enabled ? "true" : "false",
              sound_enabled ? "true" : "false",
-             (unsigned)display_brightness);
+             (unsigned)display_brightness,
+             (unsigned)PHX_EMPLOYEE_NAME_MAX_LEN);
 }
 
 static void make_settings_write_result(const phx_request_t *req, char *buf, size_t cap) {
@@ -1358,6 +1376,16 @@ static void make_settings_write_result(const phx_request_t *req, char *buf, size
             settings_mark_invalid(&first_err, &invalid_config);
         } else {
             esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "units", value);
+            if (e != ESP_OK && first_err == ESP_OK) first_err = e;
+            if (e == ESP_OK) written++;
+        }
+    }
+    if (request_get_string_param(req, "employeeName", value, sizeof(value)) ||
+        request_get_string_param(req, "operatorName", value, sizeof(value))) {
+        if (!settings_text_allowed(value, PHX_EMPLOYEE_NAME_MAX_LEN)) {
+            settings_mark_invalid(&first_err, &invalid_config);
+        } else {
+            esp_err_t e = phx_settings_set_str(PHX_SETTINGS_GROUP_USER, "employeeName", value);
             if (e != ESP_OK && first_err == ESP_OK) first_err = e;
             if (e == ESP_OK) written++;
         }

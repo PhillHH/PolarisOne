@@ -117,6 +117,12 @@ forms below.
 | Phoenix workflow extension | `phx_results_delete` | recordId | deletes one RAM-only record |
 | Phoenix workflow extension | `phx_results_clear` | none | clears RAM-only result history |
 
+Reader user settings include `locale`, `timezone`, `dateFormat`, `timeFormat`,
+`numberFormat`, `units`, `employeeName`, `qcDate`, `wifiEnabled`,
+`soundEnabled`, and `displayBrightness`. `employeeName` is stored in the user
+settings namespace, limited to the advertised `employeeNameMaxLen` bytes, and
+also accepts the write alias `operatorName`.
+
 ## Event Contract
 
 The current Dx Care source exposes 23 subscribable events. Earlier notes counted
