@@ -37,6 +37,10 @@ Implementation impact:
   `host_tools/phoenix_lims_export.py`, so downloaded/previewed files can be
   converted into Polaris normalized JSON, HL7, CSV and FHIR without a separate
   script.
+- C-154 added `host_tools/phoenix_metadata_resolver.py`, a patient-data-free
+  local resolver that can scan DX365-style `content.data` JSON plus metadata
+  export files, match `testName`/LOT/REF/optional GTIN, and emit a
+  `phx_metadata_cache_import` envelope for the reader cache.
 - Unit and interpretation numeric-code maps are now host-side gateway logic.
   This keeps patient/LIMS processing outside firmware.
 

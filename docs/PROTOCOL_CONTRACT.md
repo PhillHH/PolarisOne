@@ -146,6 +146,13 @@ explicit fields such as `metadataLot`, `metadataRef`, `metadataId`,
 `expirationYear`, and `expirationMonth`. The firmware verifies LOT/REF against
 the supplied cartridge identity before saving to NVS.
 
+`host_tools/phoenix_metadata_resolver.py` (C-154) is the host-side import
+workflow for those commands. It scans local JSON exports/downloads, including
+DX365-style `content.data` records, matches by `testName` + LOT/REF + optional
+GTIN, and emits a `phx_metadata_cache_import` envelope only for a verified,
+supported, non-expired match. All fail states (`not_found`, `mismatch`,
+`expired`, `unsupported`, `invalid_source`) are explicit and patient-data-free.
+
 `phx_barcode_scan_parse` is the clean-room bridge for a future camera/ZXing-class
 decoder backend. It does not decode pixels itself; it consumes already-decoded
 Code128/DataMatrix/QR payload strings with scan quality metadata, checks the

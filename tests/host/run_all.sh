@@ -289,6 +289,17 @@ if command -v python3 >/dev/null 2>&1; then
         FAILED_NAMES="$FAILED_NAMES lims_export.py"
     fi
 
+    pylog="$TMP/metadata_resolver.log"
+    if python3 "$H/test_metadata_resolver.py" >"$pylog" 2>&1; then
+        printf '  \033[32mPASS\033[0m  metadata_resolver.py\n'
+        PASS=$((PASS + 1))
+    else
+        printf '  \033[31mFAIL\033[0m  metadata_resolver.py\n'
+        sed 's/^/        /' "$pylog"
+        FAIL=$((FAIL + 1))
+        FAILED_NAMES="$FAILED_NAMES metadata_resolver.py"
+    fi
+
     # report tool self-skips (exit 0) if reportlab is absent
     pylog="$TMP/report_tool.log"
     if python3 "$H/test_report_tool.py" >"$pylog" 2>&1; then
@@ -329,6 +340,7 @@ if command -v python3 >/dev/null 2>&1; then
 else
     printf '  \033[33mSKIP\033[0m  ota_tool.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  lims_export.py (no python3)\n'
+    printf '  \033[33mSKIP\033[0m  metadata_resolver.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  report_tool.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  phoenix_host_cli.py (no python3)\n'
     printf '  \033[33mSKIP\033[0m  hardware_bringup.py (no python3)\n'
