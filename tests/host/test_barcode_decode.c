@@ -165,6 +165,35 @@ static void test_host_candidate_without_backend(void) {
     expect_true(r.selected_index == 0, "host candidate selected");
 }
 
+/* tie on confidence -> the longer payload wins, even when it comes later */
+static void test_confidence_tie_prefers_longer_payload(void) {
+    g_mock[0] = cand("role=cartridge;lot=LOT26A", PHX_ID_SYM_DATAMATRIX, 88u, "short");
+    g_mock[1] = cand("role=cartridge;lot=LOT26A;ref=CRP001", PHX_ID_SYM_DATAMATRIX, 88u, "long");
+    install_mock(2);
+
+    phx_decode_request_t req = cartridge_req(60u);
+    phx_decode_result_t r = phx_barcode_decode_run(&req);
+    expect_true(r.status == PHX_DECODE_OK && r.accepted, "tie: accepted");
+    expect_true(r.accepted_count == 2, "tie: both accepted");
+    expect_true(r.selected_index == 1, "tie: longer payload (later index) wins");
+    expect_true(strcmp(r.selected.identity.ref, "CRP001") == 0, "tie: longer payload's ref");
+}
+
+/* host candidates take precedence: the backend is a fallback, not additive */
+static void test_host_candidates_take_precedence_over_backend(void) {
+    g_mock[0] = cand("role=cartridge;lot=BACKEND", PHX_ID_SYM_DATAMATRIX, 99u, "backend");
+    install_mock(1);
+    phx_decode_candidate_t hc = cand(GS1_A, PHX_ID_SYM_DATAMATRIX, 70u, "host");
+    phx_decode_request_t req = cartridge_req(60u);
+    req.host_candidates = &hc;
+    req.host_candidate_count = 1;
+
+    phx_decode_result_t r = phx_barcode_decode_run(&req);
+    expect_true(r.candidate_count == 1, "host precedence: backend ignored when host present");
+    expect_true(r.accepted && strcmp(r.entries[0].source, "host") == 0,
+                "host precedence: host candidate is the one considered");
+}
+
 int main(void) {
     test_no_backend_not_available();
     test_multiple_candidates_best_selected();
@@ -173,6 +202,8 @@ int main(void) {
     test_datamatrix_cartridge_gs1_accepted();
     test_json_no_patient_data();
     test_host_candidate_without_backend();
+    test_confidence_tie_prefers_longer_payload();
+    test_host_candidates_take_precedence_over_backend();
     if (failures) {
         fprintf(stderr, "%d barcode_decode test(s) failed\n", failures);
         return 1;

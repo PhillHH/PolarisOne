@@ -93,22 +93,22 @@ phx_decode_result_t phx_barcode_decode_run(const phx_decode_request_t *req) {
 
     /* 1. Gather candidates: host-provided first, then the backend (if any). */
     phx_decode_candidate_t cands[PHX_DECODE_MAX_CANDIDATES];
+    /* Host-provided (already-decoded) candidates take precedence. The pixel-
+     * decoder backend is a fallback, used only when NO host candidates were
+     * supplied. */
     int n = 0;
-    if (req->host_candidates) {
+    bool backend = phx_decode_backend_available();
+    if (req->host_candidates && req->host_candidate_count > 0) {
         for (int i = 0; i < req->host_candidate_count &&
                         n < PHX_DECODE_MAX_CANDIDATES; ++i) {
             cands[n++] = req->host_candidates[i];
         }
-    }
-    bool backend = phx_decode_backend_available();
-    if (backend && n < PHX_DECODE_MAX_CANDIDATES) {
+    } else if (backend) {
         int got = s_backend->decode(req->roi, req->width, req->height,
-                                    req->channels, &cands[n],
-                                    PHX_DECODE_MAX_CANDIDATES - n,
-                                    s_backend->user);
+                                    req->channels, cands,
+                                    PHX_DECODE_MAX_CANDIDATES, s_backend->user);
         if (got > 0) {
-            int room = PHX_DECODE_MAX_CANDIDATES - n;
-            n += (got > room) ? room : got;
+            n = (got > PHX_DECODE_MAX_CANDIDATES) ? PHX_DECODE_MAX_CANDIDATES : got;
         }
     }
 
@@ -136,7 +136,13 @@ phx_decode_result_t phx_barcode_decode_run(const phx_decode_request_t *req) {
 
         if (ev.accepted) {
             r.accepted_count++;
-            if (best < 0 || ev.confidence_pct > best_conf) {
+            bool take = (best < 0) || (ev.confidence_pct > best_conf);
+            if (!take && ev.confidence_pct == best_conf) {
+                /* Tie on confidence -> prefer the longer payload; if equal
+                 * length too, keep the earlier (first-order) candidate. */
+                take = strlen(cands[i].payload) > strlen(cands[best].payload);
+            }
+            if (take) {
                 best = i;
                 best_conf = ev.confidence_pct;
                 r.selected = ev;
