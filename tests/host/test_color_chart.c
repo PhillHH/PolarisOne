@@ -98,6 +98,68 @@ static void test_calibrate_extracts_references_and_solves(void) {
     expect_true(cal.residual_rms < 0.5f, "image color chart low residual");
 }
 
+static void populate_linear_rgb_chart(phx_chart_calibration_t *cal) {
+    memset(cal, 0, sizeof(*cal));
+    cal->patch_count = 11;
+    for (uint8_t i = 0; i < cal->patch_count; ++i) {
+        uint8_t mr = (uint8_t)(20u + i * 16u);
+        uint8_t mg = (uint8_t)(30u + i * 14u);
+        uint8_t mb = (uint8_t)(18u + i * 15u);
+        cal->patches[i].measured_r = mr;
+        cal->patches[i].measured_g = mg;
+        cal->patches[i].measured_b = mb;
+        cal->patches[i].ref_r = (uint8_t)(1.20f * (float)mr + 5.0f + 0.5f);
+        cal->patches[i].ref_g = (uint8_t)(0.90f * (float)mg + 10.0f + 0.5f);
+        cal->patches[i].ref_b = (uint8_t)(1.10f * (float)mb + 2.0f + 0.5f);
+    }
+}
+
+static void test_linear_rgb_calibration_accepts_high_r2(void) {
+    phx_chart_calibration_t cal;
+    populate_linear_rgb_chart(&cal);
+
+    phx_chart_linear_rgb_cal_t lin;
+    expect_true(phx_chart_solve_linear_rgb(&cal, 0.98f, &lin) == ESP_OK,
+                "linear RGB solve OK");
+    expect_true(lin.valid, "linear RGB valid when all R2 high");
+    expect_true(lin.used_patches == 11u, "linear RGB uses all patches");
+    expect_true(approx(lin.slope_r, 1.20f, 0.01f), "linear R slope");
+    expect_true(approx(lin.offset_g, 10.0f, 0.75f), "linear G offset");
+    expect_true(lin.r2_r > 0.999f && lin.r2_g > 0.999f && lin.r2_b > 0.999f,
+                "linear RGB R2 near one");
+
+    uint8_t r = 0, g = 0, b = 0;
+    phx_chart_apply_linear_rgb(&lin, 50, 60, 70, &r, &g, &b);
+    expect_true(r == 65 && g == 64 && b == 79, "linear RGB apply");
+}
+
+static void test_linear_rgb_rejects_low_r2_channel(void) {
+    phx_chart_calibration_t cal;
+    populate_linear_rgb_chart(&cal);
+    cal.patches[5].ref_r = 240; /* one red-channel outlier breaks linearity */
+
+    phx_chart_linear_rgb_cal_t lin;
+    expect_true(phx_chart_solve_linear_rgb(&cal, 0.98f, &lin) == ESP_OK,
+                "linear RGB low-R2 solve still returns metrics");
+    expect_true(!lin.valid, "linear RGB invalid when one channel R2 is low");
+    expect_true(lin.r2_r < 0.98f, "red R2 below threshold");
+    expect_true(lin.r2_g > 0.99f && lin.r2_b > 0.99f,
+                "green/blue still high R2");
+}
+
+static void test_linear_rgb_skips_bad_patches(void) {
+    phx_chart_calibration_t cal;
+    populate_linear_rgb_chart(&cal);
+    cal.patches[2].saturated = true;
+    cal.patches[8].too_few_pixels = true;
+
+    phx_chart_linear_rgb_cal_t lin;
+    expect_true(phx_chart_solve_linear_rgb(&cal, 0.98f, &lin) == ESP_OK,
+                "linear RGB skips unusable patches");
+    expect_true(lin.valid, "linear RGB remains valid after skipping bad patches");
+    expect_true(lin.used_patches == 9u, "linear RGB used patch count");
+}
+
 static void test_rejects_singular_chart(void) {
     phx_chart_calibration_t cal = {0};
     cal.patch_count = 3;
@@ -227,6 +289,9 @@ static void test_quality_generic_indices(void) {
 int main(void) {
     test_solve_matrix_uses_embedded_references();
     test_calibrate_extracts_references_and_solves();
+    test_linear_rgb_calibration_accepts_high_r2();
+    test_linear_rgb_rejects_low_r2_channel();
+    test_linear_rgb_skips_bad_patches();
     test_rejects_singular_chart();
     test_quality_perfect_chart();
     test_quality_drift_invalidates();

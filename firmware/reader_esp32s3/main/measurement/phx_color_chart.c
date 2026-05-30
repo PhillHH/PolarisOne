@@ -160,6 +160,110 @@ void phx_chart_apply_matrix(const float matrix[9],
     if (out_b) *out_b = clamp_u8((int)(b + 0.5f));
 }
 
+typedef struct {
+    float slope;
+    float offset;
+    float r2;
+} phx_linear_fit_t;
+
+static esp_err_t solve_channel_linear(const phx_chart_calibration_t *cal,
+                                      uint8_t channel,
+                                      phx_linear_fit_t *fit,
+                                      uint8_t *used_out) {
+    if (!cal || !fit || !used_out || channel > 2u) return ESP_ERR_INVALID_ARG;
+
+    float sum_x = 0.0f, sum_y = 0.0f;
+    uint8_t used = 0u;
+    for (uint8_t i = 0; i < cal->patch_count; ++i) {
+        const phx_chart_patch_result_t *p = &cal->patches[i];
+        if (p->too_few_pixels || p->saturated) continue;
+        const uint8_t measured[3] = {p->measured_r, p->measured_g, p->measured_b};
+        const uint8_t reference[3] = {p->ref_r, p->ref_g, p->ref_b};
+        sum_x += (float)measured[channel];
+        sum_y += (float)reference[channel];
+        used++;
+    }
+    if (used < 3u) return ESP_ERR_INVALID_STATE;
+
+    float mean_x = sum_x / (float)used;
+    float mean_y = sum_y / (float)used;
+    float sxx = 0.0f, sxy = 0.0f, syy = 0.0f;
+    for (uint8_t i = 0; i < cal->patch_count; ++i) {
+        const phx_chart_patch_result_t *p = &cal->patches[i];
+        if (p->too_few_pixels || p->saturated) continue;
+        const uint8_t measured[3] = {p->measured_r, p->measured_g, p->measured_b};
+        const uint8_t reference[3] = {p->ref_r, p->ref_g, p->ref_b};
+        float dx = (float)measured[channel] - mean_x;
+        float dy = (float)reference[channel] - mean_y;
+        sxx += dx * dx;
+        sxy += dx * dy;
+        syy += dy * dy;
+    }
+    if (sxx < 1e-6f || syy < 1e-6f) return ESP_ERR_INVALID_STATE;
+
+    fit->slope = sxy / sxx;
+    fit->offset = mean_y - fit->slope * mean_x;
+    fit->r2 = (sxy * sxy) / (sxx * syy);
+    if (!isfinite(fit->slope) || !isfinite(fit->offset) || !isfinite(fit->r2)) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (fit->r2 < 0.0f) fit->r2 = 0.0f;
+    if (fit->r2 > 1.0f) fit->r2 = 1.0f;
+    *used_out = used;
+    return ESP_OK;
+}
+
+esp_err_t phx_chart_solve_linear_rgb(const phx_chart_calibration_t *cal,
+                                     float min_r2,
+                                     phx_chart_linear_rgb_cal_t *out) {
+    if (!cal || !out) return ESP_ERR_INVALID_ARG;
+    if (cal->patch_count < 3u || cal->patch_count > PHX_COLOR_CHART_MAX_PATCHES) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    memset(out, 0, sizeof(*out));
+    out->min_r2 = (min_r2 > 0.0f && min_r2 <= 1.0f) ? min_r2 : 0.98f;
+
+    phx_linear_fit_t r = {0}, g = {0}, b = {0};
+    uint8_t used_r = 0u, used_g = 0u, used_b = 0u;
+    esp_err_t e = solve_channel_linear(cal, 0u, &r, &used_r);
+    if (e != ESP_OK) return e;
+    e = solve_channel_linear(cal, 1u, &g, &used_g);
+    if (e != ESP_OK) return e;
+    e = solve_channel_linear(cal, 2u, &b, &used_b);
+    if (e != ESP_OK) return e;
+
+    out->slope_r = r.slope;
+    out->offset_r = r.offset;
+    out->r2_r = r.r2;
+    out->slope_g = g.slope;
+    out->offset_g = g.offset;
+    out->r2_g = g.r2;
+    out->slope_b = b.slope;
+    out->offset_b = b.offset;
+    out->r2_b = b.r2;
+    out->used_patches = used_r;
+    if (used_g < out->used_patches) out->used_patches = used_g;
+    if (used_b < out->used_patches) out->used_patches = used_b;
+    out->valid = out->r2_r >= out->min_r2 &&
+                 out->r2_g >= out->min_r2 &&
+                 out->r2_b >= out->min_r2;
+    return ESP_OK;
+}
+
+void phx_chart_apply_linear_rgb(const phx_chart_linear_rgb_cal_t *cal,
+                                uint8_t in_r, uint8_t in_g, uint8_t in_b,
+                                uint8_t *out_r, uint8_t *out_g, uint8_t *out_b) {
+    if (!cal) {
+        if (out_r) *out_r = in_r;
+        if (out_g) *out_g = in_g;
+        if (out_b) *out_b = in_b;
+        return;
+    }
+    if (out_r) *out_r = clamp_u8((int)(cal->slope_r * in_r + cal->offset_r + 0.5f));
+    if (out_g) *out_g = clamp_u8((int)(cal->slope_g * in_g + cal->offset_g + 0.5f));
+    if (out_b) *out_b = clamp_u8((int)(cal->slope_b * in_b + cal->offset_b + 0.5f));
+}
+
 esp_err_t phx_chart_calibrate(const uint8_t *rgb888,
                               uint16_t width, uint16_t height,
                               const phx_chart_layout_t *layout,

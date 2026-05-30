@@ -72,6 +72,21 @@ typedef struct {
     bool                      matrix_valid;
 } phx_chart_calibration_t;
 
+typedef struct {
+    float slope_r;
+    float offset_r;
+    float r2_r;
+    float slope_g;
+    float offset_g;
+    float r2_g;
+    float slope_b;
+    float offset_b;
+    float r2_b;
+    float min_r2;
+    uint8_t used_patches;
+    bool valid;
+} phx_chart_linear_rgb_cal_t;
+
 /* Extract per-patch RGB means from a packed RGB888 image (3 bytes per
  * pixel, row-major). The grayscale phx_image_t used elsewhere is for
  * the measurement strip; here we need color. */
@@ -95,6 +110,19 @@ esp_err_t phx_chart_calibrate(const uint8_t *rgb888,
                               uint16_t width, uint16_t height,
                               const phx_chart_layout_t *layout,
                               phx_chart_calibration_t *out);
+
+/* Solve an independent y = slope*x + offset fit for R/G/B channels, where
+ * x is measured channel intensity and y is the reference channel intensity.
+ * This complements the 3x3 matrix solver with the factory-style per-channel
+ * linearity check used for chart acceptance. `min_r2` defaults to 0.98 when
+ * passed as <= 0. */
+esp_err_t phx_chart_solve_linear_rgb(const phx_chart_calibration_t *cal,
+                                     float min_r2,
+                                     phx_chart_linear_rgb_cal_t *out);
+
+void phx_chart_apply_linear_rgb(const phx_chart_linear_rgb_cal_t *cal,
+                                uint8_t in_r, uint8_t in_g, uint8_t in_b,
+                                uint8_t *out_r, uint8_t *out_g, uint8_t *out_b);
 
 /* ------------------------------------------------------------------ *
  * Chart quality metrics.

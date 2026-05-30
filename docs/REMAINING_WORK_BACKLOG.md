@@ -33,7 +33,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A14 | **DONE in C-136:** SD/FAT bulk-storage tier design (raw images + audit/logs), bounded RAM fallback + FAT backend behind a backend iface | `phx_bulk_store` | M | ★★ (real benefit on HW) |
 | A15 | **DONE in C-134:** GPIO-2 conflict resolved (GPIO 2 = camera/RGB data line; reader status LED -> GPIO 47, display status LED -> GPIO 44) | docs/pinmap | S | ★★ unblocks PCB |
 | A16 | **Median-baseline + 1st-derivative peak extractor** (sliding median win=15 → zero-crossing peak → boundary expansion to baseline → height/integral/width), matching the original device's actual peak method (deterministic; complements Gaussian deconv) | `phx_measurement` | M | ★★ (Nova mining; touches Codex measurement — coordinate) |
-| A17 | **Per-channel linear colour calibration with R² acceptance gate (~>98%)** — offset/slope per channel from the 11-patch chart (`x,y,w,h,r,g,b`), not a 3×3 matrix; this is what the factory tool's `Main diagonal`/`R^2` log actually does | `phx_color_chart` | M | ★★ (Nova mining; touches Codex/color path — coordinate) |
+| A17 | **DONE in C-151:** per-channel linear colour calibration with R2 acceptance gate: independent R/G/B `reference = slope * measured + offset` fits, per-channel R2 metrics, configurable validity threshold defaulting to 0.98, saturated/too-small patch skipping, and corrected RGB apply helper. This complements the 3x3 matrix solver with a factory-style linearity acceptance path | `phx_color_chart` | M | ★★ |
 | A18 | **DONE in C-137:** 2-point linear runtime quantitation mode (slope/offset from low/high QC anchors, clamp ≥0) + selectable `phx_quant_mode_t {5PL_RAW, 5PL_ADAPTIVE, LINEAR_2POINT}`; new pure module + host tests | `phx_linear_quant` (new) | S | ★★ (Nova mining) |
 | A19 | **DONE in C-144:** heated cartridge-channel control policy for a future 40 C adapter/measurement chamber: PREHEAT/STABILIZING/READY/HOLDING/FAULT, proportional heater duty, chamber + safety sensor fail-closed gates, hard overtemperature and preheat-timeout latch | `phx_thermal_chamber` | S | ★★ heated-adapter foundation |
 
@@ -44,7 +44,7 @@ diagnostics, patient-history plausibility, on-device TinyML / learning profiles,
 cloud ML auto-compensation — must NOT be adopted (Ground Rule 7).
 
 **Recommended near-term order (software-now):** A4 image-decoder bridge -> A10
--> A16/A17 (Nova peak-extractor + R² colour-cal, Codex's measurement/colour modules).
+-> A16 (Nova peak-extractor, Codex's measurement module).
 (A5, A14, A15 are landed; the **factory/periodic QC software mode** from
 `READER_QC_KIWA_STEP_REVIEW.md` is now **DONE in C-138** as `phx_factory_qc`
 — the software side of B10; the factory jig + real step probes remain
