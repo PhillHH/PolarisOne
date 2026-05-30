@@ -200,6 +200,34 @@ Recommended clean-room object:
 }
 ```
 
+## Studio Export Bridge
+
+`host_tools/phoenix_studio_export.py` (C-159) converts real Studio-style
+`project.json` exports into the Phoenix JSON schema above. It reads JSON files,
+ZIPs and nested ZIPs in place through `phoenix_metadata_resolver.py`; it does
+not extract WhatsApp/project archives into the repository.
+
+The bridge maps only patient-data-free project fields:
+
+| Studio-style field | Phoenix field |
+|---|---|
+| `projects.items.*.lot` | `cartridge.lot` |
+| `projects.items.*.refNumber` | `cartridge.ref_number` |
+| `projects.items.*.expirationDate` | `cartridge.expires` |
+| `projects.items.*.detectionType` | `cartridge.detection_family` |
+| `projects.items.*.cartridgeType` | `cartridge.cartridge_family` |
+| `cartridge.roiXBias`, `roiYBias`, `roiScaleFactor` | `coord` |
+| `cartridge.roi`, `roiMM` | `strips[0].roi_px`, `strips[0].roi_mm` |
+| `cartridge.linesItems` | control/test marker records |
+| `cartridge.assaysItems` | assay code/name/signal/5PL/range records |
+| `cartridge.rangesItems` | structured interpretation ranges |
+
+The bridge also emits an optional V4 binary vector using the same clean-room
+encoder as `phoenix_cartridge_smoke.py`. This is a host-side golden-vector aid:
+it locks our own importer and encoder path against real project shapes without
+committing vendor project JSON or chat attachments into the repo. Patient,
+birth, order and specimen fields are excluded from every tool output.
+
 ## Firmware Requirements
 
 - Validate string lengths before packing.

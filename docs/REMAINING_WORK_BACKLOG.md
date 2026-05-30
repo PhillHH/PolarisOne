@@ -3,7 +3,7 @@
 **Date:** 2026-05-30 · supersedes the "remaining 30%" section of
 `PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116...C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **51/51 host suites green**; reader `idf.py`
+snapshot). Current host status: **52/52 host suites green**; reader `idf.py`
 build OK from the latest firmware build path (55% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
@@ -20,13 +20,13 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A1 | **DONE in C-128:** blank-referenced signal `tlDivBl = (BL-TL)/BL` + `findCorrespondingBlank` (dry-chem, most-recent blank before test within 7 min) | `phx_concentration` | M | ★★★ real assay capability |
 | A2 | **DONE in C-130:** per-RGB-channel 5PL coefficient sets (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
 | A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
-| A4 | **PARTIAL in C-139/C-140/C-143/C-146/C-147/C-148/C-150/C-152/C-154/C-156/C-157:** Barcode/UDI identity layer for already-decoded DataMatrix/Code128/QR/GS1/NFC payloads (GTIN/lot/serial/ref/expiry, PCB/sticker roles, QC-C/QC-F classification), now bound into Factory-QC step validation, a LOT/REF/test metadata-cache policy, a CRC-protected persistence blob, reader NVS/runtime commands, a `phx_cartridge_preflight` gate, a clean single-scan bridge (`phx_barcode_scan_parse`), a multi-candidate decode bridge `phx_barcode_decode`, a host-side metadata resolver that scans local DX365-style JSON plus real nested Dx Studio/Goodcare ZIP exports and emits `phx_metadata_cache_import` envelopes without patient data, and an end-to-end onboarding dry-run plan from decode to ready-offline preflight. **Decode/import/onboarding bridge largely done.** Remaining: port a real pixel/image decoder library (ZXing-class or equivalent) onto the backend seam + on-target camera-ROI capture, optional authenticated network/cloud polling around the local resolver, real serial bench execution, and optional RAR/binary-metadata vector support | `phx_identity`, `phx_barcode_scan`, `phx_barcode_decode`, `phx_metadata_cache`, `phx_metadata_cache_store`, `phx_cartridge_onboarding`, `phoenix_metadata_resolver`, `phoenix_onboarding_smoke`; future pixel-decoder backend | L (2D) | ★★ decode/import/onboarding bridge done; real pixel decoder pending |
+| A4 | **PARTIAL in C-139/C-140/C-143/C-146/C-147/C-148/C-150/C-152/C-154/C-156/C-157/C-159:** Barcode/UDI identity layer for already-decoded DataMatrix/Code128/QR/GS1/NFC payloads (GTIN/lot/serial/ref/expiry, PCB/sticker roles, QC-C/QC-F classification), now bound into Factory-QC step validation, a LOT/REF/test metadata-cache policy, a CRC-protected persistence blob, reader NVS/runtime commands, a `phx_cartridge_preflight` gate, a clean single-scan bridge (`phx_barcode_scan_parse`), a multi-candidate decode bridge `phx_barcode_decode`, a host-side metadata resolver that scans local DX365-style JSON plus real nested Dx Studio/Goodcare ZIP exports and emits `phx_metadata_cache_import` envelopes without patient data, an end-to-end onboarding dry-run plan from decode to ready-offline preflight, and a Studio-export converter that emits neutral cartridge metadata plus V4 golden vectors from `project.json`. **Decode/import/onboarding bridge largely done.** Remaining: port a real pixel/image decoder library (ZXing-class or equivalent) onto the backend seam + on-target camera-ROI capture, optional authenticated network/cloud polling around the local resolver, real serial bench execution, and optional RAR/binary-metadata vector support | `phx_identity`, `phx_barcode_scan`, `phx_barcode_decode`, `phx_metadata_cache`, `phx_metadata_cache_store`, `phx_cartridge_onboarding`, `phoenix_metadata_resolver`, `phoenix_onboarding_smoke`, `phoenix_studio_export`; future pixel-decoder backend | L (2D) | ★★ decode/import/onboarding bridge done; real pixel decoder pending |
 | A5 | **DONE in C-133:** Lens-distortion compensation (`useLensCompensation`) feed point before image quality / ROI / measurement; disabled until bench optical coefficients exist | `phx_lens`, `reader_main`, `phx_roi_detect` | M | ★★ |
 | A6 | **DONE in C-124:** 5PL inverse out-of-range guard — return invalid when I ∉ [min(A,D),max(A,D)] | `phx_concentration` | S | ★★ safety/robustness |
 | A7 | **DONE in C-126:** interpretation alignment — status enum (NOT_VALID / VALID_RANGE / BELOW / EQUALS_LOWER_ZERO / ABOVE / CONTROL_BELOW) + +/-10% boundary band | `phx_interpret` | S–M | ★★ |
 | A8 | **DONE in C-125:** V4 codec exactness — algorithm byte RGB-channel field; cameraBrightness enums (cartridge 0x00/dipstick 0x08/dry-chem 0x10; TRF 0x01/fluo 0x02/colorimetric 0x04); marker `deviation=round(size*1.5)`, force-even | `phx_cartridge_metadata` | S | ★★ byte-compat |
 | A9 | **DONE in C-131:** Full test/control/div(+RGB) 5PL triplet persistence through assay catalog + import/export | `phx_assay_catalog` | M | ★★ |
-| A10 | **Golden V4 cartridge-metadata vector** (byte-level lock) — needs one real Studio export | tests | S* | ★★ |
+| A10 | **DONE in C-159:** Golden V4 cartridge-metadata vector path from real Studio export: nested `project.json` -> neutral Polaris metadata JSON -> `phoenix_cartridge_smoke.py` V4 binary vector. Verified against the CPV export inside the Goodcare WhatsApp archive without copying real attachments into the repo. Remaining extension: multi-strip/result-order golden vectors for larger projects | `phoenix_studio_export`, `phoenix_cartridge_smoke`, tests | S | ★★ |
 | A11 | **DONE in C-132:** Legacy Care numeric → Polaris error mapping + compat aliases in `error.compat` | protocol/errors | S | ★ |
 | A12 | **DONE in C-127:** multi-strip result ordering & validation — new pure `phx_result_order` (controls-first per strip, count = controls+assays, fail on invalid control / missing test) + host tests | `phx_result_order` (new) | S | ★★ |
 | A13 | **DONE in C-129:** LED indication state names (`IDLE` / `STATE_FAST_ROTATION` / `STATE_DOUBLE_FLARE`) mapped to `phx_led` states with host tests | `phx_led` | S | ★ |
@@ -37,14 +37,14 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A18 | **DONE in C-137:** 2-point linear runtime quantitation mode (slope/offset from low/high QC anchors, clamp ≥0) + selectable `phx_quant_mode_t {5PL_RAW, 5PL_ADAPTIVE, LINEAR_2POINT}`; new pure module + host tests | `phx_linear_quant` (new) | S | ★★ (Nova mining) |
 | A19 | **DONE in C-144:** heated cartridge-channel control policy for a future 40 C adapter/measurement chamber: PREHEAT/STABILIZING/READY/HOLDING/FAULT, proportional heater duty, chamber + safety sensor fail-closed gates, hard overtemperature and preheat-timeout latch | `phx_thermal_chamber` | S | ★★ heated-adapter foundation |
 
-\* A10 effort is small *once a real DX Studio project export is available*.
 A16–A18 are net-new items distilled from the Nova/Gemini design chat (see the
 COORDINATION note 2026-05-29). Class-A AVOID list from that chat: predictive
 diagnostics, patient-history plausibility, on-device TinyML / learning profiles,
 cloud ML auto-compensation — must NOT be adopted (Ground Rule 7).
 
-**Recommended near-term order (software-now):** A4 image-decoder bridge -> A10
--> host/cloud metadata polling around C-143/C-146/C-147.
+**Recommended near-term order (software-now):** A4 image-decoder bridge ->
+multi-strip/result-order golden vectors from C-159 -> host/cloud metadata
+polling around C-143/C-146/C-147.
 (A5, A14, A15 are landed; the **factory/periodic QC software mode** from
 `READER_QC_KIWA_STEP_REVIEW.md` is now **DONE in C-138** as `phx_factory_qc`
 — the software side of B10; the factory jig + real step probes remain
@@ -52,8 +52,8 @@ hardware-gated. The **QC-valid-until policy** (IFU one-year model, Settings/Abou
 status) is **DONE in C-142** as `phx_qc_validity`; remaining: wire it to the real
 RTC + persistent setting + Reader->Display snapshot. The next pure-software gap with high DX365 parity value is
 the actual barcode image-decoder bridge into `phx_cartridge_preflight`, host-cloud polling
-around C-143/C-146/C-147, plus real Studio-export
-golden vectors (A10).)
+around C-143/C-146/C-147, plus multi-strip Studio-export
+golden vectors (C-159 follow-up).)
 
 ## B. Hardware-gated — needs the PCB / parts
 

@@ -35,6 +35,15 @@ patient-data-free metadata candidates after combining project LOT/REF/expiry
 with assay names. A real positive import check succeeded against
 `CPV20250708.zip::CPV20250708/project.json` for LOT `20250618`, REF `HPF-C002`.
 
+Follow-up 2026-05-30 C-159: `host_tools/phoenix_studio_export.py` now converts
+those Studio-style `project.json` files into the neutral Polaris One cartridge
+metadata JSON model and can emit a V4 binary golden vector with
+`phoenix_cartridge_smoke.py`. The real CPV export above converted as one strip,
+one control marker, one test marker, TRF detection, LOT `20250618`, REF
+`HPF-C002`, expiry 2027-06, and a 122-byte V4 vector. The converter is covered
+with a synthetic nested-ZIP fixture; no real chat/project attachment is copied
+into the repository.
+
 ## High-Signal Findings
 
 ### Calibration carriers
@@ -240,9 +249,8 @@ Verification:
 
 ## Recommended Next Steps
 
-1. Build a clean-room project-import test harness that reads selected
-   WhatsApp ZIP `project.json` files and emits Phoenix metadata/result-order
-   golden vectors without copying implementation code.
+1. Extend the C-159 project-import bridge from single-strip vector generation
+   into multi-strip result-order golden vectors for GC704/MCP-style exports.
 2. Add a barcode/QR abstraction and host-side decode path first, then decide
    whether the embedded reader needs direct decoding or can delegate some
    cases to Dx Care/mobile.
