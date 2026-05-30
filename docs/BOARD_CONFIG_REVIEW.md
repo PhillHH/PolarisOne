@@ -128,3 +128,33 @@ GPIO 18 (RX). This is correct as written but is a common bring-up trap.
 - SELFTEST (`phx_selftest`) makes the live state of several of these visible:
   the LED dummy backend, the NFC frontend being a mock vs ST25R3916, and the
   camera chip-id all roll up to PASS/WARN/FAIL per block.
+
+## 5. C-160 re-review (bring-up readiness pass)
+
+Re-checked both `phx_board_config.h` headers for the bring-up readiness pack.
+**No new hard GPIO conflict.** Findings:
+
+- **Reader octal-PSRAM vs camera DVP — clean.** The N16R8 reserves GPIO 26–37;
+  the 8-bit DVP data + control pins all sit in 1–21 / 38–48, so the octal PSRAM
+  never collides with the camera bus.
+- **Display quad-PSRAM vs RGB565 — clean and required.** The display board must
+  be **quad** PSRAM (reserves only 26–32) so GPIO 33–37 are free for the
+  green/blue RGB lines. Camera-DVP (reader) and display-RGB (display) are on
+  **separate MCUs**, so there is no cross-bus conflict by construction.
+- **Heater / NTC default-off — confirmed safe.** `PHX_BOARD_HAS_THERMAL_CHAMBER=0`
+  and PWM/ADC placeholders are `-1`; `phx_thermal_runtime` reports
+  `available:false` and refuses enable (`NOT_SUPPORTED`) until a real backend +
+  both NTCs exist. The heater can never auto-energise from these defaults.
+- **LED default-off — confirmed.** `PHX_READER_STATUS_RING_DATA_GPIO=-1` keeps
+  the dummy backend (SELFTEST `led.warning="dummy_backend"`, WARN); no pin is
+  driven until the real WS2812 GPIO is set.
+- **⚠️ Display status LED = GPIO 44 (= U0RXD).** GPIO 43/44 are the default
+  UART0 console pins. Driving the status LED on GPIO 44 is only safe if the
+  **display console runs over native USB-CDC** (UART0 not used for the log).
+  If the display keeps a UART0 serial console, move the status LED to another
+  free GPIO. Flagged for the PCB designer; not changed here (placeholder).
+- **UART symmetry.** Both boards use UART1 on 17/18 for the inter-board link;
+  the cable must cross TX↔RX (see §3 wiring note).
+
+The full per-block pin / backend / SELFTEST / host-command / blocker mapping is
+in `docs/HARDWARE_BRINGUP_GUIDE.md` §0a (bring-up matrix).

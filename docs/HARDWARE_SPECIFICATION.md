@@ -67,6 +67,13 @@ optical and digital domains.
 | User button | 0 | strapping pin, input only |
 | Onboard status LED | 2 | factory test |
 
+> **A15 / C-134 update (authoritative in `phx_board_config.h` +
+> `BOARD_CONFIG_REVIEW.md`):** GPIO 2 is the camera DVP **data line D1**, so it
+> is **not** the status LED. The five measurement-illumination channels move to
+> a **PCA9685 I2C LED driver** (frees GPIO 43–47); the reader status LED moves
+> to **GPIO 47**. The "Illumination PWM ×5 / status LED on 2" rows above are the
+> legacy dev-board layout, kept for reference.
+
 ### Display ESP32-S3 (WROOM-1 **QUAD PSRAM** — GPIO 26–32 reserved, 33–37 free)
 
 | Function | GPIO | Notes |

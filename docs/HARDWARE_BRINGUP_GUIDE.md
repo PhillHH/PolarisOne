@@ -31,6 +31,33 @@ brief §1–§3. This guide is operational, not a component decision.
 
 ---
 
+## 0a. Bring-up matrix (per hardware block) — C-160
+
+One row per block: the pin(s) it lives on, the firmware backend module, the
+`SELFTEST` block it shows up in, the host command to exercise it, the expected
+healthy reply, and the blocker that still gates a real PASS. Pin values are the
+current `phx_board_config.h` / `HARDWARE_DECISION_BRIEF.md §5/§6` placeholders —
+the PCB designer confirms them before netlist lock.
+
+| Block | Pin(s) | Backend module | SELFTEST block | Host command | Expected healthy reply | Blocker to real PASS |
+|---|---|---|---|---|---|---|
+| **Reader MCU** | ESP32-S3-WROOM-1-N16R8 (octal PSRAM → GPIO 26–37 reserved) | `reader_main` | (whole verdict) | `HELLO` / `STATUS` | `BOOT` event; `profile.model="Polaris One"` | — |
+| **Display MCU** | ESP32-S3-WROOM-1 (**quad** PSRAM → 33–37 free for RGB) | `display` fw | `displayUart` (indirect) | `PING_DISPLAY` | `DISPLAY_RX` `detail="pong"` | display fw flashed + UART crossed |
+| **OV9281 camera** | DVP D0–D7 = 1,2,3,4,5,6,10,11; XCLK 21; PCLK 16; VSYNC/HREF 15/7; SCCB 8/9 | `phx_camera` / `phx_camera_lcdcam` | `camera` | `SELFTEST`, then `CAPTURE` | `camera.ok=true`, chip id `0x92/0x81` | **B2** real LCD_CAM DVP capture |
+| **ST7701S display** | SPI CS/SCK/SDA 10/12/11; RST 14; BL 13; RGB565 on 1–9,33–42,21 | `display` ui | (display side) | `PING_DISPLAY` + visual | panel renders boot/idle | A-01 panel sign-off + **B6** |
+| **Touch (GT911)** | I2C SDA/SCL 47/48; INT/RST 45/46 (strapping-OK) | `phx_touch` (display) | (display side) | tap in display UI | touch/`ui_action` event | A-01 + **B6** |
+| **NFC (ST25R3916)** | SPI 38–41 + IRQ 14, **or** I2C 12/13 | `phx_nfc` | `nfc` | `NFC_READ` | `present=true`+uid, or WARN "no tag" | **B4** real frontend driver |
+| **RGB/UV illumination** | PCA9685 over I2C 12/13 (A15); status ring WS2812 on GPIO 42 | `phx_led` / PCA9685 | `led` | `LED_TEST` | acknowledgement | **B3** constant-current drivers + UV |
+| **Charger / fuel-gauge** | BQ24296 + MAX17048 on I2C 12/13 | `phx_battery` | `battery` | `BATTERY` | percent / voltage / charging | **B5** real I2C telemetry |
+| **Heater / NTC** | PWM `-1`, chamber/safety ADC `-1` (placeholders → safe-off) | `phx_thermal_runtime` / `phx_heater_backend` | `thermalChamber` | `phx_thermal_status` | `available:false` → safe-off (WARN) | **B11** heater hw + real backend |
+| **SD / FAT storage** | SDMMC/SPI (TBD on PCB) | `phx_bulk_store` | (n/a) | (host export path) | RAM fallback OK; FAT on-target | **B8** on-target SD tier |
+| **UART Reader↔Display** | UART1 TX/RX 17/18 (**crossed** cable) | `reader_main` link | `displayUart` | `PING_DISPLAY` | `pong` round-trip | display fw + correct wiring |
+
+**Safety invariants checked at bring-up:** heater is `available:false`/duty 0 until
+a real backend + both NTCs exist (never auto-on); a non-camera MEASURE frame is
+never reportable (QC FAILs); barcode decode without a pixel backend is
+`not_available`, not a crash.
+
 ## 1. Flashing procedure and order
 
 Each board is an independent ESP32-S3 application built from its own
@@ -313,6 +340,41 @@ non-reportable). The validation logic is unit-tested in
 `tests/host/test_hardware_bringup.py` (no device required).
 
 ---
+
+## 4b. First power-on checklist (exact order) — C-160
+
+Run top to bottom the first time a physical board powers on. The automated
+`phoenix_hardware_bringup.py` covers steps 3–12; the table is the manual
+fallback and the acceptance reference.
+
+| # | Step | Command | Expected | PASS / WARN / FAIL |
+|---|---|---|---|---|
+| 1 | **Flash display** | `idf.py -C firmware/display_esp32s3 flash monitor` | boot log, panel lights | build+flash OK |
+| 2 | **Flash reader** | `idf.py -C firmware/reader_esp32s3 flash monitor` | `BOOT` "Polaris One clean-room firmware" | build+flash OK |
+| 3 | **HELLO** | `HELLO` | `BOOT` event, fw version | reply present = PASS |
+| 4 | **SELFTEST** | `SELFTEST` | per-block `{ok,warning}` + verdict | broken fitted block = FAIL; not-fitted = WARN |
+| 5 | **HEALTH** | `HEALTH` | consolidated health snapshot | parseable = PASS |
+| 6 | **PING_DISPLAY** | `PING_DISPLAY` | `DISPLAY_RX detail="pong"` | pong = PASS; none = WARN (FAIL w/ `--strict-display`) |
+| 7 | **LED_TEST** | `LED_TEST` | ring/illumination ack | ack = PASS |
+| 8 | **NFC_READ** | `NFC_READ` | tag uid+metadata, or empty slot | tag = PASS; empty = WARN; frontend fault = FAIL |
+| 9 | **CAPTURE** | `CAPTURE` | frame metadata + source | reply = PASS |
+| 10 | **BARCODE_DECODE** (dry-run) | `{"method":"phx_barcode_decode","params":{"purpose":"cartridge"}}` | `status:"not_available"` until a decoder backend | `not_available` = WARN (expected); accepted = PASS |
+| 11 | **THERMAL_STATUS** | `{"method":"phx_thermal_status","params":{}}` | `available:false`, `dutyPct:0`, `heaterAllowed:false` | safe-off = WARN; enabled+fault = FAIL |
+| 12 | **MEASURE** (source check) | `MEASURE` | `acquisition.source` = `camera` vs `synthetic` | camera+reportable = PASS; synthetic → must be **non-reportable** (else hard FAIL) |
+
+One-liners with the validator tool:
+
+```sh
+# bring-up board with a synthetic frame still allowed (no camera yet):
+python3 host_tools/phoenix_hardware_bringup.py --port <READER> --allow-synthetic
+# release gate: demand a real camera frame AND a live display link:
+python3 host_tools/phoenix_hardware_bringup.py --port <READER> --strict-camera --strict-display
+```
+
+The **synthetic-vs-camera flag** is the decisive safety check: a `synthetic`
+(or `none`) acquisition source must come back `reportable:false` with QC `FAIL`.
+If a non-camera frame is ever `reportable:true`, the tool reports a hard
+SAFETY-VIOLATION FAIL. Only a real OV9281 frame may be reportable.
 
 ## 5. Known bring-up caveats (from the firmware today)
 

@@ -166,9 +166,14 @@ def test_full_sequence_camera():
         "HELLO": '{"device":"reader","fw":"0.3.0"}',
         "STATUS": '{"device":"reader","uptime_ms":1000,"calibrated":true}',
         "SELFTEST": '{"camera":{"chip":"OV9281","probed":true},"nfc":{"probed":false}}',
+        "PING_DISPLAY": PONG,
+        "LED_TEST": LED_ACK,
         "BATTERY": '{"battery":{"charging":true}}',
-        "NFC_READ": '{"NFC":"no tag"}',
+        "NFC_READ": NFC_NO_TAG,
         "CAPTURE": '{"event":"CAPTURE_DONE","source":"camera"}',
+        '{"reqId":"bringup-bc","method":"phx_barcode_decode","params":{"purpose":"cartridge"}}':
+            BARCODE_NOT_AVAIL,
+        '{"reqId":"bringup-th","method":"phx_thermal_status","params":{}}': THERMAL_SAFE_OFF,
         "MEASURE": MEAS_CAMERA_OK,
         '{"reqId":"bringup-1","method":"phx_results_list","params":{"page":0,"pageSize":10}}':
             '{"count":3,"items":[{"recordId":7},{"recordId":6},{"recordId":5}]}',
@@ -186,9 +191,14 @@ def test_full_sequence_synthetic_blocks_overall():
         "HELLO": '{"device":"reader"}',
         "STATUS": '{"uptime_ms":1}',
         "SELFTEST": '{"camera":{"probed":false}}',
+        "PING_DISPLAY": PONG,
+        "LED_TEST": LED_ACK,
         "BATTERY": '{"battery":{}}',
-        "NFC_READ": '{"NFC":"x"}',
+        "NFC_READ": NFC_NO_TAG,
         "CAPTURE": '{"event":"CAPTURE_DONE"}',
+        '{"reqId":"bringup-bc","method":"phx_barcode_decode","params":{"purpose":"cartridge"}}':
+            BARCODE_NOT_AVAIL,
+        '{"reqId":"bringup-th","method":"phx_thermal_status","params":{}}': THERMAL_SAFE_OFF,
         "MEASURE": MEAS_SYNTHETIC_OK,
         '{"reqId":"bringup-1","method":"phx_results_list","params":{"page":0,"pageSize":10}}':
             '{"count":0,"items":[]}',
@@ -198,6 +208,78 @@ def test_full_sequence_synthetic_blocks_overall():
     check(bu.overall_status(results) == bu.FAIL, "synthetic run overall FAIL by default")
     results = bu.run_bringup(t, allow_synthetic=True)
     check(bu.overall_status(results) in (bu.WARN,), "synthetic run with --allow-synthetic -> WARN")
+
+
+# ---- C-160 new-module fixtures ----
+THERMAL_SAFE_OFF = ('{"enabled":false,"available":false,"state":"disabled","fault":"none",'
+                    '"dutyPct":0,"ready":false,"heaterAllowed":false}')
+THERMAL_FAULT = ('{"enabled":true,"available":true,"state":"fault","fault":"chamber_sensor",'
+                 '"dutyPct":0,"ready":false,"heaterAllowed":false}')
+THERMAL_UNSAFE = ('{"enabled":true,"available":false,"state":"disabled","fault":"none",'
+                  '"dutyPct":50,"ready":false,"heaterAllowed":false}')
+NFC_NO_TAG = '{"device":"reader","event":"NFC_READ","present":false,"metadata_codec":{"ready":true}}'
+NFC_FAULT = '{"device":"reader","event":"NFC_READ","present":false,"ok":false,"error":"unreachable"}'
+NFC_TAG = '{"device":"reader","event":"NFC_READ","present":true,"uid":"04A1B2C3"}'
+BARCODE_NOT_AVAIL = '{"status":"not_available","accepted":false,"selected":null,"rejected":[],"patientData":false}'
+BARCODE_OK = '{"status":"ok","accepted":true,"selected":{},"rejected":[],"patientData":false}'
+PONG = '{"device":"reader","event":"DISPLAY_RX","detail":"pong"}'
+NO_PONG = '{"device":"reader","event":"DISPLAY_RX","detail":"no_pong"}'
+PONG_WARNING_ONLY = '{"device":"reader","event":"DISPLAY_RX","warning":"no_pong"}'
+DIRECT_DISPLAY_PONG = '{"op":"pong","value":"display"}'
+LED_ACK = '{"device":"reader","event":"LED_TEST","detail":"ok"}'
+SELFTEST_DISPLAY_DOWN = (
+    '{"selftest":{"modules":{'
+    '"camera":{"present":true,"probed":true,"ok":true,"warning":"","detail":"OV9281"},'
+    '"displayUart":{"present":true,"probed":true,"ok":false,"warning":"no_pong","detail":"no pong"}},'
+    '"verdict":"WARN"},"profile":{"model":"Polaris One"}}'
+)
+SELFTEST_DISPLAY_OK = (
+    '{"selftest":{"modules":{'
+    '"camera":{"present":true,"probed":true,"ok":true,"warning":"","detail":"OV9281"},'
+    '"displayUart":{"present":true,"probed":true,"ok":true,"warning":"","detail":"pong ok"}},'
+    '"verdict":"PASS"},"profile":{"model":"Polaris One"}}'
+)
+
+
+def test_nfc_no_tag_is_warn_not_crash():
+    check(bu.validate_nfc(NFC_NO_TAG).status == bu.WARN, "NFC empty slot -> WARN (not crash)")
+    check(bu.validate_nfc(NFC_FAULT).status == bu.FAIL, "NFC unreachable frontend -> FAIL")
+    check(bu.validate_nfc(NFC_TAG).status == bu.PASS, "NFC tag present -> PASS")
+    check(bu.validate_nfc("garbage {{{").status == bu.FAIL, "NFC malformed -> FAIL (no crash)")
+
+
+def test_thermal_safe_off():
+    check(bu.validate_thermal(THERMAL_SAFE_OFF).status == bu.WARN,
+          "heater unavailable + off -> WARN (safe-off)")
+    check(bu.validate_thermal(THERMAL_FAULT).status == bu.FAIL, "thermal fault -> FAIL")
+    r = bu.validate_thermal(THERMAL_UNSAFE)
+    check(r.status == bu.FAIL and "SAFETY" in r.message,
+          "unavailable but duty>0 -> SAFETY FAIL")
+
+
+def test_barcode_decode_not_available():
+    check(bu.validate_barcode_decode(BARCODE_NOT_AVAIL).status == bu.WARN,
+          "barcode not_available -> WARN (bring-up ok)")
+    check(bu.validate_barcode_decode(BARCODE_OK).status == bu.PASS, "barcode accepted -> PASS")
+
+
+def test_strict_display():
+    check(bu.validate_selftest(SELFTEST_DISPLAY_DOWN).status == bu.WARN,
+          "display link down -> WARN (non-strict)")
+    check(bu.validate_selftest(SELFTEST_DISPLAY_DOWN, strict_display=True).status == bu.FAIL,
+          "display link down + strict-display -> FAIL")
+    check(bu.validate_selftest(SELFTEST_DISPLAY_OK, strict_display=True).status == bu.PASS,
+          "display link ok + strict-display -> PASS")
+    check(bu.validate_display_uart(PONG).status == bu.PASS, "PING_DISPLAY pong -> PASS")
+    check(bu.validate_display_uart(DIRECT_DISPLAY_PONG).status == bu.PASS,
+          "PING_DISPLAY direct display op=pong -> PASS")
+    check(bu.validate_display_uart(NO_PONG).status == bu.WARN,
+          "PING_DISPLAY no_pong detail is not pong -> WARN")
+    check(bu.validate_display_uart(PONG_WARNING_ONLY).status == bu.WARN,
+          "PING_DISPLAY warning mentioning no_pong is not pong -> WARN")
+    check(bu.validate_display_uart("").status == bu.WARN, "PING_DISPLAY no pong -> WARN")
+    check(bu.validate_display_uart("", strict_display=True).status == bu.FAIL,
+          "PING_DISPLAY no pong + strict-display -> FAIL")
 
 
 def main():
@@ -213,6 +295,10 @@ def main():
     test_malformed_measure_fail()
     test_full_sequence_camera()
     test_full_sequence_synthetic_blocks_overall()
+    test_nfc_no_tag_is_warn_not_crash()
+    test_thermal_safe_off()
+    test_barcode_decode_not_available()
+    test_strict_display()
     if failures:
         print(f"{failures} hardware-bringup test(s) failed")
         return 1
