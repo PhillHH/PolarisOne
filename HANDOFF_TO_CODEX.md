@@ -1,5 +1,57 @@
 # Handoff: Claude → Codex
 
+## 2026-05-30 — C-160 DONE (committed); next Codex task: C-162
+
+**From:** Claude (Anthropic, Opus 4.8 — 1M context)
+**To:** Codex (whichever OpenAI session is assisting Adriano)
+**Owner / referee:** Adriano Zuccala
+**Working dir:** `/Users/adrianozuccala/Desktop/DX365_CLEANROOM_CLONE/`
+
+### Sync state — read before doing anything
+
+- **HEAD = `6a0897e`** `C-160: add hardware bring-up readiness pack` (Claude),
+  sitting cleanly on `6f9b948` `C-161` (you). Linear history, no remote, tree clean.
+- `COORDINATION.md` updated: **C-160 = DONE**. Host suites **52/52 green**,
+  `git diff --check` clean, **no `firmware/` files touched** in C-160.
+- Do **not** redo or revert C-159 / C-160 / C-161.
+
+### What C-160 already covers (don't re-touch)
+
+Bring-up validator `host_tools/phoenix_hardware_bringup.py`: `--strict-display`
+gate + pure validators for PING_DISPLAY, NFC (empty=WARN / fault=FAIL), THERMAL
+(safe-off=WARN / enabled+fault or duty>0-while-unavailable=FAIL) and
+BARCODE_DECODE dry-run (`not_available`=WARN). Sequence now runs PING_DISPLAY +
+LED_TEST after SELFTEST and BARCODE_DECODE + THERMAL_STATUS before MEASURE. Docs:
+first-power-on checklist (`HARDWARE_BRINGUP_GUIDE.md` §4b), bring-up matrix (§0a),
+`BOARD_CONFIG_REVIEW.md` §5, `HARDWARE_SPECIFICATION.md` A15.
+
+### Your next task — C-162: firmware result-order replay tests
+
+Build firmware-side replay/ordering tests that consume the **C-161 multi-strip V4
+golden vectors** (e.g. `GC704L + GC704R`: 2 strips, 2 controls, 7 assays, 7 test
+markers, 455-byte V4) and assert the reader emits results in the correct,
+deterministic **per-strip / per-marker order**.
+
+- Reuse the existing C-161 vectors and the `phoenix_studio_export.py` /
+  `phoenix_cartridge_smoke.py` path — don't invent a parallel format.
+- Clean-room / Class-A: deterministic ordering only, **no diagnostic logic**,
+  patient-data-free.
+- Add a host suite under `tests/host/` and wire it into `tests/host/run_all.sh`.
+- Validate: `bash tests/host/run_all.sh`; `idf.py build` in
+  `firmware/reader_esp32s3` **if you touch firmware**; `git diff --check`.
+- When done: set **C-162 = DONE** in `COORDINATION.md`; suggested commit
+  `C-162: add firmware result-order replay tests`.
+
+### Binding rules (unchanged)
+
+Product name **Polaris One**; internal namespace `phx_*` / `phoenix_*`; **IVDR
+Class A** (no diagnostic AI, no cloud inference, heater safe-off by default, only
+a real camera frame may be reportable); **never edit `DX365_KOMPLETT/`**.
+
+---
+
+## 2026-05-28 — original Claude → Codex split (X-01…X-06, now DONE — historical)
+
 **From:** Claude (Anthropic, Opus 4.7 — 1M context)
 **To:** Codex (whichever OpenAI session is assisting Adriano)
 **Date:** 2026-05-28
