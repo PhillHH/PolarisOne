@@ -56,6 +56,7 @@ idf_component_register(
         "drivers/phx_battery.c"
         "drivers/phx_nfc.c"
         "metadata/phx_barcode_scan.c"
+        "metadata/phx_barcode_decode.c"
         "metadata/phx_cartridge_onboarding.c"
         "metadata/phx_cartridge_metadata.c"
         "metadata/phx_identity.c"

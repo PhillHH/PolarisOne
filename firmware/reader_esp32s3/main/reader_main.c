@@ -24,6 +24,7 @@
 #include "phx_battery.h"
 #include "phx_boot.h"
 #include "phx_barcode_scan.h"
+#include "phx_barcode_decode.h"
 #include "phx_camera.h"
 #include "phx_acquire.h"
 #include "phx_cartridge_onboarding.h"
@@ -2538,6 +2539,105 @@ static bool make_barcode_scan_result(const phx_request_t *req,
     return true;
 }
 
+/* C-152: multi-candidate decode bridge. With no pixel-decoder backend
+ * registered on this build, an accepted result requires a host-provided
+ * (already-decoded) candidate; otherwise the decode is `not_available`. */
+static bool make_barcode_decode_result(const phx_request_t *req,
+                                       char *buf,
+                                       size_t cap,
+                                       const char **error_code,
+                                       char *error_message,
+                                       size_t error_message_cap) {
+    if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+
+    char purpose_text[32] = "cartridge";
+    request_get_string_param(req, "purpose", purpose_text, sizeof(purpose_text));
+    phx_barcode_purpose_t purpose = PHX_BARCODE_PURPOSE_CARTRIDGE;
+    if (!phx_barcode_purpose_from_str(purpose_text, &purpose)) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "unsupported barcode purpose");
+        }
+        return false;
+    }
+
+    uint32_t minimum = 0u;   /* 0 -> evaluator default (60) */
+    get_u32_param_alias(req, "minConfidencePct", "minConfidence", &minimum);
+    if (minimum > 100u) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "minConfidencePct out of range");
+        }
+        return false;
+    }
+
+    phx_decode_request_t dreq;
+    memset(&dreq, 0, sizeof(dreq));
+    dreq.purpose = purpose;
+    dreq.min_confidence_pct = (uint8_t)minimum;
+
+    /* Optional single host-decoded candidate (display app / external scanner). */
+    phx_decode_candidate_t host_cand;
+    memset(&host_cand, 0, sizeof(host_cand));
+    char payload[PHX_DECODE_PAYLOAD_MAX + 1u] = {0};
+    bool have_payload =
+        get_string_param_alias(req, "payload", "scanPayload", payload, sizeof(payload)) ||
+        request_get_string_param(req, "identityPayload", payload, sizeof(payload));
+    if (have_payload) {
+        char sym_text[24] = {0};
+        request_get_string_param(req, "symbology", sym_text, sizeof(sym_text));
+        phx_identity_symbology_t sym = PHX_ID_SYM_DATAMATRIX;
+        if (!metadata_symbology_from_text(sym_text, &sym)) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "unsupported symbology");
+            }
+            return false;
+        }
+        uint32_t confidence = 100u;
+        get_u32_param_alias(req, "confidencePct", "confidence", &confidence);
+        if (confidence > 100u) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "confidence out of range");
+            }
+            return false;
+        }
+        uint32_t x = 0u, y = 0u, w = 0u, h = 0u;
+        request_get_u32_param(req, "bboxX", &x);
+        request_get_u32_param(req, "bboxY", &y);
+        request_get_u32_param(req, "bboxW", &w);
+        request_get_u32_param(req, "bboxH", &h);
+        if (x > UINT16_MAX || y > UINT16_MAX || w > UINT16_MAX || h > UINT16_MAX) {
+            if (error_message && error_message_cap) {
+                snprintf(error_message, error_message_cap, "bbox value out of range");
+            }
+            return false;
+        }
+        char source[PHX_DECODE_SOURCE_MAX + 1u] = "host_envelope";
+        request_get_string_param(req, "source", source, sizeof(source));
+        request_get_bool_param(req, "mirrored", &host_cand.mirrored);
+        request_get_bool_param(req, "inverted", &host_cand.inverted);
+        snprintf(host_cand.payload, sizeof(host_cand.payload), "%s", payload);
+        snprintf(host_cand.source, sizeof(host_cand.source), "%s", source);
+        host_cand.symbology = sym;
+        host_cand.confidence_pct = (uint8_t)confidence;
+        host_cand.bbox_x = (uint16_t)x;
+        host_cand.bbox_y = (uint16_t)y;
+        host_cand.bbox_w = (uint16_t)w;
+        host_cand.bbox_h = (uint16_t)h;
+        dreq.host_candidates = &host_cand;
+        dreq.host_candidate_count = 1;
+    }
+
+    phx_decode_result_t decoded = phx_barcode_decode_run(&dreq);
+    int n = phx_barcode_decode_to_json(&decoded, buf, (int)cap);
+    if (n < 0) {
+        if (error_code) *error_code = PHX_ERR_IO_ERROR;
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "barcode decode json failed");
+        }
+        return false;
+    }
+    return true;
+}
+
 static bool metadata_identity_from_request(const phx_request_t *req,
                                            phx_identity_t *identity,
                                            char *error_message,
@@ -3426,6 +3526,17 @@ static void handle_host_envelope(const char *line) {
                                       &error_code,
                                       error_message,
                                       sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_BARCODE_DECODE) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "barcode decode failed";
+        if (!make_barcode_decode_result(&req, result, sizeof(result),
+                                        &error_code,
+                                        error_message,
+                                        sizeof(error_message))) {
             envelope_put_error(req.req_id, error_code, error_message);
             return;
         }

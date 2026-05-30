@@ -104,6 +104,7 @@
 #define PHX_M_CARTRIDGE_CLEAR_STORAGE       "phx_cartridge_clear_storage"
 #define PHX_M_CARTRIDGE_PREFLIGHT           "phx_cartridge_preflight"
 #define PHX_M_BARCODE_SCAN_PARSE            "phx_barcode_scan_parse"
+#define PHX_M_BARCODE_DECODE                "phx_barcode_decode"
 #define PHX_M_LED_INDICATION                "phx_led_indication"
 #define PHX_M_SYSTEM_FACTORY_RESET          "phx_system_factory_reset"
 #define PHX_M_SYSTEM_HEALTH_READ            "phx_system_health_read"

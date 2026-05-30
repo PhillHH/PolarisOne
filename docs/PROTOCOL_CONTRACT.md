@@ -89,6 +89,7 @@ forms below.
 | `writeNFCLFT` | `phx_cartridge_nfc_write` | cartridge metadata payload | write completion |
 | `readNFCLFT` | `phx_cartridge_nfc_read` | coordinate calibration | cartridge metadata payload |
 | Phoenix barcode extension | `phx_barcode_scan_parse` | decoded Code128/DataMatrix/QR payload plus confidence/purpose | patient-data-free identity scan decision |
+| Phoenix barcode extension | `phx_barcode_decode` | ROI and/or host-decoded candidates, `purpose`, optional `minConfidencePct` | best accepted candidate + rejected summary + normalized identity (patient-data-free) |
 | Phoenix preflight extension | `phx_cartridge_preflight` | decoded cartridge identity, test name, expected type, date | measurement readiness decision |
 | `getPLRatio` | `phx_analysis_pl_ratio` | image/line context | ratio result |
 | `indicationRequest` | `phx_led_indication` | indication mode and enable flag | acknowledgement |
@@ -120,6 +121,7 @@ forms below.
 | Phoenix workflow extension | `phx_results_delete` | recordId | deletes one RAM-only record |
 | Phoenix workflow extension | `phx_results_clear` | none | clears RAM-only result history |
 | Phoenix barcode extension | `phx_barcode_scan_parse` | `payload`/`scanPayload`, `symbology`, optional `purpose`, `confidencePct`, `minConfidencePct`, orientation/bbox metadata | accepted/rejected scan plus normalized identity JSON |
+| Phoenix barcode extension | `phx_barcode_decode` | optional host candidate (`payload`/`symbology`/`confidencePct`/`source`/bbox), `purpose`, optional `minConfidencePct` | multi-candidate decode: selects best accepted scan, lists rejected with reasons, or `not_available` without a decoder backend |
 | Phoenix cartridge extension | `phx_cartridge_preflight` | `identityPayload` or `lot`/`ref`, `testName`, optional `expected`, optional current date | `ready_offline`, `need_metadata_import`, or explicit block reason |
 | Phoenix metadata-cache extension | `phx_metadata_cache_status` | none | patient-data-free LOT/REF metadata cache summary |
 | Phoenix metadata-cache extension | `phx_metadata_cache_lookup` | `identityPayload` or `lot`/`ref`, `testName`, optional current date | cache hit / cloud-needed / block decision |
@@ -151,6 +153,19 @@ intended purpose (`cartridge`, `factory_pcb`, `reader_sticker`, or `any`), rejec
 low-confidence/wrong-role scans, and returns the normalized `phx_identity` JSON.
 The output contains scan/traceability data only and is explicitly
 `patientData:false`.
+
+`phx_barcode_decode` (C-152) is the multi-candidate layer above
+`phx_barcode_scan_parse`. It gathers decode candidates from an injectable
+pixel-decoder backend (a future ZXing-class library handed a camera/host ROI)
+and/or host-provided already-decoded candidates, runs each through the single
+`phx_barcode_scan_evaluate` policy, and selects the best **accepted** candidate
+(highest confidence, non-empty payload, role matching `purpose`). The result
+reports `accepted`, `candidateCount`/`acceptedCount`/`rejectedCount`, the
+`selected` scan JSON (or `null`), and a `rejected` list with each candidate's
+`source`/`symbology`/`confidencePct`/`status`. With **no** decoder backend
+registered and **no** host candidate it returns `status:"not_available"` and
+never crashes (fail-closed). No real pixel decoder ships in this firmware yet;
+the backend seam is host-tested with a mock. Output is `patientData:false`.
 
 `phx_cartridge_preflight` is the measurement gate in front of `phx_measurement_run`.
 It consumes a decoded barcode/QR/DataMatrix payload (or explicit `lot`/`ref`),

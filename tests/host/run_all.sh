@@ -67,6 +67,13 @@ run_c barcode_scan -I"$RM/metadata" \
     "$RM/metadata/phx_identity.c" \
     "$RM/metadata/phx_cartridge_metadata.c"
 
+run_c barcode_decode -I"$RM/metadata" \
+    "$H/test_barcode_decode.c" \
+    "$RM/metadata/phx_barcode_decode.c" \
+    "$RM/metadata/phx_barcode_scan.c" \
+    "$RM/metadata/phx_identity.c" \
+    "$RM/metadata/phx_cartridge_metadata.c"
+
 run_c metadata_cache -I"$RM/metadata" -I"$RM/store" -I"$H" \
     "$H/test_metadata_cache.c" \
     "$RM/store/phx_metadata_cache_store.c" \

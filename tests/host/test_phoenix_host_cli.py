@@ -155,6 +155,24 @@ def test_barcode_scan_parse_command() -> None:
     expect(wire["params"]["confidencePct"] == 91, "scan confidence passed")
 
 
+def test_barcode_decode_command() -> None:
+    proc = run_cli(
+        "--dry-run",
+        "--req-id",
+        "decode-1",
+        "barcode-decode",
+        "--params-json",
+        '{"purpose":"cartridge","minConfidencePct":60,'
+        '"payload":"(01)04251766300002(17)260529(10)LOT26A(21)SN-123",'
+        '"symbology":"datamatrix","confidencePct":92,"source":"camera_roi"}',
+    )
+    wire = json.loads(proc.stdout)
+    expect(wire["reqId"] == "decode-1", "decode req id preserved")
+    expect(wire["method"] == "phx_barcode_decode", "barcode decode mapped")
+    expect(wire["params"]["purpose"] == "cartridge", "decode purpose passed")
+    expect(wire["params"]["minConfidencePct"] == 60, "decode min confidence passed")
+
+
 def test_thermal_commands() -> None:
     # status: no params, method mapped, req id preserved
     proc = run_cli("--dry-run", "--req-id", "th-1", "thermal-status")
@@ -213,6 +231,7 @@ def main() -> int:
     test_metadata_cache_commands()
     test_cartridge_preflight_command()
     test_barcode_scan_parse_command()
+    test_barcode_decode_command()
     test_thermal_commands()
     test_invalid_age_rejected()
     print("phoenix_host CLI tests passed")
