@@ -98,6 +98,85 @@ class StudioExportTest(unittest.TestCase):
             },
         }
 
+    def make_multi_project(self, name: str, assays: list[tuple[str, str, str, float]]) -> dict:
+        lines_order = [f"ctrl-{name}"]
+        lines_items = {
+            f"ctrl-{name}": {
+                "id": f"ctrl-{name}",
+                "control": True,
+                "coords": {"x": 80, "w": 28},
+            }
+        }
+        assays_order = []
+        assays_items = {}
+        ranges_items = {}
+        for idx, (assay_id, display_name, loinc, x_pos) in enumerate(assays, start=1):
+            line_id = f"line-{assay_id}"
+            r1 = f"range-{assay_id}-1"
+            r2 = f"range-{assay_id}-2"
+            lines_order.append(line_id)
+            lines_items[line_id] = {
+                "id": line_id,
+                "control": False,
+                "assayId": assay_id,
+                "coords": {"x": x_pos, "w": 30},
+            }
+            assays_order.append(assay_id)
+            assays_items[assay_id] = {
+                "id": assay_id,
+                "name": display_name,
+                "lineId": line_id,
+                "loincId": loinc,
+                "signalType": "tlDivCl" if idx < 3 else "tl",
+                "measureUnitId": 13,
+                "test5PLCoefficients": {"A": 1, "B": 2, "C": 3, "D": 4, "G": 5},
+                "div5PLCoefficients": {"A": 5, "B": 4, "C": 3, "D": 2, "G": 1},
+                "rangesOrder": [r1, r2],
+                "orderId": "MUST-NOT-LEAK",
+            }
+            ranges_items[r1] = {
+                "id": r1,
+                "assayId": assay_id,
+                "from": "",
+                "till": "50",
+                "isNormal": True,
+            }
+            ranges_items[r2] = {
+                "id": r2,
+                "assayId": assay_id,
+                "from": "50",
+                "till": "500",
+                "isNormal": False,
+            }
+        return {
+            "version": 1,
+            "projects": {
+                "items": {
+                    "PROJECT_TYPE_LABORATORY": {
+                        "name": name,
+                        "lot": "PANEL26",
+                        "refNumber": "PANEL7",
+                        "expirationDate": "2028-07-31T23:59:59.999Z",
+                        "detectionType": "colorimetric",
+                        "cartridgeType": "cartridge",
+                        "patientMemo": "MUST-NOT-LEAK",
+                    }
+                }
+            },
+            "cartridge": {
+                "roi": {"x": 520, "y": 200, "w": 110, "h": 460},
+                "roiMM": {"x": -3.5, "y": 7.1, "w": 3.8, "h": 16.2},
+                "roiXBias": 620,
+                "roiYBias": 408,
+                "roiScaleFactor": 0.0357,
+                "linesOrder": lines_order,
+                "linesItems": lines_items,
+                "assaysOrder": assays_order,
+                "assaysItems": assays_items,
+                "rangesItems": ranges_items,
+            },
+        }
+
     def write_nested_zip(self, tmp: str) -> Path:
         inner = Path(tmp) / "CRP202701.zip"
         with zipfile.ZipFile(inner, "w") as zf:
@@ -105,6 +184,27 @@ class StudioExportTest(unittest.TestCase):
         outer = Path(tmp) / "WhatsApp-Chat.zip"
         with zipfile.ZipFile(outer, "w") as zf:
             zf.write(inner, "CRP202701.zip")
+        return outer
+
+    def write_multi_nested_zip(self, tmp: str) -> Path:
+        inner = Path(tmp) / "PANEL26.zip"
+        with zipfile.ZipFile(inner, "w") as zf:
+            zf.writestr("PanelL/project.json", json.dumps(self.make_multi_project(
+                "PanelL",
+                [
+                    ("assay-a", "Alpha [Mass/volume] in Urine", "1111-1", 150),
+                    ("assay-b", "Beta [Mass/volume] in Urine", "2222-2", 250),
+                ],
+            )))
+            zf.writestr("PanelR/project.json", json.dumps(self.make_multi_project(
+                "PanelR",
+                [
+                    ("assay-c", "Gamma [Mass/volume] in Urine", "3333-3", 180),
+                ],
+            )))
+        outer = Path(tmp) / "WhatsApp-Chat.zip"
+        with zipfile.ZipFile(outer, "w") as zf:
+            zf.write(inner, "PANEL26.zip")
         return outer
 
     def test_nested_project_converts_to_clean_metadata(self):
@@ -154,6 +254,30 @@ class StudioExportTest(unittest.TestCase):
         self.assertTrue(vector["vector"]["base64"])
         self.assertEqual(vector["vector"]["smokeSummary"]["assayCount"], 1)
 
+    def test_combined_lot_ref_projects_build_multi_strip_vector(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self.write_multi_nested_zip(tmp)
+            exports, invalid = studio.load_project_exports([source])
+            selected = studio.matching_exports(exports, lot="PANEL26", ref="PANEL7")
+            combined = studio.convert_project_set(selected, lot="PANEL26", ref="PANEL7")
+            vector = studio.build_vector(combined)
+
+        self.assertEqual(invalid, [])
+        self.assertEqual(len(selected), 2)
+        self.assertEqual(combined["summary"]["projectCount"], 2)
+        self.assertEqual(combined["summary"]["stripCount"], 2)
+        self.assertEqual(combined["summary"]["assayCount"], 3)
+        self.assertEqual(combined["summary"]["controlMarkerCount"], 2)
+        self.assertEqual(combined["summary"]["testMarkerCount"], 3)
+        self.assertEqual(vector["vector"]["smokeSummary"]["stripCount"], 2)
+        self.assertEqual(vector["vector"]["smokeSummary"]["assayCount"], 3)
+        self.assertGreater(vector["vector"]["bytes"], 120)
+
+        text = json.dumps(vector, sort_keys=True)
+        self.assertNotIn("MUST-NOT-LEAK", text)
+        self.assertNotIn("patientMemo", text)
+        self.assertNotIn("orderId", text)
+
     def test_cli_selects_nested_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = self.write_nested_zip(tmp)
@@ -181,6 +305,34 @@ class StudioExportTest(unittest.TestCase):
         payload = json.loads(proc.stdout)
         self.assertEqual(payload["metadata"]["cartridge"]["lot"], "LOT26A")
         self.assertEqual(payload["vector"]["smokeSummary"]["name"], "Polaris CRP")
+
+    def test_cli_combines_lot_ref_projects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self.write_multi_nested_zip(tmp)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "host_tools" / "phoenix_studio_export.py"),
+                    "--source",
+                    str(source),
+                    "--lot",
+                    "PANEL26",
+                    "--ref",
+                    "PANEL7",
+                    "--combine-lot-ref",
+                    "--format",
+                    "vector",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["summary"]["stripCount"], 2)
+        self.assertEqual(payload["summary"]["assayCount"], 3)
+        self.assertEqual(payload["vector"]["smokeSummary"]["stripCount"], 2)
 
 
 if __name__ == "__main__":

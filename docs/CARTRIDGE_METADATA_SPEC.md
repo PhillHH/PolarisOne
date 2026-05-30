@@ -228,6 +228,14 @@ it locks our own importer and encoder path against real project shapes without
 committing vendor project JSON or chat attachments into the repo. Patient,
 birth, order and specimen fields are excluded from every tool output.
 
+C-161 extends the bridge with `--combine-lot-ref`: multiple matching exports
+with the same LOT/REF can be combined into one multi-strip metadata object.
+This models real split-panel projects where left/right project files share one
+lot and catalog reference but carry separate ROIs and assay lines. The first
+project supplies the global coordinate calibration; each project contributes one
+strip record with its own ROI, controls, assays and ranges. The vector builder
+now packs every strip into the V4 payload instead of only the first strip.
+
 ## Firmware Requirements
 
 - Validate string lengths before packing.

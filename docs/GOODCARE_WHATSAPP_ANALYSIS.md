@@ -44,6 +44,16 @@ one control marker, one test marker, TRF detection, LOT `20250618`, REF
 with a synthetic nested-ZIP fixture; no real chat/project attachment is copied
 into the repository.
 
+Follow-up 2026-05-30 C-161: the project inventory identified real multi-assay
+exports in the chat archive. The highest-signal pair is GC704L/GC704R inside
+`Projects-1.zip`: both share LOT `251017` and REF `704`, with 4 assays/5 lines
+on the left project and 3 assays/4 lines on the right project. The converter
+can now combine matching LOT/REF projects into one multi-strip V4 vector. The
+real GC704 pair converted as 2 strips, 2 controls, 7 assays, 7 test markers,
+colorimetric detection, expiry 2027-09, and a 455-byte V4 vector. No real
+project JSON, coefficients, UUIDs, images, chat text or patient data were copied
+into the repository.
+
 ## High-Signal Findings
 
 ### Calibration carriers
@@ -249,12 +259,11 @@ Verification:
 
 ## Recommended Next Steps
 
-1. Extend the C-159 project-import bridge from single-strip vector generation
-   into multi-strip result-order golden vectors for GC704/MCP-style exports.
-2. Add a barcode/QR abstraction and host-side decode path first, then decide
+1. Add a barcode/QR abstraction and host-side decode path first, then decide
    whether the embedded reader needs direct decoding or can delegate some
    cases to Dx Care/mobile.
-3. Add multi-strip result-order tests using GC704/Projects and MCP examples.
-4. Create an adapter/FOV geometry catalog from STEP/PDF/image evidence.
-5. Add optical profile metadata for colorimetric 625/560/485, UV/TRF 365 and
+2. Extend C-161 from metadata packing into firmware result-order replay tests
+   that feed synthetic line results through `phx_result_order`.
+3. Create an adapter/FOV geometry catalog from STEP/PDF/image evidence.
+4. Add optical profile metadata for colorimetric 625/560/485, UV/TRF 365 and
    special filtered device variants.
