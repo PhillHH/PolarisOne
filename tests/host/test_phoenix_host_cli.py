@@ -140,6 +140,57 @@ def test_cartridge_preflight_command() -> None:
     expect(wire["params"]["expected"] == "patient", "preflight params passed")
 
 
+def test_barcode_scan_parse_command() -> None:
+    proc = run_cli(
+        "--dry-run",
+        "--req-id",
+        "scan-1",
+        "barcode-scan-parse",
+        "--params-json",
+        '{"payload":"role=cartridge;lot=LOT26A;ref=CRP001","symbology":"datamatrix","purpose":"cartridge","confidencePct":91}',
+    )
+    wire = json.loads(proc.stdout)
+    expect(wire["reqId"] == "scan-1", "scan req id preserved")
+    expect(wire["method"] == "phx_barcode_scan_parse", "scan parse mapped")
+    expect(wire["params"]["confidencePct"] == 91, "scan confidence passed")
+
+
+def test_thermal_commands() -> None:
+    # status: no params, method mapped, req id preserved
+    proc = run_cli("--dry-run", "--req-id", "th-1", "thermal-status")
+    wire = json.loads(proc.stdout)
+    expect(wire["reqId"] == "th-1", "thermal status req id preserved")
+    expect(wire["method"] == "phx_thermal_status", "thermal status mapped")
+    expect(wire["params"] == {}, "thermal status has empty params")
+
+    # enable with optional targetC
+    proc = run_cli("--dry-run", "thermal-enable", "--target-c", "40")
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_thermal_enable", "thermal enable mapped")
+    expect(wire["params"]["targetC"] == 40.0, "thermal enable targetC mapped")
+
+    # enable without target omits targetC entirely (runtime keeps its default)
+    proc = run_cli("--dry-run", "thermal-enable")
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_thermal_enable", "thermal enable (no target) mapped")
+    expect("targetC" not in wire["params"], "no targetC key when --target-c omitted")
+
+    # disable + clear-fault map cleanly with empty params
+    proc = run_cli("--dry-run", "thermal-disable")
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_thermal_disable", "thermal disable mapped")
+    expect(wire["params"] == {}, "thermal disable has empty params")
+
+    proc = run_cli("--dry-run", "thermal-clear-fault")
+    wire = json.loads(proc.stdout)
+    expect(wire["method"] == "phx_thermal_clear_fault", "thermal clear-fault mapped")
+    expect(wire["params"] == {}, "thermal clear-fault has empty params")
+
+    # a non-positive target is rejected before any wire frame is built
+    proc = run_cli("--dry-run", "thermal-enable", "--target-c", "-5", ok=False)
+    expect("--target-c must be positive" in proc.stderr, "non-positive target rejected")
+
+
 def test_invalid_age_rejected() -> None:
     proc = run_cli(
         "--dry-run",
@@ -161,6 +212,8 @@ def main() -> int:
     test_results_list_and_get()
     test_metadata_cache_commands()
     test_cartridge_preflight_command()
+    test_barcode_scan_parse_command()
+    test_thermal_commands()
     test_invalid_age_rejected()
     print("phoenix_host CLI tests passed")
     return 0

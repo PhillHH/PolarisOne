@@ -23,6 +23,7 @@
 #include "phx_audit_log.h"
 #include "phx_battery.h"
 #include "phx_boot.h"
+#include "phx_barcode_scan.h"
 #include "phx_camera.h"
 #include "phx_acquire.h"
 #include "phx_cartridge_onboarding.h"
@@ -52,6 +53,7 @@
 #include "phx_settings_store.h"
 #include "phx_selftest.h"
 #include "phx_nvs_probe.h"
+#include "phx_thermal_runtime.h"
 #include "network/phx_wifi.h"
 
 #define PHX_SYNTH_IMAGE_WIDTH  400
@@ -84,6 +86,10 @@ static bool              s_metadata_cache_loaded = false;
 static uint8_t s_binary_metadata_buffer[PHX_NFC_MAX_PAYLOAD_BYTES];
 static int64_t s_display_last_tx_ms = -1;
 static int64_t s_display_last_rx_ms = -1;
+/* Heated cartridge-channel runtime (C-145/C-149). Heater stays OFF until a real
+ * phx_heater_backend is registered (none is on this build — see C-145), so all
+ * commands are safe no-ops on hardware without the heated adapter fitted. */
+static phx_thermal_runtime_t s_thermal_runtime;
 
 typedef struct {
     bool sensor_present;
@@ -475,6 +481,9 @@ static void boot_tick_task(void *arg) {
         phx_factory_tick(now);
         phx_power_set_measurement_active(measurement_busy || calibration_busy);
         phx_power_tick(now, false, 100, false);
+        /* Heated-channel control cycle: fail-closed, no-op without a backend. */
+        phx_thermal_runtime_tick(&s_thermal_runtime, now,
+                                 measurement_busy || calibration_busy);
         if (phx_timer_tick(&s_incubation_timer, now)) {
             /* Incubation elapsed — cue the operator to read the strip. */
             json_event("INCUBATION_DONE", "ready_to_read");
@@ -2430,6 +2439,105 @@ static bool metadata_symbology_from_text(const char *text,
     return false;
 }
 
+static bool make_barcode_scan_result(const phx_request_t *req,
+                                     char *buf,
+                                     size_t cap,
+                                     const char **error_code,
+                                     char *error_message,
+                                     size_t error_message_cap) {
+    if (error_code) *error_code = PHX_ERR_INVALID_PARAM;
+    char payload[PHX_ID_RAW_MAX + 1u] = {0};
+    if (!get_string_param_alias(req, "payload", "scanPayload",
+                                payload, sizeof(payload)) &&
+        !request_get_string_param(req, "identityPayload", payload, sizeof(payload))) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "missing payload");
+        }
+        return false;
+    }
+
+    char sym_text[24] = {0};
+    request_get_string_param(req, "symbology", sym_text, sizeof(sym_text));
+    phx_identity_symbology_t sym = PHX_ID_SYM_DATAMATRIX;
+    if (!metadata_symbology_from_text(sym_text, &sym)) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "unsupported symbology");
+        }
+        return false;
+    }
+
+    char purpose_text[32] = "cartridge";
+    request_get_string_param(req, "purpose", purpose_text, sizeof(purpose_text));
+    phx_barcode_purpose_t purpose = PHX_BARCODE_PURPOSE_CARTRIDGE;
+    if (!phx_barcode_purpose_from_str(purpose_text, &purpose)) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "unsupported barcode purpose");
+        }
+        return false;
+    }
+
+    uint32_t confidence = 100u;
+    uint32_t minimum = 60u;
+    get_u32_param_alias(req, "confidencePct", "confidence", &confidence);
+    get_u32_param_alias(req, "minConfidencePct", "minConfidence", &minimum);
+    if (confidence > 100u || minimum > 100u) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "confidence out of range");
+        }
+        return false;
+    }
+
+    char source[PHX_BARCODE_SOURCE_MAX + 1u] = "host_envelope";
+    request_get_string_param(req, "source", source, sizeof(source));
+    bool mirrored = false;
+    bool inverted = false;
+    request_get_bool_param(req, "mirrored", &mirrored);
+    request_get_bool_param(req, "inverted", &inverted);
+
+    uint32_t image_w = 0u, image_h = 0u, x = 0u, y = 0u, w = 0u, h = 0u;
+    get_u32_param_alias(req, "imageWidth", "width", &image_w);
+    get_u32_param_alias(req, "imageHeight", "height", &image_h);
+    request_get_u32_param(req, "bboxX", &x);
+    request_get_u32_param(req, "bboxY", &y);
+    request_get_u32_param(req, "bboxW", &w);
+    request_get_u32_param(req, "bboxH", &h);
+    if (image_w > UINT16_MAX || image_h > UINT16_MAX ||
+        x > UINT16_MAX || y > UINT16_MAX || w > UINT16_MAX || h > UINT16_MAX) {
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "image/bbox value out of range");
+        }
+        return false;
+    }
+
+    phx_barcode_scan_input_t input = {
+        .payload = payload,
+        .symbology = sym,
+        .confidence_pct = (uint8_t)confidence,
+        .min_confidence_pct = (uint8_t)minimum,
+        .purpose = purpose,
+        .source = source,
+        .mirrored = mirrored,
+        .inverted = inverted,
+        .image_width = (uint16_t)image_w,
+        .image_height = (uint16_t)image_h,
+        .bbox_x = (uint16_t)x,
+        .bbox_y = (uint16_t)y,
+        .bbox_w = (uint16_t)w,
+        .bbox_h = (uint16_t)h,
+    };
+
+    phx_barcode_scan_result_t result = phx_barcode_scan_evaluate(&input);
+    int n = phx_barcode_scan_to_json(&result, buf, cap);
+    if (n < 0) {
+        if (error_code) *error_code = PHX_ERR_IO_ERROR;
+        if (error_message && error_message_cap) {
+            snprintf(error_message, error_message_cap, "barcode json failed");
+        }
+        return false;
+    }
+    return true;
+}
+
 static bool metadata_identity_from_request(const phx_request_t *req,
                                            phx_identity_t *identity,
                                            char *error_message,
@@ -3311,6 +3419,17 @@ static void handle_host_envelope(const char *line) {
             return;
         }
         envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_BARCODE_SCAN_PARSE) == 0) {
+        const char *error_code = PHX_ERR_INVALID_PARAM;
+        char error_message[96] = "barcode scan parse failed";
+        if (!make_barcode_scan_result(&req, result, sizeof(result),
+                                      &error_code,
+                                      error_message,
+                                      sizeof(error_message))) {
+            envelope_put_error(req.req_id, error_code, error_message);
+            return;
+        }
+        envelope_put_response(req.req_id, result);
     } else if (strcmp(req.method, PHX_M_METADATA_CACHE_STATUS) == 0) {
         int n = make_metadata_cache_status_result(result, sizeof(result));
         envelope_put_handler_result(req.req_id, n, result);
@@ -3347,6 +3466,39 @@ static void handle_host_envelope(const char *line) {
             return;
         }
         envelope_put_response(req.req_id, result);
+    } else if (strcmp(req.method, PHX_M_THERMAL_STATUS) == 0) {
+        /* Heated cartridge-channel telemetry (C-149). No patient data. */
+        int n = phx_thermal_runtime_to_json(&s_thermal_runtime, result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_THERMAL_ENABLE) == 0) {
+        /* Optional targetC; clamped inside the runtime to (0, chamber_max]. */
+        char target_buf[24];
+        if (request_copy_scalar_param(&req, "targetC", target_buf, sizeof(target_buf))) {
+            char *endp = NULL;
+            float target_c = strtof(target_buf, &endp);
+            if (!endp || *endp != '\0' || !(target_c > 0.0f)) {
+                envelope_put_error(req.req_id, PHX_ERR_INVALID_PARAM,
+                                   "targetC must be a positive number");
+                return;
+            }
+            phx_thermal_runtime_set_target(&s_thermal_runtime, target_c);
+        }
+        /* Fail-closed: heating can never turn on without a real heater backend. */
+        if (!phx_thermal_runtime_enable(&s_thermal_runtime)) {
+            envelope_put_error(req.req_id, PHX_ERR_NOT_SUPPORTED,
+                               "heated channel unavailable: no heater backend");
+            return;
+        }
+        int n = phx_thermal_runtime_to_json(&s_thermal_runtime, result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_THERMAL_DISABLE) == 0) {
+        phx_thermal_runtime_disable(&s_thermal_runtime);
+        int n = phx_thermal_runtime_to_json(&s_thermal_runtime, result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
+    } else if (strcmp(req.method, PHX_M_THERMAL_CLEAR_FAULT) == 0) {
+        phx_thermal_runtime_clear_fault(&s_thermal_runtime);
+        int n = phx_thermal_runtime_to_json(&s_thermal_runtime, result, sizeof(result));
+        envelope_put_handler_result(req.req_id, n, result);
     } else if (strcmp(req.method, PHX_M_LED_INDICATION) == 0) {
         display_set_state(PHX_DISPLAY_STATE_LED_TEST);
         envelope_put_response(req.req_id, "{\"accepted\":true,\"state\":\"led_test\"}");
@@ -3914,6 +4066,7 @@ void app_main(void) {
     phx_run_context_clear(&s_run_ctx);
     phx_timer_init(&s_incubation_timer, true);   /* enabled; operator may switch off */
     phx_results_init();                          /* RAM-only by default */
+    phx_thermal_runtime_init(&s_thermal_runtime);/* heater OFF; no backend = disabled */
     phx_power_notify_activity((uint32_t)uptime_ms());
     phx_nfc_install_mock_backend(s_nfc_mock_buffer, sizeof(s_nfc_mock_buffer));
     phx_nfc_init();

@@ -96,6 +96,11 @@ matter for Polaris One:
   selected test + expected cartridge type + local metadata cache now collapse
   into one `ready_offline` / `need_metadata_import` / explicit block decision
   before a measurement may start.
+- C-150 adds the barcode scan bridge in front of that path:
+  `phx_barcode_scan_parse` consumes already-decoded Code128/DataMatrix/QR
+  payloads with confidence, purpose and bounding-box metadata, rejects
+  low-confidence/wrong-role scans, and returns patient-data-free normalized
+  identity JSON for factory/QC/cartridge workflows.
 - C-138 Factory/Periodic/Service QC workflow aligns with the IFU's one-year QC
   validity model, but the persistent QC-valid-until setting still needs to be
   wired into settings/results once the RTC policy is finalized.
@@ -104,8 +109,8 @@ matter for Polaris One:
 
 ## Remaining Clean-Room Work
 
-1. Add the real barcode/image-decoder bridge that feeds `phx_identity` and then
-   `phx_cartridge_preflight`.
+1. Add the real pixel-level barcode/image decoder backend that feeds the C-150
+   scan bridge, `phx_identity`, and then `phx_cartridge_preflight`.
 2. ~~Wire the C-146 metadata-cache blob into NVS/runtime commands.~~
    **Implemented in C-147** — remaining work is the real host/cloud polling
    client around the C-143/C-146/C-147 policy.

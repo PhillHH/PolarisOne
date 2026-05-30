@@ -3,8 +3,8 @@
 **Date:** 2026-05-29 · supersedes the "remaining 30%" section of
 `PROJECT_STATUS_REVIEW.md` (which is stale: it predates C-116...C-121, the
 temperature-compensation work, the structured SELFTEST and the firmware-health
-snapshot). Current host status: **44/44 host suites green**; reader `idf.py`
-build OK (59% app-partition free). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
+snapshot). Current host status: **47/47 host suites green**; reader `idf.py`
+build OK (55% app-partition free after C-150). Sources for this list: `DX365_RECHECK_2026-05-29.md`,
 `DX_CARE_STUDIO_FIRMWARE_COMPARISON.md`, `DX_STUDIO_GENERATION_FLOW_REVIEW.md`.
 
 Three buckets: **A = software we can do now** (host-testable, no PCB) -
@@ -20,7 +20,7 @@ Effort: S = hours, M = 1–3 days, L = a week+.
 | A1 | **DONE in C-128:** blank-referenced signal `tlDivBl = (BL-TL)/BL` + `findCorrespondingBlank` (dry-chem, most-recent blank before test within 7 min) | `phx_concentration` | M | ★★★ real assay capability |
 | A2 | **DONE in C-130:** per-RGB-channel 5PL coefficient sets (`test/div/blankDiv {R,G,B}`) + dry-chem peak mapping R=height / G=value / B=integral | `phx_concentration`, `phx_assay_model` | M | ★★★ |
 | A3 | **DONE in C-123:** per-channel R/G/B temperature compensation + bias (extends C-120 from one scalar to R/G/B) | `phx_temp_comp` | S–M | ★★★ matches device |
-| A4 | **PARTIAL in C-139/C-140/C-143/C-146/C-147/C-148:** Barcode/UDI identity layer for already-decoded DataMatrix/Code128/QR/GS1/NFC payloads (GTIN/lot/serial/ref/expiry, PCB/sticker roles, QC-C/QC-F classification), now bound into Factory-QC step validation, a LOT/REF/test metadata-cache policy, a CRC-protected persistence blob, reader NVS/runtime commands, and a `phx_cartridge_preflight` gate that returns ready/offline, need-import, or explicit block before measurement. Remaining: actual image/scan decode pipeline (ZXing-class) and real host/cloud polling import | `phx_identity`, `phx_metadata_cache`, `phx_metadata_cache_store`, `phx_cartridge_onboarding`; future `phx_barcode` | L (2D) | ★★★ confirmed gap |
+| A4 | **PARTIAL in C-139/C-140/C-143/C-146/C-147/C-148/C-150:** Barcode/UDI identity layer for already-decoded DataMatrix/Code128/QR/GS1/NFC payloads (GTIN/lot/serial/ref/expiry, PCB/sticker roles, QC-C/QC-F classification), now bound into Factory-QC step validation, a LOT/REF/test metadata-cache policy, a CRC-protected persistence blob, reader NVS/runtime commands, a `phx_cartridge_preflight` gate, and a clean barcode scan bridge (`phx_barcode_scan_parse`) that rejects low-confidence/wrong-role decoded scan candidates before identity/onboarding. Remaining: actual pixel/image decoder backend (ZXing-class or equivalent) and real host/cloud polling import | `phx_identity`, `phx_barcode_scan`, `phx_metadata_cache`, `phx_metadata_cache_store`, `phx_cartridge_onboarding`; future decoder backend | L (2D) | ★★★ confirmed gap |
 | A5 | **DONE in C-133:** Lens-distortion compensation (`useLensCompensation`) feed point before image quality / ROI / measurement; disabled until bench optical coefficients exist | `phx_lens`, `reader_main`, `phx_roi_detect` | M | ★★ |
 | A6 | **DONE in C-124:** 5PL inverse out-of-range guard — return invalid when I ∉ [min(A,D),max(A,D)] | `phx_concentration` | S | ★★ safety/robustness |
 | A7 | **DONE in C-126:** interpretation alignment — status enum (NOT_VALID / VALID_RANGE / BELOW / EQUALS_LOWER_ZERO / ABOVE / CONTROL_BELOW) + +/-10% boundary band | `phx_interpret` | S–M | ★★ |

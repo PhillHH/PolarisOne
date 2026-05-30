@@ -73,11 +73,16 @@ ENVELOPE_COMMANDS = {
     "results-get": "phx_results_get",
     "results-delete": "phx_results_delete",
     "results-clear": "phx_results_clear",
+    "barcode-scan-parse": "phx_barcode_scan_parse",
     "cartridge-preflight": "phx_cartridge_preflight",
     "metadata-cache-status": "phx_metadata_cache_status",
     "metadata-cache-lookup": "phx_metadata_cache_lookup",
     "metadata-cache-import": "phx_metadata_cache_import",
     "metadata-cache-clear": "phx_metadata_cache_clear",
+    "thermal-status": "phx_thermal_status",
+    "thermal-enable": "phx_thermal_enable",
+    "thermal-disable": "phx_thermal_disable",
+    "thermal-clear-fault": "phx_thermal_clear_fault",
     "phx_run_context_read": "phx_run_context_read",
     "phx_run_context_set": "phx_run_context_set",
     "phx_run_context_clear": "phx_run_context_clear",
@@ -90,11 +95,16 @@ ENVELOPE_COMMANDS = {
     "phx_results_get": "phx_results_get",
     "phx_results_delete": "phx_results_delete",
     "phx_results_clear": "phx_results_clear",
+    "phx_barcode_scan_parse": "phx_barcode_scan_parse",
     "phx_cartridge_preflight": "phx_cartridge_preflight",
     "phx_metadata_cache_status": "phx_metadata_cache_status",
     "phx_metadata_cache_lookup": "phx_metadata_cache_lookup",
     "phx_metadata_cache_import": "phx_metadata_cache_import",
     "phx_metadata_cache_clear": "phx_metadata_cache_clear",
+    "phx_thermal_status": "phx_thermal_status",
+    "phx_thermal_enable": "phx_thermal_enable",
+    "phx_thermal_disable": "phx_thermal_disable",
+    "phx_thermal_clear_fault": "phx_thermal_clear_fault",
 }
 
 COMMAND_METHODS = {
@@ -195,6 +205,12 @@ def build_params(args: argparse.Namespace) -> object:
                 raise SystemExit("--record-id must be positive")
             params["recordId"] = args.record_id
 
+    if args.command in {"thermal-enable", "phx_thermal_enable"}:
+        if args.target_c is not None:
+            if args.target_c <= 0:
+                raise SystemExit("--target-c must be positive")
+            params["targetC"] = args.target_c
+
     return params
 
 
@@ -265,6 +281,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--record-id", type=int, help="Result-history record id for get/delete")
     parser.add_argument("--page", type=int, help="Result-history page for results-list")
     parser.add_argument("--page-size", type=int, help="Result-history page size for results-list")
+    parser.add_argument("--target-c", type=float,
+                        help="Optional heated-channel target temperature (C) for thermal-enable")
     timer_group = parser.add_mutually_exclusive_group()
     timer_group.add_argument("--timer-enabled", dest="timer_enabled", action="store_true",
                              help="Enable the incubation timer for timer-configure")

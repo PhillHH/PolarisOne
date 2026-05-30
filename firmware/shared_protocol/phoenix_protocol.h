@@ -103,6 +103,7 @@
 #define PHX_M_CARTRIDGE_STORE_BINARY        "phx_cartridge_store_binary"
 #define PHX_M_CARTRIDGE_CLEAR_STORAGE       "phx_cartridge_clear_storage"
 #define PHX_M_CARTRIDGE_PREFLIGHT           "phx_cartridge_preflight"
+#define PHX_M_BARCODE_SCAN_PARSE            "phx_barcode_scan_parse"
 #define PHX_M_LED_INDICATION                "phx_led_indication"
 #define PHX_M_SYSTEM_FACTORY_RESET          "phx_system_factory_reset"
 #define PHX_M_SYSTEM_HEALTH_READ            "phx_system_health_read"
@@ -147,6 +148,13 @@
 #define PHX_M_METADATA_CACHE_LOOKUP         "phx_metadata_cache_lookup"
 #define PHX_M_METADATA_CACHE_IMPORT         "phx_metadata_cache_import"
 #define PHX_M_METADATA_CACHE_CLEAR          "phx_metadata_cache_clear"
+/* Heated cartridge-channel runtime (C-145 runtime, wired in C-149). Hardware-
+ * gated: with no registered heater backend, enable refuses and the heater
+ * stays off. JSON is thermal telemetry only — never patient data. */
+#define PHX_M_THERMAL_STATUS                "phx_thermal_status"
+#define PHX_M_THERMAL_ENABLE                "phx_thermal_enable"
+#define PHX_M_THERMAL_DISABLE               "phx_thermal_disable"
+#define PHX_M_THERMAL_CLEAR_FAULT           "phx_thermal_clear_fault"
 
 /* ---------- Phoenix event names ---------- */
 

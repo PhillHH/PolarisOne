@@ -88,6 +88,7 @@ forms below.
 | `getConcentration` | `phx_measurement_concentration` | assay/control ordering context | concentration array and status array |
 | `writeNFCLFT` | `phx_cartridge_nfc_write` | cartridge metadata payload | write completion |
 | `readNFCLFT` | `phx_cartridge_nfc_read` | coordinate calibration | cartridge metadata payload |
+| Phoenix barcode extension | `phx_barcode_scan_parse` | decoded Code128/DataMatrix/QR payload plus confidence/purpose | patient-data-free identity scan decision |
 | Phoenix preflight extension | `phx_cartridge_preflight` | decoded cartridge identity, test name, expected type, date | measurement readiness decision |
 | `getPLRatio` | `phx_analysis_pl_ratio` | image/line context | ratio result |
 | `indicationRequest` | `phx_led_indication` | indication mode and enable flag | acknowledgement |
@@ -118,15 +119,16 @@ forms below.
 | Phoenix workflow extension | `phx_results_get` | recordId | one result-history record |
 | Phoenix workflow extension | `phx_results_delete` | recordId | deletes one RAM-only record |
 | Phoenix workflow extension | `phx_results_clear` | none | clears RAM-only result history |
+| Phoenix barcode extension | `phx_barcode_scan_parse` | `payload`/`scanPayload`, `symbology`, optional `purpose`, `confidencePct`, `minConfidencePct`, orientation/bbox metadata | accepted/rejected scan plus normalized identity JSON |
 | Phoenix cartridge extension | `phx_cartridge_preflight` | `identityPayload` or `lot`/`ref`, `testName`, optional `expected`, optional current date | `ready_offline`, `need_metadata_import`, or explicit block reason |
 | Phoenix metadata-cache extension | `phx_metadata_cache_status` | none | patient-data-free LOT/REF metadata cache summary |
 | Phoenix metadata-cache extension | `phx_metadata_cache_lookup` | `identityPayload` or `lot`/`ref`, `testName`, optional current date | cache hit / cloud-needed / block decision |
 | Phoenix metadata-cache extension | `phx_metadata_cache_import` | verified LOT/REF metadata (`binaryMetadata*` or JSON fields), identity, test name | atomically imports and persists one cache record |
 | Phoenix metadata-cache extension | `phx_metadata_cache_clear` | none | erases the local LOT/REF metadata cache |
-| Phoenix thermal extension (reserved) | `phx_thermal_status` | none | heated-channel runtime snapshot: enabled/available, state, fault, target/chamber/safety temps, duty %, ready, heaterAllowed |
-| Phoenix thermal extension (reserved) | `phx_thermal_enable` | optional `targetC` (clamped) | enables heating; refused as a no-op without a registered backend or with an invalid NTC |
-| Phoenix thermal extension (reserved) | `phx_thermal_disable` | none | disables heating and forces PWM duty 0 immediately |
-| Phoenix thermal extension (reserved) | `phx_thermal_clear_fault` | none | clears a latched thermal fault and re-probes the sensors |
+| Phoenix thermal extension | `phx_thermal_status` | none | heated-channel runtime snapshot: enabled/available, state, fault, target/chamber/safety temps, duty %, ready, heaterAllowed |
+| Phoenix thermal extension | `phx_thermal_enable` | optional `targetC` (clamped) | enables heating; refused as a no-op without a registered backend or with an invalid NTC |
+| Phoenix thermal extension | `phx_thermal_disable` | none | disables heating and forces PWM duty 0 immediately |
+| Phoenix thermal extension | `phx_thermal_clear_fault` | none | clears a latched thermal fault and re-probes the sensors |
 
 Reader user settings include `locale`, `timezone`, `dateFormat`, `timeFormat`,
 `numberFormat`, `units`, `employeeName`, `qcDate`, `wifiEnabled`,
@@ -142,6 +144,14 @@ explicit fields such as `metadataLot`, `metadataRef`, `metadataId`,
 `expirationYear`, and `expirationMonth`. The firmware verifies LOT/REF against
 the supplied cartridge identity before saving to NVS.
 
+`phx_barcode_scan_parse` is the clean-room bridge for a future camera/ZXing-class
+decoder backend. It does not decode pixels itself; it consumes already-decoded
+Code128/DataMatrix/QR payload strings with scan quality metadata, checks the
+intended purpose (`cartridge`, `factory_pcb`, `reader_sticker`, or `any`), rejects
+low-confidence/wrong-role scans, and returns the normalized `phx_identity` JSON.
+The output contains scan/traceability data only and is explicitly
+`patientData:false`.
+
 `phx_cartridge_preflight` is the measurement gate in front of `phx_measurement_run`.
 It consumes a decoded barcode/QR/DataMatrix payload (or explicit `lot`/`ref`),
 the selected `testName`, and an optional `expected` value (`patient`, `qc_any`,
@@ -151,16 +161,32 @@ the selected `testName`, and an optional `expected` value (`patient`, `qc_any`,
 or a block reason such as expired cartridge, wrong type, unsupported metadata or
 metadata mismatch.
 
-The `phx_thermal_*` commands are **reserved** — device-configuration commands
-for the optional heated cartridge channel (C-144/C-145), not patient-result
-commands. The pure runtime (`phx_thermal_runtime` over `phx_thermal_chamber`)
-and the patient-data-free status JSON exist and are host-tested today; the
-reader-side envelope handlers are gated on `PHX_BOARD_HAS_THERMAL_CHAMBER` and a
-real `phx_heater_backend`, so they land with the heater hardware. They are
-fail-closed: `phx_thermal_enable` is a no-op without a backend or with an
-invalid/over-temperature NTC, and the heater is always OFF after boot, after a
-fault, and after `phx_thermal_disable`. Their JSON output carries only thermal
-telemetry (state, fault, duty %, target/chamber/safety temperatures) — no
+The `phx_thermal_*` commands are **runtime-wired and hardware-gated** (C-149) —
+device-configuration commands for the optional heated cartridge channel
+(C-144/C-145), not patient-result commands. The reader dispatches them to the
+`phx_thermal_runtime` manager (over the pure `phx_thermal_chamber` controller),
+which ticks every control cycle and emits the patient-data-free status JSON. The
+heater itself stays **hardware-gated**: no real LEDC/ADC heater driver ships yet,
+so no `phx_heater_backend` is registered, `phx_thermal_runtime` reports
+`available:false`, and `phx_thermal_enable` is refused with a `NOT_SUPPORTED`
+error. When a board fits the heater (`PHX_BOARD_HAS_THERMAL_CHAMBER` + a
+registered backend) the same commands drive it unchanged. They are fail-closed:
+`phx_thermal_enable` is a no-op/refusal without a backend or with an
+invalid/over-temperature NTC, a sensor fault or over-temperature forces PWM duty
+0, and the heater is always OFF after boot, after a fault, and after
+`phx_thermal_disable`. Behaviour by command:
+
+- `phx_thermal_status` — returns the runtime snapshot JSON (`ok:true`).
+- `phx_thermal_enable` — optional `targetC` (positive; clamped to the chamber
+  maximum). Returns the status JSON when heating starts, or `NOT_SUPPORTED` when
+  no heater backend is registered, or `INVALID_PARAM` for a non-positive
+  `targetC`.
+- `phx_thermal_disable` — forces the heater off immediately, returns status JSON.
+- `phx_thermal_clear_fault` — clears a latched fault and re-probes, returns
+  status JSON.
+
+Their JSON output carries only thermal telemetry (enabled/available, state,
+fault, duty %, target/chamber/safety temperatures, ready, heaterAllowed) — no
 patient number, name, birth date or result values.
 
 ## Reader to Display Result Link
