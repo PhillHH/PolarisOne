@@ -152,6 +152,10 @@ DX365-style `content.data` records, matches by `testName` + LOT/REF + optional
 GTIN, and emits a `phx_metadata_cache_import` envelope only for a verified,
 supported, non-expired match. All fail states (`not_found`, `mismatch`,
 `expired`, `unsupported`, `invalid_source`) are explicit and patient-data-free.
+`host_tools/phoenix_onboarding_smoke.py` (C-156) stitches that resolver into a
+bench dry-run plan: barcode decode, first cartridge preflight, metadata import,
+and second preflight. The script outputs JSON envelopes only; it does not store
+patient/order/specimen fields and does not measure.
 
 `phx_barcode_scan_parse` is the clean-room bridge for a future camera/ZXing-class
 decoder backend. It does not decode pixels itself; it consumes already-decoded
