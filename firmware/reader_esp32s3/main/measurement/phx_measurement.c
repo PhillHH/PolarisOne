@@ -65,6 +65,21 @@ phx_peak_scan_params_t phx_peak_scan_params_default(void) {
     return p;
 }
 
+phx_derivative_peak_params_t phx_derivative_peak_params_default(void) {
+    phx_derivative_peak_params_t p = {
+        .min_position = 1,
+        .max_position = 0,
+        .min_spacing = 8,
+        .max_peaks = PHX_MAX_PEAKS_PER_STRIP,
+        .median_window = 15,
+        .derivative_smoothing = 3,
+        .snr_threshold = 3.0f,
+        .min_depth = 0.0f,
+        .boundary_fraction = 0.05f,
+    };
+    return p;
+}
+
 phx_measurement_error_t phx_extract_profile(
     const phx_image_t *image,
     const phx_strip_roi_t *roi,
@@ -184,6 +199,34 @@ void phx_estimate_baseline(const float *profile, uint16_t len, uint8_t window, f
     }
 }
 
+void phx_estimate_median_baseline(const float *profile,
+                                  uint16_t len,
+                                  uint8_t window,
+                                  float *baseline_out) {
+    if (!profile || !baseline_out || len == 0) {
+        return;
+    }
+    if (window < 5) window = 5;
+    if ((window % 2) == 0) window += 1;
+    if (window > 63) window = 63;
+    uint16_t half = (uint16_t)(window / 2);
+    float buf[64];
+
+    for (uint16_t i = 0; i < len; ++i) {
+        int32_t lo = (int32_t)i - (int32_t)half;
+        int32_t hi = (int32_t)i + (int32_t)half;
+        if (lo < 0) lo = 0;
+        if (hi >= (int32_t)len) hi = (int32_t)len - 1;
+
+        uint16_t n = 0;
+        for (int32_t k = lo; k <= hi && n < 64; ++k) {
+            buf[n++] = profile[k];
+        }
+        qsort(buf, n, sizeof(float), cmp_float);
+        baseline_out[i] = buf[n / 2u];
+    }
+}
+
 static float residual_stddev(const float *profile, const float *baseline, uint16_t len) {
     if (len < 4) return 1.0f;
     double mean = 0.0;
@@ -200,6 +243,191 @@ static float residual_stddev(const float *profile, const float *baseline, uint16
     var /= (double)(len - 1);
     float sd = (float)sqrt(var);
     return (sd < 0.5f) ? 0.5f : sd;
+}
+
+static int cmp_peak_area_desc(const void *a, const void *b);
+static int cmp_peak_pos_asc(const void *a, const void *b);
+
+static float peak_depth_at(const float *profile, const float *baseline, uint16_t idx) {
+    float d = baseline[idx] - profile[idx];
+    return (d > 0.0f) ? d : 0.0f;
+}
+
+static float local_depth_mean(const float *profile,
+                              const float *baseline,
+                              uint16_t len,
+                              uint16_t center,
+                              uint8_t window) {
+    if (window < 1) window = 1;
+    if ((window % 2) == 0) window += 1;
+    uint16_t half = (uint16_t)(window / 2u);
+    int32_t lo = (int32_t)center - (int32_t)half;
+    int32_t hi = (int32_t)center + (int32_t)half;
+    if (lo < 0) lo = 0;
+    if (hi >= (int32_t)len) hi = (int32_t)len - 1;
+
+    float acc = 0.0f;
+    uint16_t n = 0u;
+    for (int32_t i = lo; i <= hi; ++i) {
+        acc += peak_depth_at(profile, baseline, (uint16_t)i);
+        n++;
+    }
+    return (n > 0u) ? acc / (float)n : 0.0f;
+}
+
+static phx_peak_t derivative_peak_from_center(const float *profile,
+                                              const float *baseline,
+                                              uint16_t len,
+                                              uint16_t center,
+                                              float noise,
+                                              const phx_derivative_peak_params_t *p) {
+    phx_peak_t peak = {0};
+    if (!profile || !baseline || !p || len < 3u || center == 0u || center >= len - 1u) {
+        return peak;
+    }
+
+    float height = peak_depth_at(profile, baseline, center);
+    if (height <= 0.0f || height < p->min_depth) {
+        return peak;
+    }
+
+    float snr = height / ((noise > 0.5f) ? noise : 0.5f);
+    if (snr < p->snr_threshold) {
+        return peak;
+    }
+
+    float boundary = height * p->boundary_fraction;
+    if (boundary < noise) boundary = noise;
+    if (boundary < 0.5f) boundary = 0.5f;
+
+    uint16_t left = center;
+    while (left > 0u && peak_depth_at(profile, baseline, left) > boundary) {
+        left--;
+    }
+    uint16_t right = center;
+    while (right < len - 1u && peak_depth_at(profile, baseline, right) > boundary) {
+        right++;
+    }
+    if (right <= left) {
+        return peak;
+    }
+
+    float area = 0.0f;
+    float weighted = 0.0f;
+    for (uint16_t i = left; i <= right; ++i) {
+        float d = peak_depth_at(profile, baseline, i);
+        if (d <= 0.0f) continue;
+        area += d;
+        weighted += d * (float)i;
+    }
+    if (area <= 0.0f) {
+        return peak;
+    }
+
+    peak.detected = true;
+    peak.position = (uint16_t)(weighted / area + 0.5f);
+    peak.depth = height;
+    peak.area = area;
+    peak.snr = snr;
+    peak.fwhm = (float)(right - left + 1u);
+    peak.baseline_at_peak = baseline[center];
+    return peak;
+}
+
+phx_measurement_error_t phx_find_peaks_median_derivative(
+    const float *profile,
+    uint16_t len,
+    const phx_derivative_peak_params_t *params,
+    float *baseline_out,
+    phx_peak_set_t *peaks_out) {
+
+    if (!profile || !baseline_out || !peaks_out) {
+        return PHX_MEAS_ERR_NULL_INPUT;
+    }
+    memset(peaks_out, 0, sizeof(*peaks_out));
+    if (len < 5u) {
+        return PHX_MEAS_ERR_TOO_FEW_PIXELS;
+    }
+    if (len > PHX_MAX_PROFILE_LEN) {
+        return PHX_MEAS_ERR_PROFILE_OVERFLOW;
+    }
+
+    phx_derivative_peak_params_t p = params ? *params : phx_derivative_peak_params_default();
+    if (p.min_position < 2u) p.min_position = 2u;
+    uint16_t max_pos = (p.max_position == 0u || p.max_position >= len - 2u)
+        ? (uint16_t)(len - 3u)
+        : p.max_position;
+    if (max_pos <= p.min_position) {
+        return PHX_MEAS_ERR_BAD_ROI;
+    }
+    if (p.min_spacing == 0u) p.min_spacing = 1u;
+    if (p.max_peaks == 0u || p.max_peaks > PHX_MAX_PEAKS_PER_STRIP) {
+        p.max_peaks = PHX_MAX_PEAKS_PER_STRIP;
+    }
+    if (p.median_window < 5u) p.median_window = 5u;
+    if ((p.median_window % 2u) == 0u) p.median_window++;
+    if (p.derivative_smoothing < 1u) p.derivative_smoothing = 1u;
+    if ((p.derivative_smoothing % 2u) == 0u) p.derivative_smoothing++;
+    if (p.snr_threshold <= 0.0f) p.snr_threshold = 3.0f;
+    if (p.boundary_fraction <= 0.0f || p.boundary_fraction > 0.5f) {
+        p.boundary_fraction = 0.05f;
+    }
+
+    phx_estimate_median_baseline(profile, len, p.median_window, baseline_out);
+    float noise = residual_stddev(profile, baseline_out, len);
+
+    phx_peak_t candidates[PHX_MAX_PEAKS_PER_STRIP * 4u];
+    uint8_t candidate_count = 0u;
+    for (uint16_t i = p.min_position; i <= max_pos; ++i) {
+        float left = local_depth_mean(profile, baseline_out, len,
+                                      (uint16_t)(i - 1u), p.derivative_smoothing);
+        float mid = local_depth_mean(profile, baseline_out, len, i,
+                                     p.derivative_smoothing);
+        float right = local_depth_mean(profile, baseline_out, len,
+                                       (uint16_t)(i + 1u), p.derivative_smoothing);
+        bool zero_crossing_peak = (mid >= left) && (mid > right) &&
+                                  (mid - left >= -0.01f) && (right - mid < 0.0f);
+        if (!zero_crossing_peak) {
+            continue;
+        }
+
+        phx_peak_t pk = derivative_peak_from_center(profile, baseline_out, len,
+                                                    i, noise, &p);
+        if (!pk.detected) {
+            continue;
+        }
+
+        if (candidate_count < (uint8_t)(sizeof(candidates) / sizeof(candidates[0]))) {
+            candidates[candidate_count++] = pk;
+        } else {
+            uint8_t weakest = 0u;
+            for (uint8_t k = 1u; k < candidate_count; ++k) {
+                if (candidates[k].area < candidates[weakest].area) weakest = k;
+            }
+            if (pk.area > candidates[weakest].area) {
+                candidates[weakest] = pk;
+            }
+        }
+    }
+
+    qsort(candidates, candidate_count, sizeof(candidates[0]), cmp_peak_area_desc);
+    for (uint8_t i = 0u; i < candidate_count && peaks_out->count < p.max_peaks; ++i) {
+        bool too_close = false;
+        for (uint8_t j = 0u; j < peaks_out->count; ++j) {
+            int32_t d = (int32_t)candidates[i].position -
+                        (int32_t)peaks_out->peaks[j].position;
+            if (d < 0) d = -d;
+            if ((uint16_t)d < p.min_spacing) {
+                too_close = true;
+                break;
+            }
+        }
+        if (!too_close) {
+            peaks_out->peaks[peaks_out->count++] = candidates[i];
+        }
+    }
+    qsort(peaks_out->peaks, peaks_out->count, sizeof(peaks_out->peaks[0]), cmp_peak_pos_asc);
+    return PHX_MEAS_OK;
 }
 
 static phx_peak_t peak_from_minimum(

@@ -155,6 +155,11 @@ run_c measurement_multipeak -I"$RM" -I"$RM/measurement" \
     "$RM/measurement/phx_measurement.c" \
     "$RM/measurement/phx_deconv.c" -lm
 
+run_c measurement_derivative -I"$RM" -I"$RM/measurement" \
+    "$H/test_measurement_derivative.c" \
+    "$RM/measurement/phx_measurement.c" \
+    "$RM/measurement/phx_deconv.c" -lm
+
 run_c measurement_extensions -I"$RM" -I"$RM/measurement" -I"$H" \
     "$H/test_measurement_extensions.c" \
     "$RM/measurement/phx_kinetic.c" \

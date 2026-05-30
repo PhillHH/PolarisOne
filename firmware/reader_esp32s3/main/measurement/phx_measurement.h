@@ -83,6 +83,18 @@ typedef struct {
 } phx_peak_scan_params_t;
 
 typedef struct {
+    uint16_t min_position;
+    uint16_t max_position; /* 0 means profile_len - 2 */
+    uint16_t min_spacing;
+    uint8_t  max_peaks;
+    uint8_t  median_window;
+    uint8_t  derivative_smoothing;
+    float    snr_threshold;
+    float    min_depth;
+    float    boundary_fraction;
+} phx_derivative_peak_params_t;
+
+typedef struct {
     uint8_t count;
     phx_peak_t peaks[PHX_MAX_PEAKS_PER_STRIP];
 } phx_peak_set_t;
@@ -99,6 +111,8 @@ typedef struct {
 phx_measurement_params_t phx_measurement_params_default(void);
 
 phx_peak_scan_params_t phx_peak_scan_params_default(void);
+
+phx_derivative_peak_params_t phx_derivative_peak_params_default(void);
 
 phx_measurement_error_t phx_extract_profile(
     const phx_image_t *image,
@@ -118,6 +132,12 @@ void phx_estimate_baseline(
     uint8_t window,
     float *baseline_out);
 
+void phx_estimate_median_baseline(
+    const float *profile,
+    uint16_t len,
+    uint8_t window,
+    float *baseline_out);
+
 phx_peak_t phx_find_peak(
     const float *profile,
     const float *baseline,
@@ -131,6 +151,13 @@ phx_measurement_error_t phx_find_peaks(
     const float *baseline,
     uint16_t len,
     const phx_peak_scan_params_t *params,
+    phx_peak_set_t *peaks_out);
+
+phx_measurement_error_t phx_find_peaks_median_derivative(
+    const float *profile,
+    uint16_t len,
+    const phx_derivative_peak_params_t *params,
+    float *baseline_out,
     phx_peak_set_t *peaks_out);
 
 phx_strip_result_t phx_run_measurement(
