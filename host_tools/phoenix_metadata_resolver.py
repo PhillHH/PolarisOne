@@ -2,15 +2,18 @@
 """Resolve local cartridge metadata into a reader import envelope.
 
 This is a host-side bridge for the C-143/C-147 metadata-cache commands. It
-searches local JSON exports/downloads only; it does not contact a cloud service
-and it never forwards patient/order/specimen fields to the reader.
+searches local JSON exports/downloads, including zipped Studio project exports;
+it does not contact a cloud service and it never forwards patient/order/specimen
+fields to the reader.
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
+import zipfile
 import zlib
 from dataclasses import dataclass
 from datetime import date
@@ -109,6 +112,10 @@ PATIENT_KEY_PREFIXES = (
     "order",
     "specimen",
 )
+
+MAX_JSON_BYTES = 5_000_000
+MAX_NESTED_ZIP_BYTES = 90_000_000
+MAX_ZIP_DEPTH = 3
 
 
 @dataclass(frozen=True)
@@ -277,6 +284,63 @@ def candidate_from_dict(obj: dict[str, Any], source: str) -> MetadataCandidate |
     )
 
 
+def project_export_candidates(data: Any, source: str) -> list[MetadataCandidate]:
+    """Lift Dx Studio project-level LOT/REF onto assay names.
+
+    Real Studio exports commonly keep LOT/REF on `projects.items.*` and the
+    long analyte/test names under `cartridge.assaysItems.*`. The generic
+    recursive extractor sees those records separately, so this adapter creates
+    additional candidates that combine the project identity with each assay
+    name. It is intentionally schema-tolerant and only emits candidates when
+    the project-level record is already complete.
+    """
+    if not isinstance(data, dict):
+        return []
+
+    projects = get_path(data, "projects.items")
+    if not isinstance(projects, dict):
+        return []
+
+    assay_names: list[str] = []
+    assays = get_path(data, "cartridge.assaysItems")
+    if isinstance(assays, dict):
+        for assay in assays.values():
+            if not isinstance(assay, dict):
+                continue
+            name = normalize_text(first_value(assay, TEST_ALIASES))
+            if name and name not in assay_names:
+                assay_names.append(name)
+
+    out: list[MetadataCandidate] = []
+    for item in projects.values():
+        if not isinstance(item, dict):
+            continue
+        base = candidate_from_dict(item, source)
+        if not base:
+            continue
+        names = [base.test_name]
+        for name in assay_names:
+            if name not in names:
+                names.append(name)
+        for name in names:
+            metadata_id = base.metadata_id
+            if name != base.test_name:
+                metadata_id = stable_metadata_id(name, base.lot, base.ref)
+            out.append(MetadataCandidate(
+                source=source,
+                test_name=name,
+                lot=base.lot,
+                ref=base.ref,
+                gtin=base.gtin,
+                metadata_id=metadata_id,
+                metadata_name=name,
+                expiration_year=base.expiration_year,
+                expiration_month=base.expiration_month,
+                supported=base.supported,
+            ))
+    return out
+
+
 def iter_dicts(obj: Any) -> Iterable[dict[str, Any]]:
     if isinstance(obj, dict):
         yield obj
@@ -287,47 +351,136 @@ def iter_dicts(obj: Any) -> Iterable[dict[str, Any]]:
             yield from iter_dicts(value)
 
 
-def iter_json_files(paths: Iterable[Path]) -> tuple[list[Path], list[str]]:
-    files: list[Path] = []
+def skip_archive_member(name: str) -> bool:
+    lower = name.lower()
+    return (
+        lower.endswith("/")
+        or lower.startswith("__macosx/")
+        or "/__macosx/" in lower
+        or Path(name).name.startswith("._")
+    )
+
+
+def load_json_bytes(raw: bytes, label: str, invalid: list[str]) -> Any | None:
+    if len(raw) > MAX_JSON_BYTES:
+        invalid.append(f"{label}: JSON too large")
+        return None
+    try:
+        return json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        invalid.append(f"{label}: {exc.__class__.__name__}")
+        return None
+
+
+def iter_zip_documents_from_handle(
+    zf: zipfile.ZipFile,
+    label: str,
+    invalid: list[str],
+    depth: int,
+) -> Iterable[tuple[str, Any]]:
+    for info in zf.infolist():
+        name = info.filename
+        if skip_archive_member(name):
+            continue
+        lower = name.lower()
+        member_label = f"{label}::{name}"
+        if lower.endswith(".json"):
+            if info.file_size > MAX_JSON_BYTES:
+                invalid.append(f"{member_label}: JSON too large")
+                continue
+            try:
+                data = zf.read(info)
+            except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+                invalid.append(f"{member_label}: {exc.__class__.__name__}")
+                continue
+            obj = load_json_bytes(data, member_label, invalid)
+            if obj is not None:
+                yield member_label, obj
+        elif lower.endswith(".zip") and depth < MAX_ZIP_DEPTH:
+            if info.file_size > MAX_NESTED_ZIP_BYTES:
+                invalid.append(f"{member_label}: nested ZIP too large")
+                continue
+            try:
+                nested = zf.read(info)
+                with zipfile.ZipFile(io.BytesIO(nested)) as nested_zip:
+                    yield from iter_zip_documents_from_handle(
+                        nested_zip,
+                        member_label,
+                        invalid,
+                        depth + 1,
+                    )
+            except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+                invalid.append(f"{member_label}: {exc.__class__.__name__}")
+
+
+def iter_zip_documents(path: Path, invalid: list[str]) -> Iterable[tuple[str, Any]]:
+    try:
+        with zipfile.ZipFile(path) as zf:
+            yield from iter_zip_documents_from_handle(zf, str(path), invalid, 0)
+    except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+        invalid.append(f"{path}: {exc.__class__.__name__}")
+
+
+def iter_source_documents(paths: Iterable[Path]) -> tuple[list[tuple[str, Any]], list[str]]:
+    documents: list[tuple[str, Any]] = []
     invalid: list[str] = []
+
+    def add_file(path: Path, explicit: bool) -> None:
+        suffix = path.suffix.lower()
+        if suffix == ".json":
+            try:
+                raw = path.read_bytes()
+            except OSError as exc:
+                invalid.append(f"{path}: {exc.__class__.__name__}")
+                return
+            obj = load_json_bytes(raw, str(path), invalid)
+            if obj is not None:
+                documents.append((str(path), obj))
+        elif suffix == ".zip":
+            documents.extend(iter_zip_documents(path, invalid))
+        elif explicit:
+            invalid.append(f"{path}: unsupported source type")
+
     for path in paths:
         if not path.exists():
             invalid.append(f"{path}: not found")
             continue
         if path.is_dir():
-            files.extend(sorted(p for p in path.rglob("*.json") if p.is_file()))
+            for item in sorted(p for p in path.rglob("*") if p.is_file()):
+                if item.suffix.lower() in {".json", ".zip"}:
+                    add_file(item, explicit=False)
         elif path.is_file():
-            files.append(path)
+            add_file(path, explicit=True)
         else:
             invalid.append(f"{path}: not a file or directory")
-    return files, invalid
+    return documents, invalid
 
 
 def load_candidates(paths: Iterable[Path]) -> tuple[list[MetadataCandidate], list[str]]:
-    files, invalid = iter_json_files(paths)
+    documents, invalid = iter_source_documents(paths)
     candidates: list[MetadataCandidate] = []
     seen: set[tuple[str, str, str, str, int]] = set()
-    for path in files:
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            invalid.append(f"{path}: {exc.__class__.__name__}")
-            continue
+
+    def add_candidate(cand: MetadataCandidate | None) -> None:
+        if not cand:
+            return
+        key = (
+            comparable(cand.test_name),
+            cand.lot,
+            cand.ref,
+            cand.gtin,
+            cand.metadata_id,
+        )
+        if key in seen:
+            return
+        seen.add(key)
+        candidates.append(cand)
+
+    for source, data in documents:
+        for cand in project_export_candidates(data, source):
+            add_candidate(cand)
         for obj in iter_dicts(data):
-            cand = candidate_from_dict(obj, str(path))
-            if not cand:
-                continue
-            key = (
-                comparable(cand.test_name),
-                cand.lot,
-                cand.ref,
-                cand.gtin,
-                cand.metadata_id,
-            )
-            if key in seen:
-                continue
-            seen.add(key)
-            candidates.append(cand)
+            add_candidate(candidate_from_dict(obj, source))
     return candidates, invalid
 
 
@@ -493,7 +646,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Resolve local cartridge metadata and build phx_metadata_cache_import JSON.",
     )
     parser.add_argument("--source", action="append", type=Path, required=True,
-                        help="JSON file or directory to scan; may be repeated")
+                        help="JSON/ZIP file or directory to scan; may be repeated")
     parser.add_argument("--identity-payload", default="",
                         help="Decoded cartridge identity payload")
     parser.add_argument("--lot", default="", help="Cartridge LOT when no identity payload is used")

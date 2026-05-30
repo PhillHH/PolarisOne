@@ -28,6 +28,13 @@ The WhatsApp export contains 310 exported items:
 | Calibration/project archives | 29 | ZIP/RAR project exports with images, `project.json`, measurement CSVs, barcodes, IFUs |
 | Windows executable | 1 | `firmware_update.exe`, identified as PE32+; not executed |
 
+Follow-up 2026-05-30: the nested ZIP project exports were scanned directly by
+`host_tools/phoenix_metadata_resolver.py` without extracting the chat archive
+into the repository. The scan found 37 readable `project.json` files and 53
+patient-data-free metadata candidates after combining project LOT/REF/expiry
+with assay names. A real positive import check succeeded against
+`CPV20250708.zip::CPV20250708/project.json` for LOT `20250618`, REF `HPF-C002`.
+
 ## High-Signal Findings
 
 ### Calibration carriers

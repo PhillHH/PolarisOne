@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from datetime import date
 from pathlib import Path
 
@@ -122,6 +123,54 @@ class MetadataResolverTest(unittest.TestCase):
         text = json.dumps(result, sort_keys=True)
         self.assertNotIn("6545", text)
         self.assertNotIn("birthDate", text)
+
+    def test_nested_studio_project_zip_is_scanned_without_extracting(self):
+        project = {
+            "version": 1,
+            "projects": {
+                "items": {
+                    "PROJECT_TYPE_LABORATORY": {
+                        "name": "CPV",
+                        "lot": "20250618",
+                        "refNumber": "HPF-C002",
+                        "expirationDate": "2027-08-31",
+                        "patientNote": "MUST-NOT-LEAK",
+                    }
+                }
+            },
+            "cartridge": {
+                "roi": {"x": 10, "y": 20, "w": 300, "h": 80},
+                "assaysItems": {
+                    "assay-1": {
+                        "name": "Canine parvovirus Ag [Presence] in Stool by Immunoassay",
+                    }
+                },
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            inner = Path(tmp) / "CPV20250708.zip"
+            with zipfile.ZipFile(inner, "w") as z:
+                z.writestr("CPV20250708/project.json", json.dumps(project))
+            outer = Path(tmp) / "WhatsApp-Chat.zip"
+            with zipfile.ZipFile(outer, "w") as z:
+                z.write(inner, "CPV20250708.zip")
+
+            result = self.resolve_one(
+                outer,
+                test_name="Canine parvovirus Ag [Presence] in Stool by Immunoassay",
+                lot="20250618",
+                ref="HPF-C002",
+                gtin="",
+            )
+
+        self.assertEqual(result["decision"], "ready_import")
+        self.assertIn("CPV20250708.zip::CPV20250708/project.json",
+                      result["match"]["source"])
+        self.assertEqual(result["match"]["expirationYear"], 2027)
+        self.assertEqual(result["match"]["expirationMonth"], 8)
+        text = json.dumps(result, sort_keys=True)
+        self.assertNotIn("MUST-NOT-LEAK", text)
+        self.assertNotIn("patientNote", text)
 
     def test_invalid_source_reports_invalid_source(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -146,12 +146,15 @@ explicit fields such as `metadataLot`, `metadataRef`, `metadataId`,
 `expirationYear`, and `expirationMonth`. The firmware verifies LOT/REF against
 the supplied cartridge identity before saving to NVS.
 
-`host_tools/phoenix_metadata_resolver.py` (C-154) is the host-side import
-workflow for those commands. It scans local JSON exports/downloads, including
-DX365-style `content.data` records, matches by `testName` + LOT/REF + optional
-GTIN, and emits a `phx_metadata_cache_import` envelope only for a verified,
-supported, non-expired match. All fail states (`not_found`, `mismatch`,
-`expired`, `unsupported`, `invalid_source`) are explicit and patient-data-free.
+`host_tools/phoenix_metadata_resolver.py` (C-154/C-157) is the host-side import
+workflow for those commands. It scans local JSON exports/downloads, nested ZIP
+project exports, and DX365-style `content.data` records, matches by `testName`
++ LOT/REF + optional GTIN, and emits a `phx_metadata_cache_import` envelope only
+for a verified, supported, non-expired match. Real Dx Studio exports can carry
+short project names in `projects.items.*` and long analyte names in
+`cartridge.assaysItems.*`; the resolver combines those with the project LOT/REF
+for import decisions. All fail states (`not_found`, `mismatch`, `expired`,
+`unsupported`, `invalid_source`) are explicit and patient-data-free.
 `host_tools/phoenix_onboarding_smoke.py` (C-156) stitches that resolver into a
 bench dry-run plan: barcode decode, first cartridge preflight, metadata import,
 and second preflight. The script outputs JSON envelopes only; it does not store
