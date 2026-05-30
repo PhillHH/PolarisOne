@@ -1,4 +1,4 @@
-# Phoenix Reader — Usability Engineering File
+# Polaris One — Usability Engineering File
 
 **Standard:** IEC 62366-1:2015 + IEC 62366-2:2016 guidance.
 **Status:** Template / skeleton.

@@ -15,7 +15,7 @@ per Regulation (EU) 2017/746 (IVDR), Annex IV
 
 1. PRODUCT IDENTIFICATION
 
-   Product name:            Phoenix IVD Reader
+   Product name:            Polaris One
    Trade name (if any):     [____________________]
    Product code(s):         [____________________]
    Basic UDI-DI:            [____________________]

@@ -1,10 +1,18 @@
-# DX365 Clean-Room Clone Starter
+# Polaris One — Clean-Room Reader Firmware
 
-This folder is a clean-room starter for a new dual-ESP32-S3-WROOM reader.
+**Product name:** Polaris One (the IVD reader instrument). **Firmware/API
+namespace:** `phx_*` / `phoenix_*` (internal identifiers, intentionally kept).
+Legacy names (DX365, Igloo, Dx Studio, Dx Care, Goodcare) appear in this repo
+**only as external source / comparison / import-format references** — never as
+the product name. See `docs/PRODUCT_NAMING_POLICY.md`.
+
+Polaris One is a clean-room successor to the legacy DX365 / Igloo Reader, built
+as a new dual-ESP32-S3-WROOM reader.
 
 It is intentionally not a copy of any proprietary firmware, app, cloud API,
 branding, or protocol. The goal is a functional successor architecture that
-can be developed, tested, and certified under its own product identity.
+can be developed, tested, and certified under its own product identity
+(**Polaris One**).
 
 ## What Is Included
 

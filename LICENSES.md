@@ -1,7 +1,7 @@
-# Phoenix Reader — Open-Source License Attribution
+# Polaris One — Open-Source License Attribution
 
 This document collects the license terms of all open-source software
-incorporated into the Phoenix Reader firmware build. It is the
+incorporated into the Polaris One firmware build. It is the
 attribution required by the included licenses (Apache-2.0 §4(d),
 MIT, BSD-3-Clause, etc.) and complements the structured SBOM in
 `docs/SBOM.md`.

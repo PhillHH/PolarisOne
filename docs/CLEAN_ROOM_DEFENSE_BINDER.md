@@ -1,4 +1,4 @@
-# Phoenix Reader — Clean-Room Defense Binder
+# Polaris One — Clean-Room Defense Binder
 
 **Purpose:** A single document that consolidates the evidence Phoenix
 was developed under clean-room methodology with no copied proprietary
@@ -13,7 +13,7 @@ notified bodies, and pre-investment due diligence.
 
 ## 1. Why this exists
 
-Phoenix Reader is being developed as a clean-room successor to legacy
+Polaris One is being developed as a clean-room successor to legacy
 optical immunoassay readers. "Clean-room" here means that all firmware,
 host-tool, and documentation in this repository was authored from
 **publicly available technical sources** (datasheets, RFCs,
@@ -171,7 +171,7 @@ work-product, owned by the Phoenix project.
 
 ## 6. Statement for counsel
 
-> The Phoenix Reader repository at
+> The Polaris One repository at
 > `/Users/adrianozuccala/Desktop/DX365_CLEANROOM_CLONE/` was produced
 > from public sources under written clean-room rules. Every source
 > file cites the public reference it implements. The build does not

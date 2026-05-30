@@ -1,4 +1,4 @@
-# Phoenix Reader — Investor Data Room Index
+# Polaris One — Investor Data Room Index
 
 **Status:** Master index of artifacts available for prospective
 investors + their advisors.

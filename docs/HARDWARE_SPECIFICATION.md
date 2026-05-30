@@ -1,4 +1,4 @@
-# Phoenix Reader — Hardware Specification
+# Polaris One — Hardware Specification
 
 **Status:** Skeleton — pinout values must be confirmed by PCB designer.
 **Owner:** Phoenix engineering.
@@ -6,7 +6,7 @@
 
 ## 1. System Overview
 
-Phoenix Reader is a battery-powered IVD instrument built around two
+Polaris One is a battery-powered IVD instrument built around two
 Espressif ESP32-S3-WROOM-1 modules:
 
 - **Reader MCU** — orchestrates measurement, NFC, battery, cloud.

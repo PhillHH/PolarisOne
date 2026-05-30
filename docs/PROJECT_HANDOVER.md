@@ -1,4 +1,4 @@
-# Phoenix Reader — Project Handover Document
+# Polaris One — Project Handover Document
 
 **Status:** Living document.
 **Date last updated:** 2026-05-29.

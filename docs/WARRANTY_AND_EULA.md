@@ -1,4 +1,4 @@
-# Phoenix Reader — Warranty and End-User License Agreement
+# Polaris One — Warranty and End-User License Agreement
 
 **Status:** Template — to be reviewed and localised by counsel before
 use with any customer.
@@ -10,7 +10,7 @@ use with any customer.
 ### A.1 Coverage
 
 Polaris Diagnostics Europe GmbH ("Polaris") warrants that the
-Phoenix IVD Reader hardware ("Device") will be free of defects in
+Polaris One hardware ("Device") will be free of defects in
 materials and workmanship for a period of **24 months** from the
 date of original shipment to the first purchaser ("Warranty Period")
 under normal use in accordance with the Operator Instructions for

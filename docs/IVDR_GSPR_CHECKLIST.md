@@ -1,4 +1,4 @@
-# Phoenix Reader — General Safety & Performance Requirements (GSPR) Checklist
+# Polaris One — General Safety & Performance Requirements (GSPR) Checklist
 
 **Regulation:** EU 2017/746 (IVDR) Annex I.
 **Status:** Template — populate compliance evidence per device variant.
@@ -46,7 +46,7 @@
 
 ### 2.4 Devices incorporating substances
 
-Not applicable — Phoenix Reader is not a device that incorporates a
+Not applicable — Polaris One is not a device that incorporates a
 medicinal substance.
 
 ### 2.5 Devices incorporating materials of biological origin

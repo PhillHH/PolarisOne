@@ -1,4 +1,4 @@
-# Phoenix Reader — Patent Freedom-to-Operate (FTO) Analysis Template
+# Polaris One — Patent Freedom-to-Operate (FTO) Analysis Template
 
 **Status:** Template — populate with actual patent landscape analysis.
 **Owner:** Polaris IP counsel + Phoenix engineering.
@@ -22,7 +22,7 @@ documented.
 
 | Dimension | Value (template) |
 |---|---|
-| Product | Phoenix IVD Reader (hardware + firmware) |
+| Product | Polaris One (hardware + firmware) |
 | Target markets | EU + UK + USA + Switzerland |
 | Time horizon | 5 years from commercial launch |
 | Technology areas analyzed | LFT imaging, lateral-flow analysis, ESP32-S3-based diagnostic instruments, NFC cartridge ID, 5PL math, time-resolved fluorescence, kinetic LFT, IVD measurement pipelines, optical calibration, OTA secure update |

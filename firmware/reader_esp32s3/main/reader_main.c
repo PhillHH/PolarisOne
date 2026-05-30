@@ -3839,7 +3839,7 @@ static void handle_host_command(char *line) {
     }
 
     if (strcmp(line, PHX_CMD_HELLO) == 0) {
-        json_event(PHX_EVT_BOOT, "phoenix_reader clean-room firmware " PHX_PROTO_VERSION);
+        json_event(PHX_EVT_BOOT, "Polaris One clean-room firmware " PHX_PROTO_VERSION);
     } else if (strcmp(line, PHX_CMD_HELP) == 0) {
         puts("{\"commands\":[\"HELLO\",\"HELP\",\"STATUS\",\"SELFTEST\",\"HEALTH\",\"BATTERY\",\"CALIBRATE\",\"CAPTURE\",\"MEASURE\",\"NFC_READ\",\"LED_TEST\",\"PING_DISPLAY\",\"DISPLAY_IDLE\",\"DISPLAY_BUSY\",\"DISPLAY_UI_STATUS\",\"DISPLAY_UI_SETTINGS\",\"DISPLAY_UI_CALIBRATE\",\"DISPLAY_UI_MEASURE\",\"DISPLAY_UI_RESULTS\",\"DISPLAY_UI_TIMER_STATUS\",\"DISPLAY_UI_TIMER_START\",\"DISPLAY_UI_TIMER_STOP\"]}");
     } else if (strcmp(line, PHX_CMD_STATUS) == 0) {
@@ -4183,7 +4183,7 @@ void app_main(void) {
     phx_nfc_init();
     phx_cart_mount_init(1000);
 
-    ESP_LOGI(TAG, "Phoenix Reader starting, protocol %s", PHX_PROTO_VERSION);
+    ESP_LOGI(TAG, "Polaris One starting, protocol %s", PHX_PROTO_VERSION);
     if (boot_init_err != ESP_OK) {
         ESP_LOGW(TAG, "Boot aggregator init returned %d", (int)boot_init_err);
     }

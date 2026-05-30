@@ -1,4 +1,4 @@
-# Phoenix IVD Reader — Software Lifecycle Plan
+# Polaris One — Software Lifecycle Plan
 
 **Standard:** IEC 62304:2006 + Amd.1:2015 (Medical device software life cycle).
 **Status:** Template / skeleton.

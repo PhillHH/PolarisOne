@@ -1,4 +1,4 @@
-# Phoenix IVD Reader — Software Architecture Specification
+# Polaris One — Software Architecture Specification
 
 **Standard:** IEC 62304:2006 + Amd.1:2015 §5.3.
 **Status:** Template / skeleton.

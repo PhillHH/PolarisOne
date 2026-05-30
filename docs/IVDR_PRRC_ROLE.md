@@ -11,7 +11,7 @@ Compliance (PRRC)** who possesses the requisite expertise in the
 field of in-vitro diagnostic medical devices.
 
 Phoenix manufacturer (Polaris Diagnostics Europe GmbH) appoints a
-PRRC for the Phoenix Reader project and any cartridge products under
+PRRC for the Polaris One project and any cartridge products under
 its CE-mark.
 
 ## 2. Required Expertise (Article 15(1))

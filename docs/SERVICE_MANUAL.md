@@ -1,4 +1,4 @@
-# Phoenix Reader — Service & Repair Manual
+# Polaris One — Service & Repair Manual
 
 **Status:** Template / skeleton.
 **Audience:** Authorized service technicians only.

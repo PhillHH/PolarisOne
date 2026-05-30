@@ -1,4 +1,4 @@
-# Phoenix Reader — Vigilance and Field Safety Corrective Action Procedure
+# Polaris One — Vigilance and Field Safety Corrective Action Procedure
 
 **Regulation:** EU 2017/746 (IVDR) Articles 82–87.
 **Status:** Template / skeleton.

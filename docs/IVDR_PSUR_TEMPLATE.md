@@ -1,4 +1,4 @@
-# Phoenix Reader — Periodic Safety Update Report (PSUR) Template
+# Polaris One — Periodic Safety Update Report (PSUR) Template
 
 **Regulation:** EU 2017/746 (IVDR) Article 81, Annex III §2.
 **Status:** Template — populate per device variant + reporting period.
@@ -10,8 +10,8 @@
 
 | Field | Value |
 |---|---|
-| Document title | PSUR — Phoenix IVD Reader |
-| Device(s) | Phoenix Reader [model + variant] |
+| Document title | PSUR — Polaris One |
+| Device(s) | Polaris One [model + variant] |
 | Basic UDI-DI | [____] |
 | Manufacturer | Polaris Diagnostics Europe GmbH |
 | PRRC | [name, signature, date] |

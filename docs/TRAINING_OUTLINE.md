@@ -1,4 +1,4 @@
-# Phoenix Reader — Training Material Outline
+# Polaris One — Training Material Outline
 
 **Status:** Outline / curriculum design.
 **Audience:** Training-content developer + clinical educator.

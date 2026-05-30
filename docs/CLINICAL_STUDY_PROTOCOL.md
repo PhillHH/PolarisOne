@@ -1,4 +1,4 @@
-# Phoenix IVD Reader — Clinical Performance Study Protocol (Template)
+# Polaris One — Clinical Performance Study Protocol (Template)
 
 **Status:** Template — instantiate per assay before submission.
 **Regulation:** IVDR (EU) 2017/746 Article 56 + Annex XIII.
@@ -6,7 +6,7 @@
 
 ## 1. Background
 
-The Phoenix Reader is a clean-room successor instrument to legacy
+The Polaris One is a clean-room successor instrument to legacy
 optical immunoassay readers. Per-assay clinical performance must be
 established under IVDR before placing each cartridge product on the
 EU market.

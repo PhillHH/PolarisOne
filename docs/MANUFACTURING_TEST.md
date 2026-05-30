@@ -1,4 +1,4 @@
-# Phoenix Reader — Manufacturing Test Procedure (MTP)
+# Polaris One — Manufacturing Test Procedure (MTP)
 
 **Status:** Template / skeleton.
 **Audience:** Contract Manufacturer (CM) production line operators.

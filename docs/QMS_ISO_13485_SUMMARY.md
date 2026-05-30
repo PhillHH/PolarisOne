@@ -2,7 +2,7 @@
 
 **Standard:** ISO 13485:2016 — Medical devices — Quality management systems.
 **Scope:** Design, development, production, and post-market support of
-the Phoenix IVD Reader by Polaris Diagnostics Europe GmbH.
+the Polaris One by Polaris Diagnostics Europe GmbH.
 **Status:** Template / skeleton.
 
 ## 1. QMS Scope

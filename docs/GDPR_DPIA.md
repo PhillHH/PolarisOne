@@ -1,4 +1,4 @@
-# Phoenix Reader — GDPR Data Protection Impact Assessment (DPIA)
+# Polaris One — GDPR Data Protection Impact Assessment (DPIA)
 
 **Regulation:** GDPR (EU) 2016/679 Article 35.
 **Standard guidance:** EDPB WP248 + Article 29 WP guidelines.
@@ -6,7 +6,7 @@
 
 ## 1. Need-for-DPIA Assessment
 
-Per Article 35(1) Phoenix Reader processes **health data** (Article 9
+Per Article 35(1) Polaris One processes **health data** (Article 9
 special category) systematically. A DPIA is therefore **mandatory**.
 
 ## 2. Description of Processing
@@ -15,7 +15,7 @@ special category) systematically. A DPIA is therefore **mandatory**.
 |---|---|
 | Purpose | In-vitro diagnostic measurement of patient samples + secondary purpose: clinical decision support |
 | Nature | Reader captures cartridge metadata + measurement result; optionally a sample image is retained for QC |
-| Scope | All patients tested with a Phoenix Reader at participating sites |
+| Scope | All patients tested with a Polaris One at participating sites |
 | Context | Professional point-of-care or laboratory settings |
 | Data subjects | Patients (primary); operators (secondary, log-in only) |
 | Data categories | Result value, assay type, sample type, anonymized device ID, timestamp; **no name, DOB, or identifier is stored on the reader** by default |
@@ -97,7 +97,7 @@ Residual risk acceptable — no Article 36 consultation required.
 
 ## 8. Privacy Notice Snippet (for IFU + cloud)
 
-> Phoenix Reader processes anonymized measurement data for diagnostic
+> Polaris One processes anonymized measurement data for diagnostic
 > purposes and, optionally, sends pseudonymized telemetry to the
 > manufacturer for post-market surveillance. No patient name, date of
 > birth, or other directly identifying information is stored on the

@@ -11,6 +11,11 @@ Three buckets: **A = software we can do now** (host-testable, no PCB) -
 **B = hardware-gated** (needs the board/parts) - **C = validation & regulatory**.
 Effort: S = hours, M = 1–3 days, L = a week+.
 
+> **Branding/Naming: DONE in C-158.** Product name is locked to **Polaris One**
+> across firmware/UI/host-tools/API/user docs; internal `phx_*`/`phoenix_*`
+> namespace kept; legacy names (DX365/Igloo/Dx Care/Dx Studio/Goodcare) are
+> source-only references. See `docs/PRODUCT_NAMING_POLICY.md`.
+
 ---
 
 ## A. Software now — no hardware required (host-testable)

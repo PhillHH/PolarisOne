@@ -1,4 +1,4 @@
-# Phoenix IVD Reader — Cybersecurity File
+# Polaris One — Cybersecurity File
 
 **Standards:** IMDRF/N60:2020 + FDA 524B + IEC 81001-5-1:2021.
 **Status:** Template / skeleton.

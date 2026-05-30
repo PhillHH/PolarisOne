@@ -1,4 +1,4 @@
-# Phoenix Reader — Records Retention Schedule
+# Polaris One — Records Retention Schedule
 
 **Standards:** ISO 13485:2016 §4.2.5 + IVDR Article 10(8) + GDPR Art 5(1)(e).
 **Owner:** Polaris QA + RA.

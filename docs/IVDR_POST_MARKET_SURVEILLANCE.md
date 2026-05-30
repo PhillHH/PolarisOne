@@ -1,4 +1,4 @@
-# Phoenix Reader — Post-Market Surveillance Plan
+# Polaris One — Post-Market Surveillance Plan
 
 **Regulation:** EU 2017/746 (IVDR) Articles 78–80, Annex III.
 **Status:** Template / skeleton.
@@ -6,7 +6,7 @@
 ## 1. Purpose
 
 This document defines how Phoenix collects, analyses, and acts on
-post-market data from Phoenix Readers in the field. The output feeds
+post-market data from Polaris Ones in the field. The output feeds
 the Periodic Safety Update Report (PSUR), Vigilance, and Field Safety
 Corrective Actions (FSCA).
 
@@ -57,7 +57,7 @@ date, severity, category, narrative, action taken.
 | Class C devices | annually | PRRC |
 | Class D devices | annually + electronic submission | PRRC |
 
-Phoenix Reader is **Class B/C** (depending on assay). PSUR content per
+Polaris One is **Class B/C** (depending on assay). PSUR content per
 IVDR Annex III §2:
 
 - Conclusions of benefit-risk determination

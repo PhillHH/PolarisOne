@@ -1,4 +1,4 @@
-# Phoenix Reader — Investor One-Pager
+# Polaris One — Investor One-Pager
 
 **Confidential — for prospective Phoenix investors.**
 **Date:** 2026-05-29.
@@ -8,13 +8,13 @@
 ## The Opportunity
 
 Quantitative point-of-care (POC) immunoassay readers are a EUR 3.0+
-billion annual market growing 8% CAGR. Phoenix Reader is a clean-room
+billion annual market growing 8% CAGR. Polaris One is a clean-room
 successor instrument designed for the EU IVDR regulatory framework
 that came into full force in 2022.
 
 ## The Product
 
-**Phoenix Reader** is a battery-powered, dual-MCU IVD instrument that
+**Polaris One** is a battery-powered, dual-MCU IVD instrument that
 reads disposable single-use cartridges. Five measurement modes:
 
 1. Endpoint lateral-flow (LFT)
@@ -46,7 +46,7 @@ A round 480×480 touch screen + Wi-Fi/BLE/MQTT cloud + secure OTA.
 
 ## The Regulatory Path
 
-Phoenix Reader is being prepared for **IVDR CE marking** under
+Polaris One is being prepared for **IVDR CE marking** under
 Class B/C (assay-dependent), with:
 
 - Risk file per ISO 14971 (`IVDR_RISK_FILE.md`)

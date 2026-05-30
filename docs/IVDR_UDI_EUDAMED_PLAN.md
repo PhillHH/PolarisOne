@@ -1,4 +1,4 @@
-# Phoenix Reader — UDI and EUDAMED Registration Plan
+# Polaris One — UDI and EUDAMED Registration Plan
 
 **Regulation:** EU 2017/746 (IVDR) Annex VI + Article 24–28.
 **Status:** Template / skeleton.
@@ -95,7 +95,7 @@ A new UDI-PI is required per production lot or serial.
 
 ## 6. Class-D Specific Requirements
 
-Not applicable — Phoenix Reader hardware is Class A/B. (Class D applies
+Not applicable — Polaris One hardware is Class A/B. (Class D applies
 to specific high-risk cartridges that may be sold with the device.)
 
 ## 7. UDI Database Storage

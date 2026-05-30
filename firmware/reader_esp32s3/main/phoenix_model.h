@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define PHX_MODEL_NAME "phoenix-clean-room-reader"
+#define PHX_MODEL_NAME "Polaris One"
 #define PHX_READER_MCU "ESP32-S3-WROOM-1"
 #define PHX_DISPLAY_MCU "ESP32-S3-WROOM-1"
 #define PHX_DISPLAY_PANEL "ST7701S_480x480_3SPI_18RGB"

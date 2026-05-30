@@ -1,4 +1,4 @@
-# Phoenix Reader — Supplier Qualification Checklist
+# Polaris One — Supplier Qualification Checklist
 
 **Standard:** ISO 13485:2016 §7.4 (Purchasing).
 **Status:** Template — instantiate per supplier.

@@ -1,4 +1,4 @@
-# Phoenix IVD Reader — Risk Management File
+# Polaris One — Risk Management File
 
 **Status:** Skeleton / Template (not for regulatory submission yet).
 **Regulation:** EU 2017/746 (IVDR), ISO 14971:2019, IEC 62304.
@@ -6,7 +6,7 @@
 
 ## 1. Scope
 
-This document is the entry point of the Phoenix IVD Reader Risk
+This document is the entry point of the Polaris One Risk
 Management File per ISO 14971. It identifies hazards arising from the
 intended use of the device, estimates their probability and severity,
 documents risk-control measures, and confirms residual-risk
@@ -14,7 +14,7 @@ acceptability.
 
 ## 2. Intended Use
 
-The Phoenix IVD Reader is a portable in-vitro diagnostic instrument
+The Polaris One is a portable in-vitro diagnostic instrument
 intended to read disposable single-use cartridges for quantitative or
 qualitative analyte detection in capillary, venous, urine, or saliva
 samples in **professional point-of-care settings**. The reader does not
@@ -28,7 +28,7 @@ classification.
 
 | Component | Class | Rationale |
 |---|---|---|
-| Phoenix Reader (hardware) | A or B (depending on assay) | Reader alone is general-purpose laboratory equipment; classification follows the highest-class cartridge it is sold with |
+| Polaris One (hardware) | A or B (depending on assay) | Reader alone is general-purpose laboratory equipment; classification follows the highest-class cartridge it is sold with |
 | Cartridges (separate documents) | varies (B–D) | Determined per assay, e.g. troponin = C, CRP = B, infectious-disease screening = C/D |
 
 ## 4. Hazards Inventory (clean-room template)
@@ -62,7 +62,7 @@ Each mitigation links to a verification document:
 
 ## 6. Risk-Benefit Analysis
 
-The intended clinical benefit of the Phoenix Reader is to provide
+The intended clinical benefit of the Polaris One is to provide
 laboratory-quality immunoassay results in non-laboratory settings,
 reducing time to diagnosis for time-critical conditions (e.g.
 cardiac markers, sepsis screening). The residual risks listed in §4

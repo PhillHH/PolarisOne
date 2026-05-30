@@ -1,4 +1,4 @@
-# Phoenix Reader — Software Validation Plan & Report
+# Polaris One — Software Validation Plan & Report
 
 **Standard:** IEC 62304:2006 §5.6 + ISO 14971 risk verification.
 **Status:** Template / skeleton.

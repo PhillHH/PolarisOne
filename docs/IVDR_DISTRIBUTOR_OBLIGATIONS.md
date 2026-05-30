@@ -9,7 +9,7 @@ This document is **not** a Phoenix-specific document — it is the
 distributor-side obligation checklist that any IVDR distributor must
 satisfy. It is included here because Polaris operates as both:
 
-1. **Manufacturer** of Phoenix Reader (under IVDR Article 10), and
+1. **Manufacturer** of Polaris One (under IVDR Article 10), and
 2. **Distributor** of third-party IVD products (under IVDR Article 14).
 
 Both roles carry distinct obligations that should not be conflated.
@@ -115,9 +115,9 @@ Xiamen Wiz Biotech IVD products):
 | Cold-chain / storage logs (if specified) | per shipment |
 | Vigilance forwarding SOP | active + documented |
 
-## 9. Polaris-as-manufacturer obligations (Phoenix Reader)
+## 9. Polaris-as-manufacturer obligations (Polaris One)
 
-For the **Phoenix Reader** Polaris is the manufacturer (Article 10),
+For the **Polaris One** Polaris is the manufacturer (Article 10),
 **not** the distributor. The Article 10 obligations apply:
 
 - Establish, document, implement, maintain, and update a risk

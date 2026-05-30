@@ -1,4 +1,4 @@
-# Phoenix Reader — Technical Documentation Master Index
+# Polaris One — Technical Documentation Master Index
 
 **Regulation:** EU 2017/746 (IVDR) Annex II + Annex III.
 **Status:** Index / TOC. Each line links to the source artefact.

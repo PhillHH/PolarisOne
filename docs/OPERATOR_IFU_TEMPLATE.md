@@ -1,11 +1,11 @@
-# Phoenix IVD Reader — Operator Instructions for Use (Template)
+# Polaris One — Operator Instructions for Use (Template)
 
 **Per IVDR Annex I §20 (Information supplied by the manufacturer).**
 **Template — instantiate per device variant.**
 
 ## 1. Intended Use
 
-The Phoenix Reader is a portable in-vitro diagnostic instrument
+The Polaris One is a portable in-vitro diagnostic instrument
 intended for **professional point-of-care use only**. It reads
 disposable single-use cartridges to detect specified analytes in
 human samples.
